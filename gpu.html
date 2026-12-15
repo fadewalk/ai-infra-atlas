@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L1 算力接入 · 一块 GPU 怎么被 K8s 用起来 | AI Infra Atlas</title>
+<meta name="description" content="Device Plugin 到 DRA 的准入链路、MIG/时间片/MPS/HAMi 四种共享方式的真实差别，以及 GPU Pending 与利用率低的排查顺序。">
+<link rel="stylesheet" href="assets/atlas.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="index.html"><span class="brand-mark">AI</span><span>AI Infra Atlas<small>CLOUD NATIVE · GPU</small></span></a>
+    <nav class="nav">
+      <a href="index.html">地图</a>
+      <a class="on" href="gpu.html">算力</a>
+      <a href="scheduling.html">调度</a>
+      <a href="training.html">训练</a>
+      <a href="inference.html">推理</a>
+      <a href="platform.html">平台</a>
+      <a href="extend.html">KubeBuilder</a>
+      <a href="https://fadewalk.github.io/ai-infra-visual-course/" target="_blank" rel="noopener">深度课 ↗</a>
+    </nav>
+    <button class="theme-btn" id="themeBtn" type="button">◐</button>
+    <div class="pbar" id="pbar"></div>
+  </div>
+</header>
+
+<main class="page narrow">
+  <p class="crumb"><a href="index.html">ATLAS</a> / L1 · 算力与设备</p>
+
+  <div class="hero" style="padding:26px 0 6px">
+    <p class="eyebrow"><i></i>Layer 01 · Compute</p>
+    <h1>一块 GPU，<br>怎么被 K8s 用起来</h1>
+    <p class="lead">这一层只有三个问题：K8s 怎么知道有卡、怎么把卡分给你、怎么防止别人抢你的显存。答完这三个，L1 就通了。</p>
+  </div>
+
+  <div class="anchor-strip">
+    <a href="#path">① 准入链路</a>
+    <a href="#share">② 四种共享</a>
+    <a href="#trouble">③ 排障顺序</a>
+    <a href="#select">④ 选型表</a>
+    <a href="#qa">⑤ 面试问答</a>
+  </div>
+
+  <section id="path">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">01</span>Admission</p>
+      <h2>从 YAML 到设备节点：两条路线</h2>
+      <p>今天生产里同时存在两套机制。老路线按“个数”分配，新路线按“属性”分配，理解差异就理解了 DRA 为什么必须出现。</p>
+    </div>
+
+    <figure class="figure">
+      <div class="fig-scroll">
+        <svg viewBox="0 0 960 450" role="img" aria-label="Device Plugin 与 DRA 两条 GPU 分配链路的对比">
+          <defs>
+            <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0 0 L10 5 L0 10 z" fill="#0b62c4"/>
+            </marker>
+          </defs>
+
+          <text x="24" y="24" class="mono">A / DEVICE PLUGIN：按“个数”分配（今天仍在跑）</text>
+          <rect x="24" y="40" width="200" height="70" rx="10" class="bx"/>
+          <text x="124" y="66" text-anchor="middle" class="t2">Pod</text>
+          <text x="124" y="86" text-anchor="middle" class="s">nvidia.com/gpu: 1</text>
+          <text x="124" y="101" text-anchor="middle" class="mono">只说数量，不挑型号</text>
+
+          <rect x="264" y="40" width="200" height="70" rx="10" class="bx-a"/>
+          <text x="364" y="66" text-anchor="middle" class="t2">kube-scheduler</text>
+          <text x="364" y="86" text-anchor="middle" class="s">Filter：节点剩余整数卡</text>
+          <text x="364" y="101" text-anchor="middle" class="mono">不知道卡之间的互联</text>
+
+          <rect x="504" y="40" width="200" height="70" rx="10" class="bx-a"/>
+          <text x="604" y="66" text-anchor="middle" class="t2">kubelet</text>
+          <text x="604" y="86" text-anchor="middle" class="s">调用 Allocate</text>
+          <text x="604" y="101" text-anchor="middle" class="mono">一次分配，结果不可改</text>
+
+          <rect x="744" y="40" width="192" height="70" rx="10" class="bx"/>
+          <text x="840" y="66" text-anchor="middle" class="t2">Device Plugin</text>
+          <text x="840" y="86" text-anchor="middle" class="s">ListAndWatch 上报</text>
+          <text x="840" y="101" text-anchor="middle" class="mono">挂在 kubelet.sock</text>
+
+          <line x1="228" y1="75" x2="258" y2="75" class="flow" marker-end="url(#a1)"/>
+          <line x1="468" y1="75" x2="498" y2="75" class="flow" marker-end="url(#a1)"/>
+          <line x1="708" y1="75" x2="738" y2="75" class="flow" marker-end="url(#a1)"/>
+
+          <line x1="840" y1="110" x2="840" y2="132" class="flow" marker-end="url(#a1)"/>
+          <rect x="500" y="136" width="436" height="52" rx="9" class="bx-b"/>
+          <text x="718" y="158" text-anchor="middle" class="t2">容器启动：注入 /dev/nvidia* 与 NVIDIA_VISIBLE_DEVICES</text>
+          <text x="718" y="176" text-anchor="middle" class="s">此时才“看见”卡；分配错卡只能重来</text>
+
+          <line x1="24" y1="212" x2="936" y2="212" stroke="#dbe4ef"/>
+
+          <text x="24" y="242" class="mono">B / DRA：按“属性”分配（1.34 起 GA）</text>
+          <rect x="24" y="258" width="200" height="76" rx="10" class="bx"/>
+          <text x="124" y="284" text-anchor="middle" class="t2">Pod + ResourceClaim</text>
+          <text x="124" y="304" text-anchor="middle" class="s">“显存 ≥ 40GiB，同 NUMA”</text>
+          <text x="124" y="322" text-anchor="middle" class="mono">声明需求，不指定卡号</text>
+
+          <rect x="264" y="258" width="200" height="76" rx="10" class="bx-a"/>
+          <text x="364" y="284" text-anchor="middle" class="t2">kube-scheduler</text>
+          <text x="364" y="304" text-anchor="middle" class="s">DynamicResources 插件</text>
+          <text x="364" y="322" text-anchor="middle" class="mono">统一做匹配与绑定</text>
+
+          <rect x="504" y="258" width="200" height="76" rx="10" class="bx-a"/>
+          <text x="604" y="284" text-anchor="middle" class="t2">DRA Driver</text>
+          <text x="604" y="304" text-anchor="middle" class="s">发布 ResourceSlice</text>
+          <text x="604" y="322" text-anchor="middle" class="mono">带显存/互联/拓扑属性</text>
+
+          <rect x="744" y="258" width="192" height="76" rx="10" class="bx"/>
+          <text x="840" y="284" text-anchor="middle" class="t2">Container</text>
+          <text x="840" y="304" text-anchor="middle" class="s">CDI 注入设备与库</text>
+          <text x="840" y="322" text-anchor="middle" class="mono">分配结果可复核</text>
+
+          <line x1="228" y1="296" x2="258" y2="296" class="flow" marker-end="url(#a1)"/>
+          <line x1="468" y1="296" x2="498" y2="296" class="flow" marker-end="url(#a1)"/>
+          <line x1="708" y1="296" x2="738" y2="296" class="flow" marker-end="url(#a1)"/>
+
+          <rect x="24" y="360" width="912" height="74" rx="10" class="bx" stroke-dasharray="5 4"/>
+          <text x="42" y="384" class="t2">差别在哪</text>
+          <text x="42" y="404" class="s">Device Plugin：整数卡 + 先到先得 + 不看拓扑 → 8 卡机常被切成 8 个碎片任务，大作业永远等不到整机。</text>
+          <text x="42" y="422" class="s">DRA：可要求“8 卡同 NVLink 域” → 调度器在分配前就锁定整组设备，gang 作业才排得进、跑得满。</text>
+        </svg>
+      </div>
+      <figcaption><b>一句话记住：</b>Device Plugin 是“数卡”，DRA 是“挑卡”。前者只看还剩几张，后者能在分配前就保证“这 8 张是连在一起的”。</figcaption>
+    </figure>
+
+    <div class="callout key">
+      <span class="ic">◆</span>
+      <p><b>面试常被追问：</b>DRA 和 Device Plugin 冲突吗？不冲突。DRA 是新的资源模型，驱动仍然按节点上报设备，只是上报的是“属性清单”（ResourceSlice）而不是一个计数。</p>
+    </div>
+  </section>
+
+  <section id="share">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">02</span>Sharing</p>
+      <h2>四种共享方式：隔离强度换利用率</h2>
+      <p>“一张卡能不能卖给四个人”是所有平台都会被问的问题。答案取决于你能接受多大的互相伤害。</p>
+    </div>
+
+    <div class="tw">
+      <table>
+        <thead><tr><th>方式</th><th>切分粒度</th><th>显存隔离</th><th>故障传播</th><th>什么时候用</th></tr></thead>
+        <tbody>
+          <tr><td>MIG</td><td>硬件分区，固定 profile</td><td>强（独立显存与 SM）</td><td>不传播</td><td>多租户生产推理，SLA 要写进合同</td></tr>
+          <tr><td>时间片</td><td>按时间轮转，整卡上下文</td><td>无</td><td>全组一起崩</td><td>开发机、Notebook、CI 跑单测</td></tr>
+          <tr><td>MPS</td><td>共享 CUDA 上下文</td><td>默认无（需硬限）</td><td>易传播</td><td>同模型多进程、小模型高并发</td></tr>
+          <tr><td>HAMi 软切</td><td>1 MiB 显存 + 算力百分比</td><td>软隔离（拦截 CUDA）</td><td>基本不传播</td><td>国内共享集群，卡型杂、要超卖</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>为什么“软切分”总能流行起来</h3>
+    <p>因为真实集群里大部分任务根本用不满一张卡：7B 模型推理、调参、数据预处理、Notebook。MIG 只能切固定的几刀，而软切分能切出 <code>0.1 卡 / 8GiB</code> 这种粒度，利用率立刻上去。</p>
+    <p>代价是它依赖拦截：HAMi 在容器里塞一个 <code>libvgpu.so</code>，把 CUDA 的显存申请与算力调用接管，再按 annotation 里的规格限流。所以它对 CUDA 版本、驱动版本敏感，出问题时的第一现场永远是“容器里的那个 so 有没有生效”。</p>
+
+    <div class="callout warn">
+      <span class="ic">▲</span>
+      <p><b>别踩：</b>软切分不是安全边界。同节点上的容器仍共享内核与驱动，恶意任务可以绕过拦截。多租户且互不信任时，用 MIG 或独立节点，不要用软切分省成本。</p>
+    </div>
+  </section>
+
+  <section id="trouble">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">03</span>Troubleshoot</p>
+      <h2>卡住的时候，按这个顺序查</h2>
+      <p>GPU 问题最爱背锅的是“调度”，实际根因经常在运行时和驱动。按症状分四类，一次只查一类。</p>
+    </div>
+
+    <div class="tw">
+      <table>
+        <thead><tr><th>症状</th><th>第一现场</th><th>常见根因</th></tr></thead>
+        <tbody>
+          <tr><td>Pod Pending</td><td><code>kubectl describe pod</code> 的 Events</td><td>集群没卡（配额满）→ 节点标签不匹配 → 污点未容忍 → 节点未注册 Device Plugin</td></tr>
+          <tr><td>Running 但没卡</td><td>容器内 <code>nvidia-smi</code>、<code>echo $NVIDIA_VISIBLE_DEVICES</code></td><td>runtime 未配 nvidia hook → Device Plugin 未注册 → 用了错误的 runtimeClass</td></tr>
+          <tr><td>有卡但 CUDA 报错</td><td><code>nvidia-smi</code> 与 <code>nvcc --version</code></td><td>驱动版本低于 CUDA 要求 → 容器镜像与宿主驱动错配 → MIG 模式下设备号不对</td></tr>
+          <tr><td>多卡只用上一张</td><td><code>torch.cuda.device_count()</code>、启动日志里的 rank</td><td>可见设备数被限制 → torchrun 未按 world_size 拉起 → NCCL 拓扑选错退回单机</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="code">
+      <div class="code-top"><span class="code-name">30 秒定位：是“没分到”还是“没看见”</span><button class="copy" type="button">复制</button></div>
+      <pre><code># 1. 调度层：到底有没有分到卡
+kubectl get pod &lt;pod&gt; -o jsonpath='{.spec.containers[*].resources}'
+
+# 2. 节点层：这张卡在不在、被谁占着
+kubectl get node &lt;node&gt; -o jsonpath='{.status.allocatable.nvidia\.com/gpu}'
+kubectl describe node &lt;node&gt; | grep -A5 "Allocated resources"
+
+# 3. 容器层：设备节点有没有注入
+kubectl exec &lt;pod&gt; -- ls /dev/nvidia* 2&gt;/dev/null || echo "没注入 → 查 runtime"
+kubectl exec &lt;pod&gt; -- nvidia-smi -L
+
+# 4. 驱动层：版本是否匹配镜像里的 CUDA
+kubectl exec &lt;pod&gt; -- nvidia-smi --query-gpu=driver_version --format=csv</code></pre>
+    </div>
+  </section>
+
+  <section id="select">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">04</span>Selection</p>
+      <h2>选型：先定隔离，再定组件</h2>
+    </div>
+    <div class="grid3">
+      <div class="card">
+        <p class="n">场景 A</p>
+        <h3>生产推理，多租户</h3>
+        <p><b>MIG + DRA</b>。隔离硬、SLA 可承诺；用 DRA 声明“显存 ≥ 20GiB 的 MIG 实例”，避免手写 profile 名。</p>
+      </div>
+      <div class="card">
+        <p class="n">场景 B</p>
+        <h3>内部平台，卡型杂</h3>
+        <p><b>HAMi + Kueue</b>。软切分把碎片卖掉，Kueue 管配额，防止一个团队吃满。</p>
+      </div>
+      <div class="card">
+        <p class="n">场景 C</p>
+        <h3>大训练集群</h3>
+        <p><b>整卡 + 拓扑感知 + gang</b>。不做切分，靠 Volcano/KAI 保证整机分配，用 IB 跑满带宽。</p>
+      </div>
+    </div>
+    <p style="margin-top:14px">判断顺序永远是：<b>先问隔离要求（能不能互相伤害）→ 再问利用率目标（要不要超卖）→ 最后才选组件</b>。反过来先选组件，最后一定会为隔离或碎片返工。</p>
+  </section>
+
+  <section id="qa">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">05</span>Interview</p>
+      <h2>五个必答题</h2>
+    </div>
+
+    <div class="steps">
+      <div class="step"><div><h3>Device Plugin 为什么不能做显存切分？</h3><p>它的接口只有“设备数量”语义：Allocate 返回设备节点与环境变量，没有“显存配额”这个字段。要切显存，只能在容器内拦截 CUDA 调用（HAMi），或在硬件层切（MIG）。</p></div></div>
+      <div class="step"><div><h3>一张 A100 切成 7 份，能跑 7 个 7B 模型吗？</h3><p>不一定。1g.5gb profile 只有 5GB 显存，7B 的 FP16 权重就要 14GB。MIG 切的是显存与 SM，切完每份还是独立设备，模型必须能塞进那一份。</p></div></div>
+      <div class="step"><div><h3>为什么时间片共享会导致延迟抖动？</h3><p>多个进程轮流占用同一组 SM，上下文切换时显存里的 KV 与权重互相挤占，P99 延迟会明显劣化。它适合吞吐不敏感的离线任务，不适合在线推理。</p></div></div>
+      <div class="step"><div><h3>GPU 利用率 30%，是调度问题吗？</h3><p>先看是“卡没分出去”还是“分出去没干活”。allocatable 还有余量 → 调度/配额问题；卡已分配但 SM 利用率低 → 数据管道、批处理大小或通信等待。两者解法完全相反。</p></div></div>
+      <div class="step"><div><h3>DRA 上线后，原来的 nvidia.com/gpu 还能用吗？</h3><p>能，两种模型并存。新集群可以从“新业务用 DRA、老业务保留计数式”开始迁移，驱动侧同时发布 ResourceSlice 即可。</p></div></div>
+    </div>
+
+    <div class="anchor">
+      <span class="tag">记住这句</span>
+      <p>L1 的本质是<b>把一块物理卡变成一份可承诺的资源</b>：能看见（Device Plugin/DRA）、能切开（MIG/软切）、能证明（指标与事件）。</p>
+    </div>
+  </section>
+
+  <div class="next">
+    <a class="btn btn-g" href="index.html">← 回到地图</a>
+    <a class="btn btn-p" href="scheduling.html">下一层：队列与调度 →</a>
+  </div>
+
+  <footer class="foot">
+    <span>AI Infra Atlas · L1 算力与设备</span>
+    <a href="https://fadewalk.github.io/ai-infra-visual-course/04_cloud_native_ai_platform/01_k8s_gpu.html" target="_blank" rel="noopener">配套深读：K8s GPU 调度 ↗</a>
+  </footer>
+</main>
+
+<script src="assets/atlas.js"></script>
+</body>
+</html>
