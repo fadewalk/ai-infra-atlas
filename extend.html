@@ -1,0 +1,1770 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>KubeBuilder 实战速通 · 从 CRD 到面试 | AI Infra Atlas</title>
+<meta name="description" content="KubeBuilder 中文可视化教程：4 张手绘图讲清 CRD、Controller、Reconcile、OwnerReference，配 26 道面试题、12 张闪卡与一页速查。" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232f5fd0'/%3E%3Cpath d='M32 12l17 10v20L32 52 15 42V22z' fill='none' stroke='white' stroke-width='4' stroke-linejoin='round'/%3E%3Ccircle cx='32' cy='32' r='6' fill='white'/%3E%3C/svg%3E" />
+<style>
+:root{
+  --font-sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+  --font-serif:"Songti SC","Noto Serif SC","Source Han Serif SC",STSong,serif;
+  --font-mono:"SF Mono","JetBrains Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  --bg:#f7f6f3;--surface:#fffdf9;--surface-2:#f2efe8;--ink:#1b1a17;--ink-2:#3d3b35;--muted:#6f6d64;
+  --line:#e3ded3;--line-2:#d2ccbd;
+  --accent:#2f5fd0;--accent-soft:#e9eefb;--accent-2:#b45309;--accent-2-soft:#fbf1e2;
+  --ok:#15803d;--ok-soft:#e8f5ec;--bad:#b42318;--bad-soft:#fdecea;
+  --code-bg:#151a21;--code-ink:#dfe7f3;
+  --shadow:0 14px 36px rgba(40,35,25,.08);--shadow-sm:0 4px 14px rgba(40,35,25,.06);
+  --r:18px;
+  --dg-box:#fffdf9;--dg-box2:#eaf0fb;--dg-box3:#fbf0df;--dg-stroke:#c7c1b2;--dg-text:#1b1a17;--dg-muted:#6f6d64;
+}
+[data-theme="dark"]{
+  --bg:#151412;--surface:#1d1c19;--surface-2:#252320;--ink:#efece4;--ink-2:#cfcabf;--muted:#a29d92;
+  --line:#312e29;--line-2:#403c35;
+  --accent:#7ea6ff;--accent-soft:#1d2740;--accent-2:#e7a34a;--accent-2-soft:#2e2417;
+  --ok:#5fd08a;--ok-soft:#16291d;--bad:#ff8f82;--bad-soft:#2d1a17;
+  --code-bg:#0d1117;--code-ink:#dbe4f2;
+  --shadow:0 14px 36px rgba(0,0,0,.4);--shadow-sm:0 4px 14px rgba(0,0,0,.3);
+  --dg-box:#232120;--dg-box2:#1e2a40;--dg-box3:#2d2418;--dg-stroke:#4a453c;--dg-text:#efece4;--dg-muted:#a29d92;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{
+  margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-sans);
+  line-height:1.75;font-size:16px;-webkit-font-smoothing:antialiased;
+  background-image:radial-gradient(circle at 8% -6%,rgba(47,95,208,.10),transparent 32rem),radial-gradient(circle at 96% 4%,rgba(180,83,9,.08),transparent 28rem);
+  background-attachment:fixed;
+}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+code,kbd,pre{font-family:var(--font-mono)}
+p code,li code,td code{background:var(--accent-soft);color:var(--accent);padding:1px 6px;border-radius:6px;font-size:.88em;word-break:break-word}
+::selection{background:rgba(47,95,208,.2)}
+
+.nav{position:sticky;top:0;z-index:60;background:rgba(247,246,243,.88);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+[data-theme="dark"] .nav{background:rgba(21,20,18,.88)}
+.nav-in{max-width:1240px;margin:0 auto;padding:10px 22px;display:flex;align-items:center;gap:14px;position:relative}
+.brand{display:inline-flex;align-items:center;gap:9px;font-weight:800;color:var(--ink);white-space:nowrap;font-size:15px}
+.brand:hover{text-decoration:none}
+.mark{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(135deg,#2f5fd0,#5b8cff);color:#fff;font-size:12px;font-weight:900;box-shadow:0 6px 16px rgba(47,95,208,.28)}
+.nav-links{display:flex;gap:2px;margin-left:auto;overflow-x:auto;scrollbar-width:none}
+.nav-links::-webkit-scrollbar{display:none}
+.nav-links a{color:var(--muted);font-size:13.5px;font-weight:650;padding:7px 10px;border-radius:999px;white-space:nowrap}
+.nav-links a:hover{color:var(--accent);background:var(--accent-soft);text-decoration:none}
+.tbtn{border:1px solid var(--line);background:var(--surface);color:var(--ink-2);width:34px;height:34px;border-radius:10px;cursor:pointer;font-size:15px;display:grid;place-items:center;flex:none}
+.tbtn:hover{border-color:var(--line-2);color:var(--accent)}
+.pbar{position:absolute;left:0;bottom:-1px;height:2px;width:0;background:linear-gradient(90deg,var(--accent),var(--accent-2));border-radius:0 2px 2px 0}
+
+.shell{max-width:1240px;margin:0 auto;padding:0 22px;display:grid;grid-template-columns:212px minmax(0,1fr);gap:44px;align-items:start}
+.toc{position:sticky;top:74px;padding:26px 0 40px;font-size:13.5px}
+.toc-t{font-size:11px;font-weight:850;letter-spacing:.14em;color:var(--muted);text-transform:uppercase;margin:0 0 10px;padding-left:11px}
+.toc a{display:block;color:var(--muted);padding:5px 11px;border-left:2px solid transparent;border-radius:0 7px 7px 0;line-height:1.5}
+.toc a:hover{color:var(--ink);background:var(--surface-2);text-decoration:none}
+.toc a.on{color:var(--accent);border-left-color:var(--accent);background:var(--accent-soft);font-weight:750}
+.toc .num{font-family:var(--font-mono);font-size:10.5px;opacity:.65;margin-right:6px}
+main{min-width:0;padding-bottom:20px}
+
+.hero{padding:50px 0 12px}
+.hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:center}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;margin:0 0 16px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink-2);font-size:12.5px;font-weight:700}
+.dot-live{width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px var(--ok-soft)}
+h1{margin:0;font-family:var(--font-serif);font-size:clamp(30px,4.4vw,50px);line-height:1.18;font-weight:800}
+h1 em{font-style:normal;color:var(--accent)}
+.hero .lead{color:var(--ink-2);font-size:17px;margin:18px 0 22px;max-width:38em}
+.cta{display:flex;flex-wrap:wrap;gap:10px}
+.btn{display:inline-flex;align-items:center;gap:7px;padding:11px 17px;border-radius:12px;font-weight:750;font-size:14.5px;border:1px solid transparent;cursor:pointer;transition:transform .16s,box-shadow .16s;font-family:var(--font-sans)}
+.btn:hover{text-decoration:none;transform:translateY(-1px)}
+.btn-p{background:var(--accent);color:#fff;box-shadow:0 10px 22px rgba(47,95,208,.26)}
+.btn-g{background:var(--surface);border-color:var(--line);color:var(--ink-2)}
+.meta-line{display:flex;flex-wrap:wrap;gap:14px;margin-top:20px;color:var(--muted);font-size:12.5px}
+
+.term{border-radius:16px;overflow:hidden;background:var(--code-bg);border:1px solid rgba(255,255,255,.09);box-shadow:var(--shadow)}
+.term-bar{display:flex;align-items:center;gap:7px;padding:11px 14px;background:rgba(255,255,255,.05);border-bottom:1px solid rgba(255,255,255,.07)}
+.tdot{width:9px;height:9px;border-radius:50%}
+.tdot.r{background:#ff5f57}.tdot.y{background:#febc2e}.tdot.g{background:#28c840}
+.term-title{margin-left:6px;color:#8b9bb8;font-size:11.5px;font-family:var(--font-mono)}
+.term-body{padding:16px 18px;color:#cdd9ee;font-family:var(--font-mono);font-size:12.5px;line-height:1.95;overflow-x:auto}
+.term-body>div{padding-left:1.15em;text-indent:-1.15em}
+.term-body .p{color:#6fd3e8;user-select:none}
+.term-body .ok{color:#7ee2a8}
+.term-body .dim{color:#6b7c99}
+.term-body .hl{color:#ffcf7a}
+
+section{padding:44px 0 8px;scroll-margin-top:70px}
+.sec-head{margin-bottom:20px}
+.sec-kicker{display:flex;align-items:center;gap:9px;margin:0 0 8px;font-size:11.5px;font-weight:850;letter-spacing:.13em;color:var(--accent);text-transform:uppercase}
+.sec-kicker .n{font-family:var(--font-mono);background:var(--accent-soft);padding:2px 7px;border-radius:5px;letter-spacing:0}
+h2{margin:0;font-size:clamp(23px,2.9vw,31px);line-height:1.25;font-weight:800}
+.sec-head p{color:var(--muted);margin:9px 0 0;font-size:15px;max-width:44em}
+h3{font-size:18px;margin:26px 0 10px}
+h4{font-size:15px;margin:18px 0 6px}
+p{margin:10px 0}
+ul,ol{margin:10px 0;padding-left:22px}
+li{margin:5px 0}
+strong{font-weight:750}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:20px 22px;box-shadow:var(--shadow-sm)}
+.card>:first-child{margin-top:0}
+.card>:last-child{margin-bottom:0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.grid2>*,.grid3>*,.path>*,.flash>*,.hero-grid>*,.card,.tw,.step>*,.step,.code,.tree{min-width:0}
+
+.hook{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:start;padding:14px 16px;margin:16px 0;border-radius:14px;background:var(--accent-2-soft);border:1px solid rgba(180,83,9,.18)}
+.hook .tag{font-size:10.5px;font-weight:900;letter-spacing:.1em;color:var(--accent-2);border:1px solid rgba(180,83,9,.3);border-radius:5px;padding:2px 6px;white-space:nowrap;margin-top:3px}
+.hook p{margin:0;color:var(--ink-2);font-size:14.5px}
+.hook b{color:var(--accent-2)}
+
+.note{display:grid;grid-template-columns:22px 1fr;gap:10px;padding:13px 16px;margin:14px 0;border-radius:13px;font-size:14px;border:1px solid}
+.note p{margin:0}
+.note.key{background:var(--accent-soft);border-color:rgba(47,95,208,.2);color:var(--ink-2)}
+.note.warn{background:var(--accent-2-soft);border-color:rgba(180,83,9,.22);color:var(--ink-2)}
+.note.ok{background:var(--ok-soft);border-color:rgba(21,128,61,.2);color:var(--ink-2)}
+.note i{font-style:normal;font-size:15px;line-height:1.5}
+
+.pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:750;border:1px solid var(--line);background:var(--surface-2);color:var(--muted)}
+.pill.b{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+.pill.o{background:var(--accent-2-soft);color:var(--accent-2);border-color:transparent}
+
+.figure{margin:18px 0 22px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:var(--shadow-sm);overflow:hidden}
+.fig-scroll{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
+.figure svg{display:block;width:100%;height:auto;min-width:640px}
+.figure figcaption{color:var(--muted);font-size:12.5px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);line-height:1.7}
+.figure figcaption b{color:var(--ink-2)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px;font-size:11.5px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.lg-line{width:18px;height:0;border-top:2px solid var(--accent)}
+.lg-dash{width:18px;height:0;border-top:2px dashed var(--accent-2)}
+
+svg text{font-family:var(--font-sans)}
+.dg-box{fill:var(--dg-box);stroke:var(--dg-stroke);stroke-width:1.5}
+.dg-box-a{fill:var(--dg-box2);stroke:rgba(47,95,208,.35);stroke-width:1.6}
+.dg-box-b{fill:var(--dg-box3);stroke:rgba(180,83,9,.35);stroke-width:1.6}
+.dg-zone{fill:none;stroke:var(--dg-stroke);stroke-width:1.3;stroke-dasharray:7 6}
+.dg-t{fill:var(--dg-text);font-size:14px;font-weight:750}
+.dg-t2{fill:var(--dg-text);font-size:12.5px;font-weight:700}
+.dg-s{fill:var(--dg-muted);font-size:11.5px}
+.dg-mono{font-family:var(--font-mono);font-size:10.5px;fill:var(--dg-muted)}
+.dg-flow{stroke:var(--accent);stroke-width:2;fill:none}
+.dg-back{stroke:var(--accent-2);stroke-width:1.8;fill:none;stroke-dasharray:6 5}
+.dg-badge{fill:var(--accent)}
+.dg-badge-t{fill:#fff;font-size:10.5px;font-weight:800}
+
+.code{margin:12px 0;border-radius:13px;overflow:hidden;background:var(--code-bg);border:1px solid rgba(255,255,255,.08)}
+.code-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px 0}
+.code-name{color:#8fa0bd;font-family:var(--font-mono);font-size:11px}
+.copy{border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.07);color:#c8d6ee;border-radius:7px;padding:4px 8px;font-size:11px;font-weight:700;cursor:pointer}
+.copy:hover{background:rgba(255,255,255,.15)}
+.copy.done{background:#86efac;color:#062814;border-color:#86efac}
+.code pre{margin:0;padding:12px 14px 15px;overflow-x:auto;color:var(--code-ink);font-size:12.5px;line-height:1.72}
+.code pre code{color:inherit;background:none;padding:0}
+
+.steps{counter-reset:s;display:grid;gap:10px;margin:16px 0}
+.step{counter-increment:s;display:grid;grid-template-columns:36px minmax(0,1fr);gap:14px;padding:16px 18px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-sm)}
+.step::before{content:counter(s,decimal-leading-zero);width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);font-family:var(--font-mono);font-size:12.5px;font-weight:800}
+.step h3{margin:2px 0 5px;font-size:16.5px}
+.step p{margin:0;color:var(--muted);font-size:14px}
+.step .code{margin:9px 0 0}
+
+.tabs{margin:16px 0}
+.tablist{display:flex;gap:4px;padding:4px;background:var(--surface-2);border-radius:12px;overflow-x:auto;scrollbar-width:none}
+.tablist::-webkit-scrollbar{display:none}
+.tab{border:0;background:transparent;color:var(--muted);padding:8px 12px;border-radius:9px;font-size:13px;font-weight:750;cursor:pointer;white-space:nowrap;font-family:var(--font-sans)}
+.tab.on{background:var(--surface);color:var(--accent);box-shadow:var(--shadow-sm)}
+.panel{display:none;padding-top:10px}
+.panel.on{display:block}
+
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:var(--shadow-sm);margin:14px 0}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:520px}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--surface-2);font-size:12px;letter-spacing:.03em;color:var(--ink-2);font-weight:800;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td{color:var(--ink-2)}
+
+.lab{margin:16px 0;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--surface);box-shadow:var(--shadow-sm)}
+.lab-head{display:flex;flex-wrap:wrap;gap:8px;padding:13px 15px;background:var(--surface-2);border-bottom:1px solid var(--line);align-items:center}
+.lab-head b{font-size:13px;margin-right:4px}
+.sbtn{border:1px solid var(--line-2);background:var(--surface);color:var(--ink-2);padding:6px 11px;border-radius:9px;font-size:12.5px;font-weight:700;cursor:pointer;font-family:var(--font-sans)}
+.sbtn:hover{color:var(--accent);border-color:var(--accent)}
+.sbtn.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.sbtn:disabled{opacity:.55;cursor:progress}
+.state{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:14px 15px 6px}
+.st{border:1px solid var(--line);border-radius:11px;padding:9px 11px;background:var(--surface-2)}
+.st span{display:block;font-size:10.5px;color:var(--muted);font-weight:750}
+.st b{display:block;font-size:14px;margin-top:2px;font-family:var(--font-mono);color:var(--ink)}
+.cond{padding:4px 15px 12px;font-size:12px;color:var(--muted)}
+.steps-sim{list-style:none;margin:0;padding:6px 15px 16px;display:grid;gap:0}
+.steps-sim li{display:grid;grid-template-columns:26px 1fr;gap:11px;padding:9px 0;opacity:.35;transition:opacity .3s}
+.steps-sim li.on{opacity:1}
+.sn{width:24px;height:24px;border-radius:7px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);font-family:var(--font-mono);font-size:11px;font-weight:800;margin-top:2px}
+.steps-sim h5{margin:0 0 2px;font-size:13.5px}
+.steps-sim p{margin:0;font-size:12.5px;color:var(--muted)}
+.empty{padding:26px 16px;text-align:center;color:var(--muted);font-size:13px;border:1px dashed var(--line-2);border-radius:12px;margin:6px 15px 16px}
+
+.acc{margin:14px 0;border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden;box-shadow:var(--shadow-sm)}
+.acc-group>summary{cursor:pointer;padding:14px 18px;font-weight:800;font-size:15.5px;list-style:none;display:flex;align-items:center;gap:9px;background:var(--surface-2);border-bottom:1px solid var(--line)}
+.acc-group>summary::-webkit-details-marker{display:none}
+.acc-group>summary::after{content:"+";margin-left:auto;color:var(--muted);font-family:var(--font-mono);font-size:16px}
+.acc-group[open]>summary::after{content:"−"}
+.q{border-top:1px solid var(--line)}
+.q:first-of-type{border-top:0}
+.q>summary{cursor:pointer;padding:12px 18px;list-style:none;display:flex;gap:10px;align-items:baseline;font-size:14.5px;font-weight:650;color:var(--ink)}
+.q>summary::-webkit-details-marker{display:none}
+.q>summary:hover{background:var(--surface-2)}
+.qn{font-family:var(--font-mono);font-size:11px;color:var(--accent);flex:none;padding-top:1px}
+.qa{padding:0 18px 16px 45px;color:var(--ink-2);font-size:14px}
+.qa p{margin:0 0 8px}
+.qa ul{margin:6px 0;padding-left:18px}
+.qa li{margin:3px 0}
+.lvl{font-size:10.5px;font-weight:800;letter-spacing:.06em;margin-left:auto;flex:none;padding:2px 7px;border-radius:5px;background:var(--accent-soft);color:var(--accent)}
+.lvl.must{background:var(--bad-soft);color:var(--bad)}
+
+.flash{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:16px;margin:16px 0;align-items:start}
+.fcard{position:relative;min-height:190px;border-radius:16px;border:1px solid var(--line);background:linear-gradient(160deg,var(--surface),var(--surface-2));box-shadow:var(--shadow);padding:24px 22px;cursor:pointer;display:flex;flex-direction:column;justify-content:center;transition:transform .18s}
+.fcard:hover{transform:translateY(-2px)}
+.fcard .fq{font-size:17px;font-weight:800;line-height:1.5}
+.fcard .fa{font-size:14px;color:var(--ink-2);margin-top:10px;display:none;line-height:1.7}
+.fcard.flip .fa{display:block}
+.fcard.flip .fq{font-size:13px;color:var(--muted);font-weight:700}
+.fbadge{position:absolute;top:12px;right:14px;font-family:var(--font-mono);font-size:11px;color:var(--muted)}
+.fhint{position:absolute;bottom:10px;left:22px;font-size:11px;color:var(--muted)}
+.fctl{display:grid;gap:8px}
+.fctl .btn{justify-content:center;font-size:13px;padding:9px 12px}
+.fstats{font-family:var(--font-mono);font-size:11.5px;color:var(--muted);text-align:center}
+
+.check{display:grid;gap:8px;margin:14px 0}
+.check label{display:grid;grid-template-columns:20px 1fr;gap:10px;align-items:start;padding:10px 13px;border:1px solid var(--line);border-radius:11px;background:var(--surface);cursor:pointer;font-size:13.5px;color:var(--ink-2)}
+.check label:hover{border-color:var(--line-2)}
+.check input{margin-top:4px;accent-color:var(--accent)}
+.check input:checked+span{color:var(--muted);text-decoration:line-through}
+.cprog{display:flex;align-items:center;gap:10px;margin:10px 0 0;font-size:12px;color:var(--muted)}
+.cbar{flex:1;height:6px;border-radius:99px;background:var(--surface-2);overflow:hidden}
+.cbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--ok));transition:width .25s}
+
+.cheat{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:22px;box-shadow:var(--shadow-sm)}
+.cheat h3{margin-top:0}
+
+.tree{font-family:var(--font-mono);font-size:12.5px;line-height:1.85;background:var(--code-bg);color:#cfdcef;border-radius:13px;padding:16px 18px;overflow-x:auto;margin:14px 0;border:1px solid rgba(255,255,255,.08)}
+.tree .c{color:#6b7c99}
+
+.path{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0}
+.path a{display:block;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;color:inherit;transition:.18s;box-shadow:var(--shadow-sm)}
+.path a:hover{text-decoration:none;border-color:var(--accent);transform:translateY(-2px)}
+.path .lv{font-family:var(--font-mono);font-size:10.5px;color:var(--accent);font-weight:800;letter-spacing:.08em}
+.path b{display:block;margin:5px 0 4px;font-size:14.5px}
+.path span{font-size:12.5px;color:var(--muted);display:block;line-height:1.6}
+
+footer{border-top:1px solid var(--line);margin-top:34px;padding:22px 0 46px;color:var(--muted);font-size:12.5px}
+.foot-in{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center}
+.foot-links{display:flex;flex-wrap:wrap;gap:7px}
+.foot-links a{border:1px solid var(--line);background:var(--surface);padding:5px 10px;border-radius:999px;font-size:12px}
+
+@media (max-width:1080px){
+  .shell{grid-template-columns:1fr;gap:0}
+  .toc{display:none}
+  .hero-grid{grid-template-columns:1fr}
+  .grid3,.path{grid-template-columns:1fr 1fr}
+  .flash{grid-template-columns:1fr}
+  .fctl{grid-template-columns:1fr 1fr 1fr}
+}
+@media (max-width:720px){
+  .nav-links{display:none}
+  .shell,.nav-in{padding-left:15px;padding-right:15px}
+  .hero{padding-top:30px}
+  .grid2,.grid3,.path{grid-template-columns:1fr 1fr}
+  .state{grid-template-columns:1fr 1fr}
+  .qa{padding-left:18px}
+  .step{grid-template-columns:minmax(0,1fr)}
+  table{min-width:440px}
+}
+@media (max-width:460px){.grid2,.grid3,.path,.state{grid-template-columns:1fr}.fctl{grid-template-columns:1fr}}
+@media print{
+  .nav,.toc,footer,.cta,.fctl,.lab-head,.copy,.tbtn{display:none!important}
+  body{background:#fff}
+  .shell{display:block;max-width:none;padding:0}
+  section{page-break-inside:avoid;padding:14px 0}
+  .code,.tree{background:#f5f5f5;color:#111;border:1px solid #ddd}
+  .code pre{color:#111}
+  details{display:block}
+  details>*{display:block!important}
+}
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="nav-in">
+    <a class="brand" href="index.html"><span class="mark">K8s</span><span>KubeBuilder 实战速通</span></a>
+    <nav class="nav-links" aria-label="章节导航">
+      <a href="index.html" style="color:var(--accent)">← 图谱</a>
+      <a href="#s0">速览</a>
+      <a href="#s1">架构</a>
+      <a href="#s2">Reconcile</a>
+      <a href="#s3">跑通</a>
+      <a href="#s5">代码</a>
+      <a href="#s6">API 设计</a>
+      <a href="#s7">OwnerRef</a>
+      <a href="#s9">排障</a>
+      <a href="#s10">面试题</a>
+      <a href="#s11">闪卡</a>
+      <a href="#s12">速查</a>
+    </nav>
+    <button class="tbtn" id="themeBtn" type="button" aria-label="切换深色模式">◐</button>
+    <div class="pbar" id="pbar"></div>
+  </div>
+</header>
+
+<div class="shell" id="top">
+  <aside class="toc" aria-label="目录">
+    <p class="toc-t">目录</p>
+    <a href="#s0"><span class="num">00</span>60 秒速览</a>
+    <a href="#s1"><span class="num">01</span>全景架构</a>
+    <a href="#s2"><span class="num">02</span>Reconcile 循环</a>
+    <a href="#s3"><span class="num">03</span>跑通最小闭环</a>
+    <a href="#s4"><span class="num">04</span>工程结构</a>
+    <a href="#s5"><span class="num">05</span>代码四处要害</a>
+    <a href="#s6"><span class="num">06</span>API 设计规则</a>
+    <a href="#s7"><span class="num">07</span>OwnerRef 与级联</a>
+    <a href="#s8"><span class="num">08</span>进阶高频考点</a>
+    <a href="#s9"><span class="num">09</span>排障速查</a>
+    <a href="#s10"><span class="num">10</span>面试题库</a>
+    <a href="#s11"><span class="num">11</span>闪卡自测</a>
+    <a href="#s12"><span class="num">12</span>一页速查</a>
+    <a href="#s13"><span class="num">13</span>学习路径</a>
+  </aside>
+
+  <main>
+    <div class="hero">
+      <div class="hero-grid">
+        <div>
+          <p class="eyebrow"><i class="dot-live"></i>4 张手绘图 · 26 道面试题 · 12 张闪卡</p>
+          <h1>把 Operator 讲成一件<em>能记住</em>的事</h1>
+          <p class="lead">
+            大多数教程从 YAML 开始，讲到一半你就失去了主线。这一页反过来：先给你一个能复述的模型，
+            再用 4 张图、一段可点的模拟、4 段精简代码把它钉住，最后直接进入面试问答。
+          </p>
+          <div class="cta">
+            <a class="btn btn-p" href="#s0">从 60 秒开始 →</a>
+            <a class="btn btn-g" href="#s10">直接刷面试题</a>
+          </div>
+          <div class="meta-line">
+            <span>⏱ 通读约 25 分钟</span>
+            <span>🎯 面试前 30 分钟看 10 / 11 / 12 节</span>
+            <span>📄 支持打印速查页</span>
+          </div>
+        </div>
+
+        <div class="term" aria-label="命令示例">
+          <div class="term-bar"><span class="tdot r"></span><span class="tdot y"></span><span class="tdot g"></span><span class="term-title">从 0 到第一个 Operator</span></div>
+          <div class="term-body">
+<div><span class="p">$</span> kubebuilder init --domain example.com --repo example.com/demo</div>
+<div><span class="p">$</span> kubebuilder create api --group cache --version v1alpha1 --kind Memcached</div>
+<div><span class="p">$</span> make manifests &amp;&amp; make install</div>
+<div><span class="p">$</span> make run</div>
+<div class="ok">INFO Starting Controller  {"controller": "memcached"}</div>
+<div class="dim">--- 另一个终端 ---</div>
+<div><span class="p">$</span> kubectl apply -f config/samples/cache_v1alpha1_memcached.yaml</div>
+<div class="hl">memcached.cache.example.com/memcached-sample created</div>
+<div><span class="p">$</span> kubectl get deploy memcached-sample</div>
+<div class="ok">NAME               READY   UP-TO-DATE   AVAILABLE</div>
+<div class="ok">memcached-sample   3/3     3            3</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <section id="s0">
+      <div class="sec-head">
+        <p class="sec-kicker"><span class="n">00</span>Mental Model</p>
+        <h2>60 秒：四句话讲完整个体系</h2>
+        <p>如果只记四句话，记这四句。它们是后面所有图的骨架，也是面试开口的前 30 秒。</p>
+      </div>
+
+      <div class="grid2">
+        <div class="card">
+          <span class="pill b">① 类型</span>
+          <h3>CRD：给 K8s 加一张"新表"</h3>
+          <p>API Server 本来只认识 Pod、Service。装上 CRD，它就多认识一种对象：叫什么名字、属于哪个组、spec 里有哪些字段、每个字段怎么校验。</p>
+        </div>
+        <div class="card">
+          <span class="pill b">② 记录</span>
+          <h3>CR：这张表里的一行</h3>
+          <p>你 <code>kubectl apply</code> 的那个 YAML，就是一条记录。<b>它只是"愿望"，不会自己产生任何行为</b>——这是新手最大的误会。</p>
+        </div>
+        <div class="card">
+          <span class="pill o">③ 行为</span>
+          <h3>Controller：盯着记录干活的人</h3>
+          <p>它 Watch 这类对象，每次被唤醒就读取现状、跟愿望比对、把差距补上。这个"补差距"的函数叫 <code>Reconcile</code>。</p>
+        </div>
+        <div class="card">
+          <span class="pill o">④ 台账</span>
+          <h3>Status：干完活写回执</h3>
+          <p>成功、失败、进行中，都写进 <code>status.conditions</code>。别人 <code>kubectl describe</code> 能看懂，控制器重启后也能接着判断。</p>
+        </div>
+      </div>
+
+      <div class="hook">
+        <span class="tag">记忆锚点</span>
+        <p>餐厅模型：<b>菜单</b>（CRD）规定能点什么，<b>点菜单</b>（CR）写清"三份微辣"，<b>厨师</b>（Controller）看到就做、尝味、不对就重做（Reconcile），<b>出餐牌</b>（Status）告诉你做到哪一步。<br />口诀：<b>类型、订单、厨子、台账</b>。</p>
+      </div>
+
+      <div class="note key">
+        <i>💡</i>
+        <p><strong>面试第一句可以这么说：</strong>Operator = CRD + Controller。CRD 让 Kubernetes 能"存"你的领域对象，Controller 让 Kubernetes 能"做"你的领域逻辑；合起来就是把运维专家的判断，变成 Kubernetes 原生的声明式 API。</p>
+      </div>
+
+      <h3>为什么不用脚本？</h3>
+      <div class="tw">
+        <table>
+          <thead><tr><th>维度</th><th>一次性脚本 / CI Job</th><th>Operator</th></tr></thead>
+          <tbody>
+            <tr><td>触发方式</td><td>人点一下、流水线跑一次</td><td>对象变化就自动触发，长期在线</td></tr>
+            <tr><td>状态漂移</td><td>漂了没人管，下次执行才发现</td><td>子资源一变就拉回期望状态</td></tr>
+            <tr><td>失败处理</td><td>失败即结束，靠人重跑</td><td>自动退避重试，直到收敛</td></tr>
+            <tr><td>审计</td><td>看流水线日志</td><td>看对象 spec/status 与 Event，天然可回溯</td></tr>
+            <tr><td>适用</td><td>一次性迁移、批量脚本</td><td>有状态服务、平台能力、需要自愈的系统</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="s1">
+      <div class="sec-head">
+        <p class="sec-kicker"><span class="n">01</span>Architecture</p>
+        <h2>一张图看懂：你写的进程到底在干什么</h2>
+        <p>很多人学了两周还没搞清 Manager、Informer、WorkQueue、Reconciler 谁调谁。这张图把它们串成一条线，编号对应下面的七步。</p>
+      </div>
+
+      <figure class="figure">
+        <div class="fig-scroll">
+        <svg viewBox="0 0 980 640" role="img" aria-label="KubeBuilder 控制器运行架构">
+          <defs>
+            <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5fd0"/></marker>
+            <marker id="ah2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b45309"/></marker>
+          </defs>
+
+          <rect class="dg-box-a" x="18" y="78" width="172" height="66" rx="13"/>
+          <circle class="dg-badge" cx="34" cy="94" r="9"/><text class="dg-badge-t" x="34" y="98" text-anchor="middle">1</text>
+          <text class="dg-t" x="104" y="110" text-anchor="middle">用户 / CI</text>
+          <text class="dg-s" x="104" y="130" text-anchor="middle">kubectl apply CR</text>
+
+          <rect class="dg-zone" x="222" y="42" width="216" height="428" rx="16"/>
+          <text class="dg-t2" x="330" y="70" text-anchor="middle">kube-apiserver</text>
+          <rect class="dg-box" x="238" y="88" width="184" height="62" rx="10"/>
+          <text class="dg-t2" x="330" y="113" text-anchor="middle">CRD Schema 校验</text>
+          <text class="dg-s" x="330" y="133" text-anchor="middle">类型 / 必填 / 范围</text>
+          <rect class="dg-box" x="238" y="162" width="184" height="64" rx="10"/>
+          <circle class="dg-badge" cx="254" cy="178" r="9"/><text class="dg-badge-t" x="254" y="182" text-anchor="middle">2</text>
+          <text class="dg-t2" x="330" y="190" text-anchor="middle">etcd 对象存储</text>
+          <text class="dg-s" x="330" y="210" text-anchor="middle">spec / status / ownerRef</text>
+          <rect class="dg-box" x="238" y="306" width="184" height="76" rx="10"/>
+          <text class="dg-t2" x="330" y="332" text-anchor="middle">Deployment / Pod 状态</text>
+          <text class="dg-s" x="330" y="352" text-anchor="middle">副本数、镜像、就绪情况</text>
+          <text class="dg-s" x="330" y="370" text-anchor="middle">都在同一份存储里</text>
+          <rect class="dg-box" x="238" y="398" width="184" height="54" rx="10"/>
+          <text class="dg-t2" x="330" y="422" text-anchor="middle">Events / Lease</text>
+          <text class="dg-s" x="330" y="441" text-anchor="middle">操作记录与选主</text>
+
+          <rect class="dg-zone" x="486" y="26" width="470" height="452" rx="18"/>
+          <text class="dg-t2" x="721" y="52" text-anchor="middle">controller-runtime Manager（cmd/main.go）</text>
+
+          <rect class="dg-box-a" x="504" y="72" width="188" height="72" rx="11"/>
+          <circle class="dg-badge" cx="520" cy="88" r="9"/><text class="dg-badge-t" x="520" y="92" text-anchor="middle">3</text>
+          <text class="dg-t2" x="598" y="99" text-anchor="middle">Informer / Cache</text>
+          <text class="dg-s" x="598" y="118" text-anchor="middle">List + Watch</text>
+          <text class="dg-mono" x="598" y="135" text-anchor="middle">For(CR) · Owns(Deploy)</text>
+
+          <rect class="dg-box" x="716" y="72" width="222" height="72" rx="11"/>
+          <circle class="dg-badge" cx="732" cy="88" r="9"/><text class="dg-badge-t" x="732" y="92" text-anchor="middle">4</text>
+          <text class="dg-t2" x="827" y="99" text-anchor="middle">WorkQueue</text>
+          <text class="dg-s" x="827" y="118" text-anchor="middle">只存 namespace / name</text>
+          <text class="dg-s" x="827" y="135" text-anchor="middle">同对象自动去重</text>
+
+          <rect class="dg-box-a" x="504" y="192" width="434" height="90" rx="12"/>
+          <circle class="dg-badge" cx="520" cy="208" r="9"/><text class="dg-badge-t" x="520" y="212" text-anchor="middle">5</text>
+          <text class="dg-t" x="721" y="222" text-anchor="middle">Reconcile(ctx, req)</text>
+          <text class="dg-s" x="721" y="244" text-anchor="middle">Get 最新对象 → 对比期望与实际 → 决策</text>
+          <text class="dg-s" x="721" y="264" text-anchor="middle">必须幂等：同一个对象会被反复调用</text>
+
+          <rect class="dg-box" x="504" y="322" width="196" height="66" rx="11"/>
+          <circle class="dg-badge" cx="520" cy="338" r="9"/><text class="dg-badge-t" x="520" y="342" text-anchor="middle">6</text>
+          <text class="dg-t2" x="602" y="349" text-anchor="middle">Client</text>
+          <text class="dg-s" x="602" y="369" text-anchor="middle">读缓存 / 写入 API</text>
+
+          <rect class="dg-box" x="716" y="322" width="222" height="66" rx="11"/>
+          <text class="dg-t2" x="827" y="349" text-anchor="middle">Scheme + RBAC</text>
+          <text class="dg-s" x="827" y="369" text-anchor="middle">类型注册 / 权限校验</text>
+
+          <text class="dg-s" x="721" y="424" text-anchor="middle">单进程：Webhook、Metrics、健康检查、Leader Election 都挂在 Manager 上</text>
+
+          <rect class="dg-box-b" x="222" y="540" width="734" height="68" rx="13"/>
+          <circle class="dg-badge" cx="238" cy="556" r="9"/><text class="dg-badge-t" x="238" y="560" text-anchor="middle">7</text>
+          <text class="dg-t2" x="589" y="567" text-anchor="middle">kube-controller-manager：Deployment → ReplicaSet → Pod</text>
+          <text class="dg-s" x="589" y="588" text-anchor="middle">真正拉起容器的是各节点上的 kubelet；Operator 只负责"把愿望写成对象"</text>
+
+          <path class="dg-flow" d="M190 111 L214 111" marker-end="url(#ah)"/>
+          <path class="dg-flow" d="M438 108 L498 108" marker-end="url(#ah)"/>
+          <path class="dg-flow" d="M692 108 L712 108" marker-end="url(#ah)"/>
+          <path class="dg-flow" d="M822 144 L822 186" marker-end="url(#ah)"/>
+          <path class="dg-flow" d="M600 282 L600 318" marker-end="url(#ah)"/>
+          <path class="dg-flow" d="M504 355 L442 355" marker-end="url(#ah)"/>
+          <path class="dg-flow" d="M300 474 L300 534" marker-end="url(#ah)"/>
+          <path class="dg-back" d="M404 540 L404 470" marker-end="url(#ah2)"/>
+          <text class="dg-s" x="412" y="512">状态回写</text>
+        </svg>
+        </div>
+        <figcaption>
+          <b>七步对应图上的编号：</b>① 提交 CR → ② API Server 校验存入 etcd → ③ Informer 通过 List+Watch 维护本地缓存 → ④ 变化按 key 入队 → ⑤ Worker 调 Reconcile → ⑥ Client 发起读写（写操作走 API Server）→ ⑦ 内置控制器把 Deployment 变成 ReplicaSet 和 Pod，就绪状态再回写。
+          <div class="legend">
+            <span><i class="lg-line"></i>实线：控制器发起的读写</span>
+            <span><i class="lg-dash"></i>虚线：集群状态回流（仍经 API Server 的 watch 进入缓存）</span>
+          </div>
+        </figcaption>
+      </figure>
+
+      <div class="grid3">
+        <div class="card">
+          <h4>为什么要本地缓存</h4>
+          <p>每个 Reconcile 都打 API Server，几百个对象就会把 apiserver 打满。Informer 先 List 全量、再 Watch 增量，读操作基本走内存。</p>
+        </div>
+        <div class="card">
+          <h4>为什么要队列</h4>
+          <p>同一对象连续变十次，队列里仍只有一个 key。天然合并抖动、天然支持失败重试与限速。</p>
+        </div>
+        <div class="card">
+          <h4>为什么 Watch 子资源</h4>
+          <p>有人误删 Deployment 或改了副本，<code>Owns()</code> 会顺着 ownerReference 找回父 CR 再调和一次。</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="s2">
+      <div class="sec-head">
+        <p class="sec-kicker"><span class="n">02</span>Reconcile Loop</p>
+        <h2>Reconcile 不是"事件处理"，是"对账"</h2>
+        <p>这是全篇最重要的一句。理解了它，返回值为 nil 还是 error、为什么要幂等，全都顺理成章。</p>
+      </div>
+
+      <figure class="figure">
+        <div class="fig-scroll">
+        <svg viewBox="0 0 780 500" role="img" aria-label="Reconcile 五步循环">
+          <defs>
+            <marker id="ah3" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5fd0"/></marker>
+            <marker id="ah3b" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b45309"/></marker>
+          </defs>
+
+          <rect class="dg-box" x="200" y="18" width="380" height="64" rx="11"/>
+          <circle class="dg-badge" cx="222" cy="50" r="10"/><text class="dg-badge-t" x="222" y="54" text-anchor="middle">1</text>
+          <text class="dg-t2" x="244" y="45">Get 父 CR</text>
+          <text class="dg-s" x="244" y="66">NotFound 就结束——对象已被删，不是错误</text>
+
+          <rect class="dg-box" x="200" y="104" width="380" height="64" rx="11"/>
+          <circle class="dg-badge" cx="222" cy="136" r="10"/><text class="dg-badge-t" x="222" y="140" text-anchor="middle">2</text>
+          <text class="dg-t2" x="244" y="131">Get 子资源</text>
+          <text class="dg-s" x="244" y="152">Deployment / Service 是否存在</text>
+
+          <rect class="dg-box" x="200" y="190" width="380" height="64" rx="11"/>
+          <circle class="dg-badge" cx="222" cy="222" r="10"/><text class="dg-badge-t" x="222" y="226" text-anchor="middle">3</text>
+          <text class="dg-t2" x="244" y="217">对比差异</text>
+          <text class="dg-s" x="244" y="238">期望 vs 实际：副本、镜像、标签、依赖</text>
+
+          <rect class="dg-box" x="200" y="276" width="380" height="64" rx="11"/>
+          <circle class="dg-badge" cx="222" cy="308" r="10"/><text class="dg-badge-t" x="222" y="312" text-anchor="middle">4</text>
+          <text class="dg-t2" x="244" y="303">Create / Update</text>
+          <text class="dg-s" x="244" y="324">补齐差距；注意幂等与版本冲突重试</text>
+
+          <rect class="dg-box" x="200" y="362" width="380" height="64" rx="11"/>
+          <circle class="dg-badge" cx="222" cy="394" r="10"/><text class="dg-badge-t" x="222" y="398" text-anchor="middle">5</text>
+          <text class="dg-t2" x="244" y="389">写 Status</text>
+          <text class="dg-s" x="244" y="410">Conditions / Event，把结论留给人和下一次判断</text>
+
+          <path class="dg-flow" d="M390 82 L390 100" marker-end="url(#ah3)"/>
+          <path class="dg-flow" d="M390 168 L390 186" marker-end="url(#ah3)"/>
+          <path class="dg-flow" d="M390 254 L390 272" marker-end="url(#ah3)"/>
+          <path class="dg-flow" d="M390 340 L390 358" marker-end="url(#ah3)"/>
+
+          <path d="M200 394 L140 394 L140 50 L194 50" fill="none" stroke="#b45309" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#ah3b)"/>
+          <text class="dg-s" x="130" y="222" transform="rotate(-90 130 222)" text-anchor="middle">下一次事件 · 重试 · Resync</text>
+
+          <path d="M580 222 L650 222 L650 394 L584 394" fill="none" stroke="#b45309" stroke-width="1.4" stroke-dasharray="4 4" marker-end="url(#ah3b)"/>
+          <text class="dg-s" x="660" y="300">无差异</text>
+          <text class="dg-s" x="660" y="320">跳过 ④</text>
+          <text class="dg-s" x="660" y="340">直接记账</text>
+
+          <text class="dg-s" x="390" y="458" text-anchor="middle">返回之后：Watch 到新变化、RequeueAfter 到点、或缓存 resync，都会让同一个对象再来一遍</text>
+          <text class="dg-s" x="390" y="480" text-anchor="middle">所以每一次执行都必须以"当前集群状态"为准，而不是以"我上次做过什么"为准</text>
+        </svg>
+        </div>
+        <figcaption>顺序固定：<b>取父 → 取子 → 比对 → 修 → 记账</b>。注意 ③ 之后可能直接跳到 ⑤——没差异也要更新 Status，告诉别人"我看过了、状态健康"。左侧虚线是回到起点的那条路：下一次事件、重试或 resync 都会让同一个对象再来一遍。</figcaption>
+      </figure>
+
+      <div class="grid2">
+        <div class="card">
+          <h3>三种返回值，一张表记完</h3>
+          <div class="tw" style="margin:8px 0 0;box-shadow:none">
+            <table>
+              <thead><tr><th>返回</th><th>语义</th><th>典型场景</th></tr></thead>
+              <tbody>
+                <tr><td><code>{}, nil</code></td><td>这次干完了</td><td>状态已收敛，等下一次事件</td></tr>
+                <tr><td><code>{}, err</code></td><td>出错了，重试</td><td>API 冲突、网络抖动、临时失败</td></tr>
+                <tr><td><code>RequeueAfter</code></td><td>没出错，但要再看</td><td>等 Pod 就绪、轮询外部系统</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <h3>幂等的三个实操检查</h3>
+          <ul>
+            <li>创建前先 <code>Get</code>；遇到 <code>AlreadyExists</code> 不报错，转为读取校准。</li>
+            <li>子资源名、Label、Selector 用确定性规则，不要 <code>GenerateName</code>。</li>
+            <li>不依赖"我上次创建过"这种内存状态；进程随时会重启。</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3>点一下，看控制器怎么处理</h3>
+      <p style="color:var(--muted);font-size:14px;margin-top:0">五个常见场景，步骤逐条出现。重点看第四步：控制器永远先读现状，再决定动作。</p>
+
+      <div class="lab">
+        <div class="lab-head">
+          <b>场景</b>
+          <button class="sbtn" type="button" data-sc="create">创建 CR</button>
+          <button class="sbtn" type="button" data-sc="scale">改副本数</button>
+          <button class="sbtn" type="button" data-sc="del">删掉 Deployment</button>
+          <button class="sbtn" type="button" data-sc="img">改镜像</button>
+          <button class="sbtn" type="button" data-sc="rm">删除 CR</button>
+        </div>
+        <div class="state">
+          <div class="st"><span>CR</span><b id="stCr">—</b></div>
+          <div class="st"><span>Deployment</span><b id="stDep">—</b></div>
+          <div class="st"><span>spec.size</span><b id="stWant">—</b></div>
+          <div class="st"><span>实际副本</span><b id="stReal">—</b></div>
+        </div>
+        <div class="cond" id="stCond">Conditions：—</div>
+        <div class="empty" id="simEmpty">选择上面任意场景，观察每一步。</div>
+        <ol class="steps-sim" id="simSteps" hidden></ol>
+      </div>
+
+      <div class="hook">
+        <span class="tag">记忆锚点</span>
+        <p>把 Reconcile 想成<b>查房</b>：不是"有人按铃我才去"（事件驱动），而是"我隔一阵就巡一遍，谁不在就补谁"（状态驱动）。所以同一个房间我可能去很多次，每次都要以现场为准。</p>
+      </div>
+    </section>
+
+    <section id="s3">
+      <div class="sec-head">
+        <p class="sec-kicker"><span class="n">03</span>Quick Start</p>
+        <h2>跑通最小闭环：六步，别跳</h2>
+        <p>第一遍不要碰 Webhook、多版本、证书、OLM。先让"改一行类型 → 生成 CRD → 提交 CR → 看到 Deployment"这条链路通。</p>
+      </div>
+
+      <div class="note warn">
+        <i>⚠️</i>
+        <p><strong>前置：</strong>官方 Quick Start 当前要求 Go v1.24.6+、Docker 17.03+、kubectl v1.11.3+，以及一个可用的集群。本地练手优先用 Kind。KubeBuilder 版本迭代较快，目录名与命令细节以你安装版本的官方文档为准。</p>
+      </div>
+
+      <div class="steps">
+        <article class="step">
+          <div>
+            <h3>装工具</h3>
+            <p>生产上锁版本，别用 latest；否则教程和脚手架对不上。</p>
+            <div class="code"><div class="code-top"><span class="code-name">shell</span><button class="copy" type="button">复制</button></div><pre><code>curl -L -o kubebuilder "https://go.kubebuilder.io/dl/latest/$(go env GOOS)/$(go env GOARCH)"
+chmod +x kubebuilder &amp;&amp; sudo mv kubebuilder /usr/local/bin/
+kubebuilder version</code></pre></div>
+          </div>
+        </article>
+
+        <article class="step">
+          <div>
+            <h3>初始化 + 建 API</h3>
+            <p><code>--domain</code> 决定 API Group 后缀，<code>--repo</code> 是 Go module 路径。两个交互提示都选 <code>y</code>。</p>
+            <div class="code"><div class="code-top"><span class="code-name">shell</span><button class="copy" type="button">复制</button></div><pre><code>mkdir -p ~/projects/guestbook &amp;&amp; cd ~/projects/guestbook
+kubebuilder init --domain example.com --repo example.com/guestbook
+kubebuilder create api --group webapp --version v1 --kind Guestbook</code></pre></div>
+          </div>
+        </article>
+
+        <article class="step">
+          <div>
+            <h3>改类型，再生成</h3>
+            <p>改完 <code>api/v1/guestbook_types.go</code> 后必须重新生成：<code>generate</code> 出 DeepCopy，<code>manifests</code> 出 CRD 与 RBAC。</p>
+            <div class="code"><div class="code-top"><span class="code-name">shell</span><button class="copy" type="button">复制</button></div><pre><code>make generate    # zz_generated.deepcopy.go
+make manifests   # config/crd、config/rbac</code></pre></div>
+          </div>
+        </article>
+
+        <article class="step">
+          <div>
+            <h3>装 CRD，本地跑控制器</h3>
+            <p><code>make run</code> 跑在你机器上，用的是当前 kubeconfig。方便断点和看日志。</p>
+            <div class="code"><div class="code-top"><span class="code-name">shell</span><button class="copy" type="button">复制</button></div><pre><code>make install
+make run</code></pre></div>
+          </div>
+        </article>
+
+        <article class="step">
+          <div>
+            <h3>提交一个 CR</h3>
+            <p>先改 <code>config/samples/</code> 里的示例，字段要和你的 Spec 对得上。</p>
+            <div class="code"><div class="code-top"><span class="code-name">shell</span><button class="copy" type="button">复制</button></div><pre><code>kubectl apply -k config/samples/
+kubectl get guestbooks.webapp.example.com -o yaml</code></pre></div>
+          </div>
+        </article>
+
+        <article class="step">
+          <div>
+            <h3>部署到集群，再清理</h3>
+            <p>Kind 下可以直接 <code>kind load docker-image</code>，不必推远程仓库。</p>
+            <div class="code"><div class="code-top"><span class="code-name">shell</span><button class="copy" type="button">复制</button></div><pre><code>make docker-build docker-push IMG=registry.example.com/guestbook:v0.1
+make deploy IMG=registry.example.com/guestbook:v0.1
+
+make undeploy
+make uninstall</code></pre></div>
+          </div>
+        </article>
+      </div>
+
+      <div class="note ok">
+        <i>✅</i>
+        <p><strong>判断"跑通了"的三个信号：</strong>① <code>kubectl get crd</code> 能看到你的 CRD；② 提交 CR 后控制器日志出现 Reconcile；③ 集群里出现了你期望的子资源，且 <code>status.conditions</code> 被写回。</p>
+      </div>
+    </section>
+
+    <section id="s4">
+      <div class="sec-head">
+        <p class="sec-kicker"><span class="n">04</span>Project Layout</p>
+        <h2>脚手架生成的东西，哪些该改、哪些别碰</h2>
+        <p>KubeBuilder v4 起把控制器放进了 <code>internal/controller/</code>，老教程里的 <code>controllers/</code> 是同一职责。</p>
+      </div>
+
+      <div class="tree">
+<span class="c"># 目录（v4 风格）</span>
+demo/
+├── cmd/main.go              <span class="c"># Manager 初始化：Scheme、Controller、Webhook、Metrics</span>
+├── api/v1alpha1/
+│   ├── memcached_types.go   <span class="c"># ★ 你定义 Spec / Status 的地方</span>
+│   ├── groupversion_info.go
+│   └── zz_generated.deepcopy.go   <span class="c"># 生成物，别手改</span>
+├── internal/controller/
+│   ├── memcached_controller.go    <span class="c"># ★ Reconcile + Watch + RBAC marker</span>
+│   └── suite_test.go
+├── config/
+│   ├── crd/                 <span class="c"># 生成的 CRD 清单</span>
+│   ├── rbac/                <span class="c"># 生成的 ClusterRole</span>
+│   ├── manager/             <span class="c"># 控制器 Deployment</span>
+│   ├── samples/             <span class="c"># 示例 CR</span>
+│   └── default/             <span class="c"># kustomize 总入口</span>
+├── Makefile                 <span class="c"># generate / manifests / install / run / deploy</span>
+└── test/                    <span class="c"># e2e</span>
+      </div>
+
+      <div class="tw">
+        <table>
+          <thead><tr><th>目标</th><th>命令</th><th>产物</th></tr></thead>
+          <tbody>
+            <tr><td>补 DeepCopy</td><td><code>make generate</code></td><td><code>zz_generated.deepcopy.go</code></td></tr>
+            <tr><td>更新 CRD / RBAC</td><td><code>make manifests</code></td><td><code>config/crd</code>、<code>config/rbac</code></td></tr>
+            <tr><td>装 CRD</td><td><code>make install</code></td><td>集群里的 CRD 对象</td></tr>
+            <tr><td>本地调试</td><td><code>make run</code></td><td>前台进程 + 详细日志</td></tr>
+            <tr><td>构建镜像</td><td><code>make docker-build IMG=…</code></td><td>容器镜像</td></tr>
+            <tr><td>部署控制器</td><td><code>make deploy IMG=…</code></td><td>命名空间 + Deployment + RBAC</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note key">
+        <i>💡</i>
+        <p><strong>一条铁律：</strong><code>config/</code> 下的 CRD 与 RBAC 是生成物。手改会被下一次 <code>make manifests</code> 覆盖。要改就改 Go 里的 marker，再重新生成。</p>
+      </div>
+    </section>
+
+    <section id="s5">
+      <div class="sec-head">
+        <p class="sec-kicker"><span class="n">05</span>Code</p>
+        <h2>只看四处：类型、调和、Watch、权限</h2>
+        <p>下面是压缩到能读完的版本，省略了日志与部分错误分支。真实代码以官方 Getting Started 的 Memcached 示例为准。</p>
+      </div>
+
+      <div class="tabs">
+        <div class="tablist" role="tablist">
+          <button class="tab on" type="button" data-tab="t1">① API 类型</button>
+          <button class="tab" type="button" data-tab="t2">② Reconcile</button>
+          <button class="tab" type="button" data-tab="t3">③ Watch</button>
+          <button class="tab" type="button" data-tab="t4">④ RBAC</button>
+        </div>
+
+        <div class="panel on" id="t1">
+          <div class="code"><div class="code-top"><span class="code-name">api/v1alpha1/memcached_types.go</span><button class="copy" type="button">复制</button></div><pre><code>type MemcachedSpec struct {
+    // 用户想要几份。marker 会写进 CRD 的 OpenAPI schema
+    // +kubebuilder:validation:Minimum=1
+    // +kubebuilder:validation:Maximum=3
+    Size *int32 `json:"size,omitempty"`
+}
+
+type MemcachedStatus struct {
+    // 用标准 Conditions，别自造 status 字段
+    // +listType=map
+    // +listMapKey=type
+    Conditions []metav1.Condition `json:"conditions,omitempty"`
+}
+
+// +kubebuilder:object:root=true
+// +kubebuilder:subresource:status
+type Memcached struct {
+    metav1.TypeMeta   `json:",inline"`
+    metav1.ObjectMeta `json:"metadata,omitempty"`
+
+    Spec   MemcachedSpec   `json:"spec,omitempty"`
+    Status MemcachedStatus `json:"status,omitempty"`
+}</code></pre></div>
+          <p><code>+kubebuilder:subresource:status</code> 让 status 拥有独立端点，避免与 spec 更新互相覆盖，也能单独授权。</p>
+        </div>
+
+        <div class="panel" id="t2">
+          <div class="code"><div class="code-top"><span class="code-name">internal/controller/memcached_controller.go（精简）</span><button class="copy" type="button">复制</button></div><pre><code>func (r *MemcachedReconciler) Reconcile(
+    ctx context.Context, req ctrl.Request,
+) (ctrl.Result, error) {
+    mc := &amp;cachev1alpha1.Memcached{}
+    if err := r.Get(ctx, req.NamespacedName, mc); err != nil {
+        if apierrors.IsNotFound(err) {
+            // 父对象已删：直接结束，子资源交给 GC
+            return ctrl.Result{}, nil
+        }
+        return ctrl.Result{}, err
+    }
+
+    dep := &amp;appsv1.Deployment{}
+    err := r.Get(ctx, types.NamespacedName{
+        Name: mc.Name, Namespace: mc.Namespace,
+    }, dep)
+
+    if apierrors.IsNotFound(err) {
+        desired, err := r.deploymentFor(mc)
+        if err != nil {
+            return ctrl.Result{}, err
+        }
+        // 建立父子关系：Watch 能反查，删除能级联
+        if err := ctrl.SetControllerReference(mc, desired, r.Scheme); err != nil {
+            return ctrl.Result{}, err
+        }
+        if err := r.Create(ctx, desired); err != nil {
+            return ctrl.Result{}, err
+        }
+        return ctrl.Result{RequeueAfter: time.Minute}, nil
+    }
+    if err != nil {
+        return ctrl.Result{}, err
+    }
+
+    want := int32(0)
+    if mc.Spec.Size != nil {
+        want = *mc.Spec.Size
+    }
+    if dep.Spec.Replicas == nil || *dep.Spec.Replicas != want {
+        dep.Spec.Replicas = &amp;want
+        if err := r.Update(ctx, dep); err != nil {
+            return ctrl.Result{}, err
+        }
+        return ctrl.Result{RequeueAfter: time.Minute}, nil
+    }
+
+    // 收敛后再记账；真实代码里要先重取对象避免 resourceVersion 冲突
+    return ctrl.Result{}, nil
+}</code></pre></div>
+          <div class="note warn">
+            <i>📝</i>
+            <p>更新 Status 前建议重新 <code>Get</code> 一次，或用 <code>Patch</code>。直接拿旧对象 <code>Status().Update</code> 很容易撞上 <code>the object has been modified</code>。</p>
+          </div>
+        </div>
+
+        <div class="panel" id="t3">
+          <div class="code"><div class="code-top"><span class="code-name">SetupWithManager</span><button class="copy" type="button">复制</button></div><pre><code>func (r *MemcachedReconciler) SetupWithManager(mgr ctrl.Manager) error {
+    return ctrl.NewControllerManagedBy(mgr).
+        // 主资源：CR 的增删改都入队
+        For(&amp;cachev1alpha1.Memcached{}).
+        // 从属资源：带 ownerReference 的 Deployment 变化，映射回父 CR
+        Owns(&amp;appsv1.Deployment{}).
+        // 第三方资源：自定义映射，例如 ConfigMap 变了要通知所有引用它的 CR
+        // Watches(&amp;corev1.ConfigMap{}, handler.EnqueueRequestsFromMapFunc(r.mapCM)).
+        WithOptions(controller.Options{MaxConcurrentReconciles: 2}).
+        Complete(r)
+}</code></pre></div>
+          <p><code>For</code> 决定 controller 的"主语"，<code>Owns</code> 依赖 ownerReference 做反查。没有 <code>SetControllerReference</code>，<code>Owns</code> 基本失效。</p>
+        </div>
+
+        <div class="panel" id="t4">
+          <div class="code"><div class="code-top"><span class="code-name">Reconcile 上方的 marker</span><button class="copy" type="button">复制</button></div><pre><code>// +kubebuilder:rbac:groups=cache.example.com,resources=memcacheds,verbs=get;list;watch;create;update;patch;delete
+// +kubebuilder:rbac:groups=cache.example.com,resources=memcacheds/status,verbs=get;update;patch
+// +kubebuilder:rbac:groups=cache.example.com,resources=memcacheds/finalizers,verbs=update
+// +kubebuilder:rbac:groups=apps,resources=deployments,verbs=get;list;watch;create;update;patch;delete
+// +kubebuilder:rbac:groups=core,resources=pods,verbs=get;list;watch
+// +kubebuilder:rbac:groups=core,resources=events,verbs=create;patch</code></pre></div>
+          <p>改了 Client 访问范围却忘了补 marker，是 <code>Forbidden</code> 的第一大来源。改完执行 <code>make manifests</code> 再重新部署。</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="s6">
+      <div class="sec-head">
+        <p class="sec-kicker"><span class="n">06</span>API Design</p>
+        <h2>API 设计：面试最容易被追问的部分</h2>
+        <p>写 CRD 不是"把配置塞进 YAML"。它是在设计一个长期兼容的对外接口。</p>
+      </div>
+
+      <div class="grid2">
+        <div class="card">
+          <h3>Spec 与 Status 的边界</h3>
+          <ul>
+            <li><b>Spec</b>：用户想要什么。只有人能改。</li>
+            <li><b>Status</b>：控制器看到了什么。只有控制器能改。</li>
+            <li>不要把"当前副本数"写进 Spec，那会让期望和现实混在一起。</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>为什么用 Conditions</h3>
+          <ul>
+            <li>K8s 生态通用约定，<code>kubectl describe</code>、HPA、GitOps 工具都认。</li>
+            <li>能表达"进行中 / 可用 / 降级"多种维度，而不是一个 bool。</li>
+            <li>带 <code>observedGeneration</code>，能判断这条状态是不是过期的。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="tw">
+        <table>
+          <thead><tr><th>规则</th><th>推荐做法</th><th>常见错误</th></tr></thead>
+          <tbody>
+            <tr><td>字段可选性</td><td>指针 + <code>omitempty</code>，或给默认值 marker</td><td>用零值判断"用户没填"，0 和未填分不清</td></tr>
+            <tr><td>校验</td><td>能写在 schema 里就不上 Webhook</td><td>为了一个范围校验写 ValidatingWebhook，增加故障面</td></tr>
+            <tr><td>版本</td><td>alpha 随便改，beta 慎改，v1 只增不改</td><td>在 v1 里改字段语义，老 CR 直接失效</td></tr>
+            <tr><td>命名</td><td>Kind 单数大驼峰，plural 小写复数，group 用自有域名</td><td>用 <code>core</code>、<code>apps</code> 等内置组名</td></tr>
+            <tr><td>作用域</td><td>默认 Namespaced；确需全局才 Cluster</td><td>明明是租户级资源却做成 Cluster 级，权限失控</td></tr>
+            <tr><td>规模</td><td>列表字段加 <code>+listType</code>，大对象拆分</td><td>把整份配置塞进一个 CR，超过 etcd 单对象 1.5MB 限制</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="hook">
+        <span class="tag">记忆锚点</span>
+        <p>把 CRD 当成<b>对外发布的 API</b>，不是内部配置文件。判断标准只有一个：<b>别人升级你的 Operator 时，旧 YAML 还能不能 apply 成功？</b></p>
+      </div>
+    </section>
+
+    <section id="s7">
+      <div class="sec-head">
+        <p class="sec-kicker"><span class="n">07</span>Ownership</p>
+        <h2>OwnerReference：一根线，串起 Watch 和回收</h2>
+        <p>这一节是新手最容易漏、面试官最爱问的点：为什么删了 CR，Deployment 会自动消失？为什么改了 Deployment，控制器会知道？</p>
+      </div>
+
+      <figure class="figure">
+        <div class="fig-scroll">
+        <svg viewBox="0 0 780 400" role="img" aria-label="OwnerReference 级联关系">
+          <defs>
+            <marker id="ah4" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5fd0"/></marker>
+            <marker id="ah4b" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b45309"/></marker>
+          </defs>
+
+          <rect class="dg-box-a" x="40" y="24" width="220" height="62" rx="11"/>
+          <text class="dg-t2" x="150" y="50" text-anchor="middle">Memcached（CR）</text>
+          <text class="dg-mono" x="150" y="71" text-anchor="middle">cache.example.com/v1alpha1</text>
+
+          <rect class="dg-box" x="40" y="118" width="220" height="62" rx="11"/>
+          <text class="dg-t2" x="150" y="144" text-anchor="middle">Deployment</text>
+          <text class="dg-mono" x="150" y="165" text-anchor="middle">ownerReferences → CR</text>
+
+          <rect class="dg-box" x="40" y="212" width="220" height="62" rx="11"/>
+          <text class="dg-t2" x="150" y="238" text-anchor="middle">ReplicaSet</text>
+          <text class="dg-mono" x="150" y="259" text-anchor="middle">ownerReferences → Deployment</text>
+
+          <rect class="dg-box" x="40" y="306" width="220" height="62" rx="11"/>
+          <text class="dg-t2" x="150" y="332" text-anchor="middle">Pod</text>
+          <text class="dg-mono" x="150" y="353" text-anchor="middle">ownerReferences → ReplicaSet</text>
+
+          <path class="dg-flow" d="M150 86 L150 114" marker-end="url(#ah4)"/>
+          <path class="dg-flow" d="M150 180 L150 208" marker-end="url(#ah4)"/>
+          <path class="dg-flow" d="M150 274 L150 302" marker-end="url(#ah4)"/>
+          <text class="dg-s" x="162" y="104">你的 Controller</text>
+          <text class="dg-s" x="162" y="198">内置 Deployment 控制器</text>
+          <text class="dg-s" x="162" y="292">内置 ReplicaSet 控制器</text>
+
+          <rect class="dg-box-b" x="340" y="24" width="400" height="100" rx="12"/>
+          <text class="dg-t2" x="360" y="52">删 CR 时：级联回收</text>
+          <text class="dg-s" x="360" y="76">GC 控制器沿着 ownerReferences 从父到子删除，</text>
+          <text class="dg-s" x="360" y="96">不需要你在 Reconcile 里手写删除逻辑。</text>
+
+          <rect class="dg-box-a" x="340" y="158" width="400" height="120" rx="12"/>
+          <text class="dg-t2" x="360" y="186">子资源变时：反查父对象</text>
+          <text class="dg-s" x="360" y="210">Owns(&amp;Deployment{}) 用 EnqueueRequestForOwner，</text>
+          <text class="dg-s" x="360" y="230">把「Deployment 变了」翻译成「哪个 CR 该重算」。</text>
+          <text class="dg-s" x="360" y="254">没设 ownerReference，这条链路就断了。</text>
+
+          <rect class="dg-box" x="340" y="300" width="400" height="82" rx="12"/>
+          <text class="dg-t2" x="360" y="326">别用 label 代替它</text>
+          <text class="dg-s" x="360" y="348">label 只做筛选分组，不表达归属，也不触发回收；</text>
+          <text class="dg-s" x="360" y="368">两者可以并存，但级联与反查必须靠 ownerReference。</text>
+
+          <path d="M260 55 L334 55" fill="none" stroke="#b45309" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#ah4b)"/>
+          <path d="M260 243 L334 222" fill="none" stroke="#2f5fd0" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#ah4)"/>
+        </svg>
+        </div>
+        <figcaption>一条链，两种用途：<b>向下</b>负责回收（GC），<b>向上</b>负责触发（Watch 映射）。两者都依赖同一份 <code>metadata.ownerReferences</code>。</figcaption>
+      </figure>
+
+      <div class="grid3">
+        <div class="card">
+          <h4>controller: true</h4>
+          <p>表示这是"管理型"属主，一个对象最多一个。<code>SetControllerReference</code> 会自动设置。</p>
+        </div>
+        <div class="card">
+          <h4>blockOwnerDeletion</h4>
+          <p>控制删除父对象时，是否等子对象先删完。前台级联删除依赖它。</p>
+        </div>
+        <div class="card">
+          <h4>跨命名空间</h4>
+          <p>ownerReference 不能指向别的 namespace。跨 NS 的从属关系只能靠 label + 自定义 Watch 映射。</p>
+        </div>
+      </div>
+
+      <div class="note key">
+        <i>💡</i>
+        <p><strong>面试可以补一句：</strong>ownerReference 解决"回收 + 触发"，但不解决"外部资源回收"。如果 CR 对应的是云上的负载均衡、数据库实例，就得用 Finalizer 在删除前做清理。</p>
+      </div>
+    </section>
+
+    <section id="s8">
+      <div class="sec-head">
+        <p class="sec-kicker"><span class="n">08</span>Advanced</p>
+        <h2>六个进阶点，决定你是"会用"还是"懂了"</h2>
+        <p>每个点都按"是什么 → 为什么 → 什么时候用"讲，正好对应面试的追问节奏。</p>
+      </div>
+
+      <div class="grid2">
+        <div class="card">
+          <h3>① Finalizer：删除前的钩子</h3>
+          <p>带 finalizer 的对象被 delete 时不会立刻消失，只会打上 <code>deletionTimestamp</code>。控制器清理完外部资源，再移除 finalizer，对象才真正删除。</p>
+          <p><b>风险：</b>清理逻辑失败或没写超时，对象会永久 <code>Terminating</code>。所以要幂等、要有兜底、要在文档里写清怎么手动摘除。</p>
+        </div>
+        <div class="card">
+          <h3>② Predicate：别被自己的写入吵醒</h3>
+          <p>更新 status 会触发一次新的 watch 事件，容易形成"自我循环"。用 <code>GenerationChangedPredicate</code> 只响应 spec 变化，或用 <code>ResourceVersionChangedPredicate</code> 过滤无意义更新。</p>
+        </div>
+        <div class="card">
+          <h3>③ 缓存 vs 实时读</h3>
+          <p>默认 <code>mgr.GetClient()</code> 读的是 Informer 缓存，快但可能短暂陈旧。需要强一致时用 <code>mgr.GetAPIReader()</code> 直连 API Server，代价是压力和延迟。</p>
+        </div>
+        <div class="card">
+          <h3>④ 并发与顺序</h3>
+          <p><code>MaxConcurrentReconciles</code> 控制 worker 数。同一个对象不会并发处理（队列按 key 去重），但不同对象会。共享的全局状态要自己加锁。</p>
+        </div>
+        <div class="card">
+          <h3>⑤ Webhook 三件套</h3>
+          <p><b>Mutating</b> 补默认值、做注入；<b>Validating</b> 做跨字段校验；<b>Conversion</b> 做多版本转换。原则：schema 能表达的校验，不要上 Webhook。</p>
+        </div>
+        <div class="card">
+          <h3>⑥ 测试三层</h3>
+          <p><b>envtest</b> 起真 apiserver + etcd（无 kubelet），测 CRD 与 Reconcile；<b>fake client</b> 测纯逻辑；<b>kind + e2e</b> 测真实部署与镜像。</p>
+        </div>
+      </div>
+
+      <div class="hook">
+        <span class="tag">记忆锚点</span>
+        <p>把这六个点归成三类：<b>生命周期</b>（Finalizer）、<b>触发控制</b>（Predicate / 并发）、<b>正确性与门禁</b>（缓存一致性 / Webhook / 测试）。被追问时先说类别，再展开细节。</p>
+      </div>
+    </section>
+
+    <section id="s9">
+      <div class="sec-head">
+        <p class="sec-kicker"><span class="n">09</span>Troubleshooting</p>
+        <h2>排障速查：症状 → 根因 → 动作</h2>
+        <p>面试里"你遇到过什么问题"比"你懂什么"更能验证真实经验。这张表可以直接背。</p>
+      </div>
+
+      <div class="tw">
+        <table>
+          <thead><tr><th>症状</th><th>最可能根因</th><th>怎么查 / 怎么修</th></tr></thead>
+          <tbody>
+            <tr>
+              <td>CR 提交成功，但什么都没发生</td>
+              <td>CRD 没装 / 控制器没跑 / Watch 的 GVK 不匹配</td>
+              <td><code>kubectl get crd</code> 看是否注册；控制器日志有无 Reconcile；<code>kubectl api-resources | grep 资源名</code></td>
+            </tr>
+            <tr>
+              <td>日志刷 <code>forbidden</code></td>
+              <td>RBAC marker 缺资源或动词</td>
+              <td>按报错里的 resource/verb 补 marker；core 组写 <code>groups=core</code>，子资源写 <code>resources=xxx/status</code>；<code>make manifests</code> 后重部署</td>
+            </tr>
+            <tr>
+              <td><code>the object has been modified</code></td>
+              <td>拿旧 resourceVersion 去 Update</td>
+              <td>重新 Get 再改；或用 <code>Patch</code> + <code>client.MergeFrom</code>；status 用 <code>Status().Update</code> 并处理冲突重试</td>
+            </tr>
+            <tr>
+              <td>CR 删除后一直 <code>Terminating</code></td>
+              <td>Finalizer 清理逻辑失败或没实现</td>
+              <td>看控制器日志与 Event；补超时与幂等；紧急时 <code>kubectl patch</code> 摘除 finalizers</td>
+            </tr>
+            <tr>
+              <td>改完 CRD，apply 报 schema 错</td>
+              <td>忘记 <code>make manifests</code>，集群里还是旧 schema</td>
+              <td>重新生成并 <code>kubectl apply -k config/crd</code>；注意 CRD 的 <code>caBundle</code> 与 conversion 配置</td>
+            </tr>
+            <tr>
+              <td>控制器内存持续上涨</td>
+              <td>Watch 了过多资源 / 缓存了无界数据 / 队列积压</td>
+              <td>加 namespace 限制、Predicate、<code>MaxConcurrentReconciles</code>；看 workqueue 深度与 reconcile 耗时指标</td>
+            </tr>
+            <tr>
+              <td>同一对象反复调和、CPU 高</td>
+              <td>Reconcile 里写了会立刻触发 watch 的字段，形成自激</td>
+              <td>用 <code>GenerationChangedPredicate</code>；比较 <code>generation</code> 与 <code>status.observedGeneration</code> 提前返回</td>
+            </tr>
+            <tr>
+              <td>副本数反复横跳</td>
+              <td>你和管理它的 HPA/其他控制器同时写 <code>replicas</code></td>
+              <td>明确单一属主：要么 Operator 管，要么 HPA 管；用 annotation 记录意图，避免双写</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note ok">
+        <i>✅</i>
+        <p><strong>一条通用排查顺序：</strong>对象在不在（<code>get</code> / <code>describe</code>）→ 控制器活不活（日志、指标、Pod 状态）→ 权限够不够（RBAC）→ 事件说了什么（<code>kubectl get events --sort-by=.lastTimestamp</code>）→ 最后才怀疑代码逻辑。</p>
+      </div>
+
+      <h3>把这条顺序画成决策树</h3>
+      <p style="color:var(--muted);font-size:14px;margin-top:0">每层只问一个问题，答"是"继续往下，答"否"直接看右边的动作。面试口述时照这条链走，逻辑不会乱。</p>
+
+      <figure class="figure">
+        <div class="fig-scroll">
+        <svg viewBox="0 0 780 548" role="img" aria-label="控制器排障决策树">
+          <defs>
+            <marker id="ah5" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5fd0"/></marker>
+            <marker id="ah6" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b45309"/></marker>
+          </defs>
+
+          <rect class="dg-box-a" x="26" y="26" width="268" height="70" rx="11"/>
+          <text class="dg-t2" x="160" y="52" text-anchor="middle">① kubectl get crd</text>
+          <text class="dg-s" x="160" y="74" text-anchor="middle">你的 CRD 注册了吗？</text>
+
+          <rect class="dg-box" x="26" y="132" width="268" height="70" rx="11"/>
+          <text class="dg-t2" x="160" y="158" text-anchor="middle">② 控制器 Pod 在跑吗？</text>
+          <text class="dg-s" x="160" y="180" text-anchor="middle">日志里出现 Reconcile 了吗？</text>
+
+          <rect class="dg-box" x="26" y="238" width="268" height="70" rx="11"/>
+          <text class="dg-t2" x="160" y="264" text-anchor="middle">③ 日志里有 forbidden？</text>
+          <text class="dg-s" x="160" y="286" text-anchor="middle">权限是不是不够？</text>
+
+          <rect class="dg-box" x="26" y="344" width="268" height="70" rx="11"/>
+          <text class="dg-t2" x="160" y="370" text-anchor="middle">④ 子资源建出来了吗？</text>
+          <text class="dg-s" x="160" y="392" text-anchor="middle">Deployment / Service 在不在</text>
+
+          <rect class="dg-box" x="26" y="450" width="268" height="70" rx="11"/>
+          <text class="dg-t2" x="160" y="476" text-anchor="middle">⑤ 建了，但状态不对？</text>
+          <text class="dg-s" x="160" y="498" text-anchor="middle">副本、镜像、 Conditions 异常</text>
+
+          <rect class="dg-box-b" x="352" y="26" width="402" height="70" rx="11"/>
+          <text class="dg-t2" x="372" y="52">否 → CRD 没装</text>
+          <text class="dg-s" x="372" y="74">make install，或 kubectl apply -k config/crd</text>
+
+          <rect class="dg-box-b" x="352" y="132" width="402" height="70" rx="11"/>
+          <text class="dg-t2" x="372" y="158">否 → 进程根本没起来</text>
+          <text class="dg-s" x="372" y="180">看镜像拉取、Leader Election、启动日志报错</text>
+
+          <rect class="dg-box-b" x="352" y="238" width="402" height="70" rx="11"/>
+          <text class="dg-t2" x="372" y="264">是 → 补 RBAC marker</text>
+          <text class="dg-s" x="372" y="286">按 groups/resources/verbs 补，manifests 后重部署</text>
+
+          <rect class="dg-box-b" x="352" y="344" width="402" height="70" rx="11"/>
+          <text class="dg-t2" x="372" y="370">否 → 逻辑没走到 Create</text>
+          <text class="dg-s" x="372" y="392">看返回的 error、Predicate 过滤、Webhook 拦截</text>
+
+          <rect class="dg-box-b" x="352" y="450" width="402" height="70" rx="11"/>
+          <text class="dg-t2" x="372" y="476">三类常见原因</text>
+          <text class="dg-s" x="372" y="498">update 冲突 · 缓存陈旧 · 与 HPA 双写同一字段</text>
+
+          <path class="dg-flow" d="M160 96 L160 128" marker-end="url(#ah5)"/>
+          <path class="dg-flow" d="M160 202 L160 234" marker-end="url(#ah5)"/>
+          <path class="dg-flow" d="M160 308 L160 340" marker-end="url(#ah5)"/>
+          <path class="dg-flow" d="M160 414 L160 446" marker-end="url(#ah5)"/>
+
+          <path d="M294 61 L348 61" fill="none" stroke="#b45309" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#ah6)"/>
+          <path d="M294 167 L348 167" fill="none" stroke="#b45309" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#ah6)"/>
+          <path d="M294 273 L348 273" fill="none" stroke="#b45309" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#ah6)"/>
+          <path d="M294 379 L348 379" fill="none" stroke="#b45309" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#ah6)"/>
+          <path d="M294 485 L348 485" fill="none" stroke="#b45309" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#ah6)"/>
+
+          <text class="dg-s" x="172" y="118">是</text>
+          <text class="dg-s" x="172" y="224">是</text>
+          <text class="dg-s" x="172" y="330">否</text>
+          <text class="dg-s" x="172" y="436">是</text>
+        </svg>
+        </div>
+        <figcaption><b>怎么用：</b>从 ① 往下走，任何一层答"否"就先解决那一层，不要跳。这张图的顺序本身就是面试答案的结构——先证明对象存在，再证明控制器活着，再证明有权限，最后才谈业务逻辑。</figcaption>
+      </figure>
+    </section>
+
+    <section id="s10">
+      <div class="sec-head">
+        <p class="sec-kicker"><span class="n">10</span>Interview</p>
+        <h2>面试题库：26 问，按追问顺序排</h2>
+        <p>标"必答"的是几乎一定会问的。建议先自己答一遍，再展开对照，别直接读答案。</p>
+      </div>
+
+      <h3>先准备两段话术</h3>
+      <div class="grid2">
+        <div class="card">
+          <span class="pill b">30 秒</span>
+          <p style="margin-top:8px">"我做 Kubernetes 扩展主要用 KubeBuilder + controller-runtime。核心是把运维知识做成 CRD 加 Controller：用户提交 CR 描述期望状态，Reconcile 每次读最新对象、对比集群实际状态、创建或修正子资源，再把结果写进 Status Conditions。真正的难点不在写 YAML，而在幂等、ownerReference 级联、最小权限和冲突重试。"</p>
+        </div>
+        <div class="card">
+          <span class="pill o">2 分钟</span>
+          <p style="margin-top:8px">在 30 秒版本上补三件事：<b>一个具体场景</b>（比如容量策略或演练编排）、<b>一条完整链路</b>（watch → 队列 → reconcile → status）、<b>一个真实坑</b>（status 更新冲突、finalizer 卡住、RBAC 漏 marker，任选其一讲清怎么定位怎么修）。</p>
+        </div>
+      </div>
+
+      <h3>题库</h3>
+
+      <details class="acc acc-group" open>
+        <summary>A · 概念地基</summary>
+
+        <details class="q"><summary><span class="qn">Q1</span><span>Operator 是什么？和单独写个 CRD 有什么区别？</span><span class="lvl must">必答</span></summary>
+          <div class="qa"><p>Operator = CRD + Controller。CRD 只是让 API Server 能存一种新对象，<b>存进去不会有任何行为</b>；Controller 才是行为，它监听对象并把集群往期望状态推。</p><p>所以"只写 CRD"等于加了一张表，"加上 Controller"才是把运维逻辑编码进去。面试时把这两句分开说，能立刻区分你懂不懂边界。</p></div>
+        </details>
+
+        <details class="q"><summary><span class="qn">Q2</span><span>声明式和命令式有什么区别？K8s 为什么选声明式？</span><span class="lvl must">必答</span></summary>
+          <div class="qa"><p>命令式提交"动作"（扩容到 3 个），声明式提交"状态"（我要 3 个）。区别在于谁来负责收敛：命令式靠调用方保证顺序与重试，声明式靠控制器持续对账。</p><p>好处是可重复、可自愈、可审计、天然适配 GitOps；代价是要求控制器幂等，并且要处理"状态已达成但事件丢失"的情况。</p></div>
+        </details>
+
+        <details class="q"><summary><span class="qn">Q3</span><span>Level-based 和 Edge-based 有什么区别？</span><span class="lvl">加分</span></summary>
+          <div class="qa"><p>Level-based 只看"当前状态 vs 期望状态"，不关心中间发生过什么；Edge-based 依赖每一次事件，丢一条就可能永久错位。</p><p>Kubernetes 的控制器基本都是 level-based：Reconcile 拿到对象后重新读现状，所以事件重复、乱序、丢失都能自愈。这也是为什么 Reconcile 必须幂等。</p></div>
+        </details>
+
+        <details class="q"><summary><span class="qn">Q4</span><span>什么场景适合 Operator？什么场景不该用？</span><span class="lvl">加分</span></summary>
+          <div class="qa"><p>适合：有状态中间件、需要跨资源编排的平台能力、需要自愈和持续收敛的系统、把专家判断固化成产品能力。</p><p>不适合：一次性迁移、纯静态配置（ConfigMap/Helm 就够）、逻辑简单到 CronJob 能解决、团队没有能力维护长期在线的控制器。过度 Operator 化会让故障面从"脚本失败"变成"控制器崩溃"。</p></div>
+        </details>
+
+        <details class="q"><summary><span class="qn">Q5</span><span>Operator、Helm、Kustomize 的边界在哪？</span><span class="lvl">加分</span></summary>
+          <div class="qa"><p>Helm/Kustomize 解决"渲染并提交一批 YAML"，是一次性的、无状态的；Operator 解决"长期盯着并持续修正"，是在线的、有状态的。</p><p>常见组合：用 Helm 装 Operator 本身，用 Operator 管业务实例。反过来"用 Operator 装 Operator"也能做，但要小心升级与权限边界。</p></div>
+        </details>
+      </details>
+
+      <details class="acc acc-group">
+        <summary>B · API 设计</summary>
+
+        <details class="q"><summary><span class="qn">Q6</span><span>Spec 和 Status 应该怎么划分？</span></summary>
+          <div class="qa"><p>Spec 是用户意图，只有人能写；Status 是控制器观测结果，只有控制器能写。判断标准：这个字段是"我想要"还是"现在是什么"。副本数属于 Spec，就绪副本数属于 Status。</p><p>把观测值写进 Spec 会导致两个后果：用户改它没意义，控制器又要改它，最终互相打架。</p></div>
+        </details>
+
+        <details class="q"><summary><span class="qn">Q7</span><span>为什么推荐 Conditions 而不是自定义 status 字段？</span></summary>
+          <div class="qa"><p>Conditions 是 K8s 生态的标准约定：<code>type</code>/<code>status</code>/<code>reason</code>/<code>message</code>/<code>lastTransitionTime</code>/<code>observedGeneration</code> 结构统一，<code>kubectl describe</code>、HPA、Argo CD 等工具都能识别。</p><p><code>observedGeneration</code> 尤其重要：它能告诉你"这条状态是针对哪一版 spec 算出来的"，避免把过期状态当成当前结论。</p></div>
+        </details>
+
+        <details class="q"><summary><span class="qn">Q8</span><span>为什么 status 要用 subresource？</span></summary>
+          <div class="qa"><p>三个原因：① 与 spec 更新分离，避免互相覆盖；② 用户 <code>kubectl apply</code> 整份 YAML 时不会误清 status；③ RBAC 可以只给控制器 status 写权限，不给 spec 写权限。</p></div>
+        </details>
+
+        <details class="q"><summary><span class="qn">Q9</span><span>CRD 的版本该怎么演进？</span></summary>
+          <div class="qa"><p>alpha 阶段允许破坏性变更；beta 趋于稳定；v1 承诺向后兼容，只增字段不改语义。真要改语义就上新版本 + Conversion Webhook，并规划存储版本迁移。</p><p>实操上还要注意：CRD 的 <code>served</code> 与 <code>storage</code> 标记、旧版本下线前必须先迁移存量对象。</p></div>
+        </details>
+
+        <details class="q"><summary><span class="qn">Q10</span><span>哪些校验该放在 schema，哪些该放 Webhook？</span></summary>
+          <div class="qa"><p>单字段的类型、范围、枚举、正则、必填，全部放 OpenAPI schema（marker 生成），零额外故障面。跨字段约束（A 和 B 不能同时为空）、需要查外部系统的校验、需要默认值注入或 sidecar 注入，才用 Webhook。</p><p>Webhook 是集群级故障点：它挂了可能阻塞所有写操作，所以能省则省，并且必须配 <code>failurePolicy</code> 与超时。</p></div>
+        </details>
+      </details>
+
+      <details class="acc acc-group">
+        <summary>C · 控制器机制</summary>
+
+        <details class="q"><summary><span class="qn">Q11</span><span>Reconcile 的入参为什么是 Request，而不是对象本身？</span><span class="lvl must">必答</span></summary>
+          <div class="qa"><p><code>Request</code> 里只有 <code>Namespace</code> 和 <code>Name</code>。原因有三：① 队列里存对象会很大，还会持有过期快照；② 只存 key 天然实现"同一对象多次事件合并"；③ 让 Reconcile 自己 Get 最新版本，保证基于当前状态决策。</p></div>
+        </details>
+
+        <details class="q"><summary><span class="qn">Q12</span><span>为什么 Reconcile 必须幂等？不幂等会怎样？</span><span class="lvl must">必答</span></summary>
+          <div class="qa"><p>因为同一个对象会被反复调和：事件重复、控制器重启后全量 resync、返回 error 后重试、子资源变化再次入队。任何一次都可能是"第二次执行"。</p><p>不幂等的典型后果：重复创建资源（名字带随机后缀）、重复扣款/发通知、副本数翻倍、每次调和都追加一条记录。</p></div>
+        </details>
+
+        <details class="q"><summary><span class="qn">Q13</span><span>返回 error 和返回 RequeueAfter 有什么区别？</span><span class="lvl must">必答</span></summary>
+          <div class="qa"><p>返回 error 表示"失败"，controller-runtime 会按指数退避重试，同时打点失败指标；适合瞬时故障（API 冲突、网络、依赖未就绪）。</p><p>RequeueAfter 表示"成功了，但过一会儿再看"，不计入失败率，适合等待外部系统收敛（Pod 就绪、云资源创建中）。两者都 nil 就等下一次事件。</p></div>
+        </details>
+
+        <details class="q"><summary><span class="qn">Q14</span><span>For、Owns、Watches 分别什么时候用？</span><span class="lvl must">必答</span></summary>
+          <div class="qa"><p><code>For</code> 指定主资源，决定这个 controller 的"主语"，一个 controller 通常只有一个；<code>Owns</code> 指定由主资源创建的从属资源，靠 ownerReference 反查；<code>Watches</code> 是通用入口，自己写映射函数，适合"某个 ConfigMap 变了要通知所有引用它的 CR"这类关系。</p></div>
+        </details>
+
+        <details class="q"><summary><span class="qn">Q15</span><span>ownerReference 有哪两个作用？</span><span class="lvl must">必答</span></summary>
+          <div class="qa"><p>向下：GC 据此级联删除子资源；向上：<code>Owns</code> 据此把子资源事件映射回父 CR。缺了它，删除 CR 会留下孤儿资源，子资源被改也不会触发调和。</p><p>补充：<code>controller:true</code> 表示管理型属主（唯一），<code>blockOwnerDeletion</code> 决定删除父对象时是否等待子对象。</p></div>
+        </details>
+
+        <details class="q"><summary><span class="qn">Q16</span><span>Informer 缓存和直接读 API Server 怎么选？</span></summary>
+          <div class="qa"><p>绝大多数读走缓存：延迟低、不打爆 apiserver。但缓存是最终一致，刚写完立刻读可能读到旧值——这就是"创建后马上 Get 不到"的常见原因。</p><p>需要强一致（比如做唯一性判断、读别人刚写的对象）时用 <code>mgr.GetAPIReader()</code> 直连，或用带 <code>ResourceVersion=""</code> 的读。代价是延迟与 apiserver 压力。</p></div>
+        </details>
+
+        <details class="q"><summary><span class="qn">Q17</span><span>并发怎么控制？同一对象会并发调和吗？</span></summary>
+          <div class="qa"><p><code>MaxConcurrentReconciles</code> 控制 worker 数，默认 1。工作队列保证同一个 key 同时只被一个 worker 取走，所以同一对象不会并发；不同对象可以并行。</p><p>因此"跨对象共享的全局状态"（限流器、缓存、外部系统配额）必须自己加锁或做成并发安全结构。</p></div>
+        </details>
+
+        <details class="q"><summary><span class="qn">Q18</span><span>怎么避免"自己写 status 又把自己唤醒"的死循环？</span></summary>
+          <div class="qa"><p>两个层次：① Watch 层用 <code>GenerationChangedPredicate</code>，只有 spec 变化才入队（generation 只在 spec 变更时递增）；② 逻辑层比较 <code>status.observedGeneration</code> 与 <code>metadata.generation</code>，一致就提前返回。</p><p>另外注意：更新 status 时如果值没变，尽量跳过写操作，减少无意义的事件。</p></div>
+        </details>
+      </details>
+
+      <details class="acc acc-group">
+        <summary>D · 排障与生产</summary>
+
+        <details class="q"><summary><span class="qn">Q19</span><span>CR 提交成功但没有任何反应，你怎么查？</span><span class="lvl must">必答</span></summary>
+          <div class="qa"><p>按这条链路走：① <code>kubectl get crd</code> 确认 CRD 装了；② <code>kubectl get &lt;resource&gt;</code> 确认对象真的存进去；③ 看控制器 Pod 是否 Running、日志有没有 Reconcile；④ 查 RBAC 是否有 get/list/watch；⑤ 看有没有 Webhook 拦截；⑥ 确认 predicate 没把事件过滤掉。</p><p>最后才怀疑业务逻辑。这个顺序能把 80% 的"没反应"定位在配置层。</p></div>
+        </details>
+
+        <details class="q"><summary><span class="qn">Q20</span><span>遇到 forbidden 怎么快速定位？</span></summary>
+          <div class="qa"><p>日志里会带 <code>groups</code>、<code>resources</code>、<code>verbs</code>，照着补 <code>+kubebuilder:rbac</code> marker，跑 <code>make manifests</code>，再重新 deploy。三个易错点：core 组要写 <code>groups=core</code>（或空字符串）；子资源要写 <code>resources=xxx/status</code>；<code>events</code> 要单独授权。</p><p>本地 <code>make run</code> 用的是你的 kubeconfig（通常是 admin），所以本地正常、集群里 forbidden 是非常典型的"环境差异"。</p></div>
+        </details>
+
+        <details class="q"><summary><span class="qn">Q21</span><span>Status 更新冲突怎么处理？</span></summary>
+          <div class="qa"><p>冲突本质是乐观锁：对象的 <code>resourceVersion</code> 变了。解法是"读-改-写"三步在同一个最新版本上完成：重新 Get，再 Status().Update；或者直接用 <code>Patch</code>（<code>client.MergeFrom</code> / <code>Status().Patch</code>），只提交差异字段。</p><p>如果冲突频繁，说明有多个写入方，要从设计上收敛属主，而不是加重试次数。</p></div>
+        </details>
+
+        <details class="q"><summary><span class="qn">Q22</span><span>上生产前必须补哪些东西？</span></summary>
+          <div class="qa"><ul><li>Leader Election：多副本只有一个在调和。</li><li>资源限制与 PDB：控制器自己也要活下来。</li><li>指标与告警：reconcile 耗时、错误率、队列深度。</li><li>最小权限 RBAC：不要 cluster-admin。</li><li>升级策略：CRD 变更先灰度，准备好回滚。</li><li>日志结构化：带 CR 的 namespace/name，方便串起来看。</li></ul></div>
+        </details>
+      </details>
+
+      <details class="acc acc-group">
+        <summary>E · 进阶加分</summary>
+
+        <details class="q"><summary><span class="qn">Q23</span><span>Finalizer 的风险是什么？怎么避免卡死？</span></summary>
+          <div class="qa"><p>风险：对象进入 <code>Terminating</code> 后，只要 finalizer 不被移除就永远删不掉。常见原因是清理逻辑依赖的外部系统已经不可用。</p><p>做法：清理步骤幂等、每一步可重入、整体有超时；把失败原因写进 Event 与 Status；提供文档化的手动摘除方式（<code>kubectl patch ... -p '{"metadata":{"finalizers":[]}}'</code>）。</p></div>
+        </details>
+
+        <details class="q"><summary><span class="qn">Q24</span><span>Conversion Webhook 什么时候必须上？</span></summary>
+          <div class="qa"><p>当同一 CRD 有多个版本，且版本间不只是字段增删（比如字段语义变了、结构重排了），就需要在版本之间做转换。只加字段的话，通常靠"新字段可选 + 控制器兼容旧值"就能应付。</p><p>上 Conversion 意味着 Webhook 成为读写路径上的关键依赖，必须考虑证书轮换、超时与降级。</p></div>
+        </details>
+
+        <details class="q"><summary><span class="qn">Q25</span><span>Operator 怎么测试？</span></summary>
+          <div class="qa"><p>三层：<b>单元</b>测纯函数（构造 Deployment、算差异）；<b>envtest</b> 起真实 apiserver+etcd 测 CRD 注册与 Reconcile 行为，不需要 kubelet，快且稳定；<b>e2e</b> 用 kind 起真集群测镜像、RBAC、Webhook 全链路。</p><p>重点用例：首次创建、重复调和幂等、子资源被删后重建、spec 变更后收敛、删除时 finalizer 行为。</p></div>
+        </details>
+
+        <details class="q"><summary><span class="qn">Q26</span><span>如果让你设计一个"容量策略"或"演练编排"的 Operator，你会怎么拆？</span><span class="lvl">加分</span></summary>
+          <div class="qa"><p>四步：① 找领域对象——用户到底在描述什么（一份容量承诺？一次演练计划？）；② 定 Spec 最小集——只放用户真正关心的意图，别把实现细节暴露出去；③ 定 Status 表达进度——用 Conditions 表达 Pending/Running/Verified/Failed；④ 定边界——哪些交给 HPA、哪些交给外部系统，避免双写。</p><p>接着想三个坑：指标延迟导致的抖动（加冷却窗口）、外部副作用不可回滚（先 dry-run 再执行）、权限过大（按 namespace 限权 + 审批 gate）。</p></div>
+        </details>
+      </details>
+
+      <h3>把你的项目翻译成 Operator 语言</h3>
+      <p style="color:var(--muted);font-size:14px">面试官最想听的往往不是"我读过文档"，而是"我能把业务抽象成 CRD"。下面两行是可直接套用的模板。</p>
+      <div class="tw">
+        <table>
+          <thead><tr><th>业务</th><th>CRD 与字段</th><th>Reconcile 做什么</th><th>难点 / 加分点</th></tr></thead>
+          <tbody>
+            <tr>
+              <td>容量策略</td>
+              <td><code>CapacityPolicy</code>：目标利用率、最小/最大副本、冷却窗口、生效范围</td>
+              <td>拉指标 → 算水位 → 调 HPA/Quota → 写 <code>status.conditions</code>（Feasible / Applied）</td>
+              <td>指标延迟与抖动（冷却窗口）、dry-run 与人工审批、和 HPA 的属主边界</td>
+            </tr>
+            <tr>
+              <td>容灾演练</td>
+              <td><code>DrillPlan</code>：目标集群、步骤列表、时间窗、爆炸半径、回滚策略</td>
+              <td>状态机推进 Pending→Running→Verifying→Done/Failed，每步幂等，失败按策略回滚</td>
+              <td>步骤幂等与断点续跑、超时与中断恢复、最小权限与审批 gate</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>面试前 10 项自检</h3>
+      <div class="cprog"><span id="cpText">0 / 10</span><div class="cbar"><i id="cpBar"></i></div></div>
+      <div class="check" id="checklist">
+        <label><input type="checkbox" data-k="c1" /><span>能一句话说清 Operator 和 CRD 的区别</span></label>
+        <label><input type="checkbox" data-k="c2" /><span>能画出 watch → 队列 → reconcile → status 的闭环</span></label>
+        <label><input type="checkbox" data-k="c3" /><span>能解释为什么入参是 Request 而不是对象</span></label>
+        <label><input type="checkbox" data-k="c4" /><span>能说清 error 与 RequeueAfter 的取舍</span></label>
+        <label><input type="checkbox" data-k="c5" /><span>能讲明白 ownerReference 的两个作用</span></label>
+        <label><input type="checkbox" data-k="c6" /><span>能说出至少三条"必须幂等"的理由</span></label>
+        <label><input type="checkbox" data-k="c7" /><span>能背出一条排障顺序（对象→控制器→权限→事件）</span></label>
+        <label><input type="checkbox" data-k="c8" /><span>能讲一个自己踩过的坑：现象、定位、修复</span></label>
+        <label><input type="checkbox" data-k="c9" /><span>能把自己的项目拆成一个 CRD + 一个 Reconcile</span></label>
+        <label><input type="checkbox" data-k="c10" /><span>能说出上生产前必须补的三件事</span></label>
+      </div>
+    </section>
+
+    <section id="s11">
+      <div class="sec-head">
+        <p class="sec-kicker"><span class="n">11</span>Flashcards</p>
+        <h2>12 张闪卡：通勤路上刷一遍</h2>
+        <p>点卡片翻面。先自己想，再对答案——比直接读答案记得牢得多。</p>
+      </div>
+
+      <div class="flash">
+        <div class="fcard" id="fcard" tabindex="0" role="button" aria-label="翻面">
+          <span class="fbadge" id="fIdx">1 / 12</span>
+          <div class="fq" id="fq"></div>
+          <div class="fa" id="fa"></div>
+          <span class="fhint">点击翻面 · ← → 切换</span>
+        </div>
+        <div class="fctl">
+          <button class="btn btn-g" type="button" id="fPrev">← 上一张</button>
+          <button class="btn btn-g" type="button" id="fNext">下一张 →</button>
+          <button class="btn btn-g" type="button" id="fShuffle">随机一张</button>
+          <div class="fstats" id="fStat">已看 0 张</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="s12">
+      <div class="sec-head">
+        <p class="sec-kicker"><span class="n">12</span>Cheat Sheet</p>
+        <h2>一页速查：面试前 10 分钟看这个</h2>
+        <p>浏览器直接 <code>Cmd/Ctrl + P</code> 打印，会自动隐藏导航与按钮，只留内容。</p>
+      </div>
+
+      <div class="cheat">
+        <h3>命令</h3>
+        <div class="tw" style="box-shadow:none">
+          <table>
+            <thead><tr><th>我要…</th><th>命令</th></tr></thead>
+            <tbody>
+              <tr><td>初始化项目</td><td><code>kubebuilder init --domain example.com --repo example.com/demo</code></td></tr>
+              <tr><td>加一个 Kind</td><td><code>kubebuilder create api --group g --version v1 --kind K</code></td></tr>
+              <tr><td>生成代码 / 清单</td><td><code>make generate</code> · <code>make manifests</code></td></tr>
+              <tr><td>装 CRD / 本地跑</td><td><code>make install</code> · <code>make run</code></td></tr>
+              <tr><td>部署 / 卸载</td><td><code>make deploy IMG=…</code> · <code>make undeploy</code></td></tr>
+              <tr><td>看 CRD 与资源</td><td><code>kubectl get crd | grep 你的组</code> · <code>kubectl api-resources | grep 资源名</code></td></tr>
+              <tr><td>看事件</td><td><code>kubectl get events --sort-by=.lastTimestamp</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>概念对照</h3>
+        <div class="tw" style="box-shadow:none">
+          <table>
+            <thead><tr><th>名词</th><th>一句话</th></tr></thead>
+            <tbody>
+              <tr><td>CRD</td><td>新资源的类型定义，决定"能存什么"</td></tr>
+              <tr><td>CR</td><td>类型的一个实例，决定"我要什么"</td></tr>
+              <tr><td>Controller</td><td>把现状推向期望的循环</td></tr>
+              <tr><td>Manager</td><td>进程外壳：缓存、客户端、Webhook、指标都挂在它上面</td></tr>
+              <tr><td>Informer</td><td>List+Watch 维护的本地缓存</td></tr>
+              <tr><td>WorkQueue</td><td>按 namespace/name 去重的待办队列</td></tr>
+              <tr><td>Reconcile</td><td>一次对账：读现状 → 比差异 → 修 → 记账</td></tr>
+              <tr><td>OwnerReference</td><td>父子关系：管回收，也管事件反查</td></tr>
+              <tr><td>Finalizer</td><td>删除前的钩子，清完外部资源才放行</td></tr>
+              <tr><td>Predicate</td><td>事件过滤器，决定什么变化才值得调和</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>三个必须背的"为什么"</h3>
+        <ul>
+          <li><b>为什么入参是 Request：</b>只传 key，避免持有过期快照，天然合并重复事件。</li>
+          <li><b>为什么必须幂等：</b>重试、重启 resync、子资源事件都会让同一个对象被反复调和。</li>
+          <li><b>为什么要有 ownerReference：</b>没有它，删 CR 留孤儿、改子资源不触发。</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="s13">
+      <div class="sec-head">
+        <p class="sec-kicker"><span class="n">13</span>Next</p>
+        <h2>接下来读什么</h2>
+        <p>按顺序走完这六站，比零散看博客快得多。</p>
+      </div>
+      <div class="path">
+        <a href="https://book.kubebuilder.io/quick-start" target="_blank" rel="noreferrer"><span class="lv">LEVEL 01</span><b>Quick Start</b><span>装工具、建项目、跑起来</span></a>
+        <a href="https://book.kubebuilder.io/getting-started" target="_blank" rel="noreferrer"><span class="lv">LEVEL 02</span><b>Getting Started</b><span>Memcached 全流程，对着本文图看</span></a>
+        <a href="https://book.kubebuilder.io/cronjob-tutorial/cronjob-tutorial.html" target="_blank" rel="noreferrer"><span class="lv">LEVEL 03</span><b>CronJob Tutorial</b><span>完整的 API 设计与测试</span></a>
+        <a href="https://book.kubebuilder.io/reference/markers.html" target="_blank" rel="noreferrer"><span class="lv">LEVEL 04</span><b>Markers 参考</b><span>校验、RBAC、Webhook 注解</span></a>
+        <a href="https://kubernetes.io/docs/concepts/architecture/controller/" target="_blank" rel="noreferrer"><span class="lv">LEVEL 05</span><b>Controller 概念</b><span>回到 K8s 官方，理解调谐循环</span></a>
+        <a href="https://kubernetes.io/docs/concepts/overview/working-with-objects/owners-dependents/" target="_blank" rel="noreferrer"><span class="lv">LEVEL 06</span><b>Owners &amp; Dependents</b><span>级联删除与 GC 的官方说明</span></a>
+      </div>
+
+      <div class="note key" style="margin-top:18px">
+        <i>🎯</i>
+        <p><strong>如果只有一小时：</strong>读 00（模型）→ 02（循环）→ 07（OwnerRef）→ 10（题库）→ 12（速查）。这五节覆盖了面试 80% 的追问。</p>
+      </div>
+    </section>
+
+    <footer>
+      <div class="foot-in">
+        <div>KubeBuilder 实战速通 · 内容依据 Kubebuilder 官方文档与 Kubernetes 概念文档整理，命令与字段以所用版本为准。</div>
+        <div class="foot-links">
+          <a href="https://book.kubebuilder.io/" target="_blank" rel="noreferrer">Kubebuilder Book</a>
+          <a href="https://github.com/kubernetes-sigs/kubebuilder" target="_blank" rel="noreferrer">GitHub</a>
+          <a href="https://kubernetes.io/docs/concepts/extend-kubernetes/operator/" target="_blank" rel="noreferrer">Operator Pattern</a>
+        </div>
+      </div>
+    </footer>
+  </main>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var root = document.documentElement;
+
+  var tbtn = document.getElementById('themeBtn');
+  try {
+    var saved = localStorage.getItem('kb-theme');
+    if (saved) root.setAttribute('data-theme', saved);
+    else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) root.setAttribute('data-theme', 'dark');
+  } catch (e) {}
+  function syncTheme() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    tbtn.textContent = dark ? '☀' : '◐';
+    tbtn.setAttribute('aria-label', dark ? '切换浅色模式' : '切换深色模式');
+  }
+  syncTheme();
+  tbtn.addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('kb-theme', next); } catch (e) {}
+    syncTheme();
+  });
+
+  var pbar = document.getElementById('pbar');
+  function onScroll() {
+    var el = document.documentElement;
+    var max = el.scrollHeight - el.clientHeight;
+    pbar.style.width = (max > 0 ? (el.scrollTop / max) * 100 : 0) + '%';
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  var tocLinks = [].slice.call(document.querySelectorAll('.toc a'));
+  var secs = tocLinks.map(function (a) { return document.querySelector(a.getAttribute('href')); }).filter(Boolean);
+  function markToc(id) {
+    tocLinks.forEach(function (a) {
+      a.classList.toggle('on', a.getAttribute('href') === '#' + id);
+    });
+  }
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) { if (en.isIntersecting) markToc(en.target.id); });
+    }, { rootMargin: '-15% 0px -70% 0px' });
+    secs.forEach(function (s) { io.observe(s); });
+  }
+
+  document.addEventListener('click', function (ev) {
+    var btn = ev.target.closest('.copy');
+    if (!btn) return;
+    var block = btn.closest('.code');
+    var code = block ? block.querySelector('code') : null;
+    if (!code) return;
+    var text = code.innerText.replace(/\u00a0/g, ' ');
+    function ok() {
+      var old = btn.textContent;
+      btn.textContent = '已复制';
+      btn.classList.add('done');
+      setTimeout(function () { btn.textContent = old; btn.classList.remove('done'); }, 1300);
+    }
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+      ok();
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(ok, fallback);
+    } else { fallback(); }
+  });
+
+  var tabs = [].slice.call(document.querySelectorAll('.tab'));
+  tabs.forEach(function (t) {
+    t.addEventListener('click', function () {
+      var id = t.getAttribute('data-tab');
+      tabs.forEach(function (o) { o.classList.toggle('on', o === t); });
+      [].slice.call(document.querySelectorAll('.panel')).forEach(function (p) {
+        p.classList.toggle('on', p.id === id);
+      });
+    });
+  });
+
+  var sc = {
+    create: {
+      cr: '存在', dep: '不存在', want: '3', real: '0',
+      cond: 'Available=Unknown · Reconciling',
+      steps: [
+        ['收到 CR 创建事件', '队列里只有一条 cache/memcached-sample，等待 worker 取走。'],
+        ['Get 父 CR', '按 Namespace/Name 读到对象，spec.size=3。'],
+        ['Get Deployment', '返回 NotFound，说明还没建过。'],
+        ['构造并 Create', '按 spec 生成 Deployment，SetControllerReference 打上 ownerReference。'],
+        ['等下一次事件', '返回 RequeueAfter；Pod 就绪后 Deployment 状态变化会再次触发，最终写 Available=True。']
+      ]
+    },
+    scale: {
+      cr: '存在', dep: '存在', want: '3', real: '1',
+      cond: 'Available=True · 副本不一致',
+      steps: [
+        ['收到 CR 更新事件', 'spec.size 从 1 改成 3，generation 递增，事件入队。'],
+        ['Get 父 CR 与 Deployment', '期望 3，实际 replicas=1。'],
+        ['对比差异', '发现 replicas 不一致，这是唯一需要修正的字段。'],
+        ['Update Deployment', '把 replicas 改成 3；若冲突则重读再改。'],
+        ['记账', '写入条件；副本未全部就绪时保留 Progressing，收敛后置 Available=True。']
+      ]
+    },
+    del: {
+      cr: '存在', dep: '不存在', want: '3', real: '0',
+      cond: 'Available=False · 子资源缺失',
+      steps: [
+        ['收到子资源删除事件', 'Owns(Deployment) 靠 ownerReference 找到父 CR 并入队。'],
+        ['确认父 CR 还在', 'Get Memcached 成功——用户没要求删除整个服务。'],
+        ['Get Deployment 返回 NotFound', '确认子资源确实被删，不是缓存延迟。'],
+        ['幂等重建', '用同样的名字、标签、ownerReference 重新创建，不会产生第二份。'],
+        ['等就绪', '后续状态变化继续触发，直到实际副本追平期望。']
+      ]
+    },
+    img: {
+      cr: '存在', dep: '存在', want: '3', real: '3',
+      cond: 'Available=True · 镜像漂移',
+      steps: [
+        ['收到 Deployment 更新事件', '有人手动把镜像改成了 latest。'],
+        ['读取期望值', '期望镜像来自 CR 或 Operator 内置常量，不是集群现状。'],
+        ['发现漂移', '实际镜像与期望不一致。'],
+        ['改回去', 'Update 回期望镜像；这次变更会再次触发一次调和，但结果已收敛。'],
+        ['收敛后沉默', '没有新差异，返回 {}, nil，等下一次事件。']
+      ]
+    },
+    rm: {
+      cr: '已删除', dep: '不存在', want: '—', real: '—',
+      cond: '对象已回收',
+      steps: [
+        ['收到删除事件', '没有 finalizer 时，对象会直接消失，只留下一次 watch 事件。'],
+        ['Get 父 CR 返回 NotFound', '判定为已删除，返回 {}, nil，不当作错误重试。'],
+        ['GC 级联回收', 'Deployment 带 ownerReference，被 GC 连带删除；ReplicaSet、Pod 继续向下级联。'],
+        ['子资源删除事件', '再次入队时父 CR 已不存在，直接结束，不会"复活"资源。']
+      ]
+    }
+  };
+
+  var elCr = document.getElementById('stCr'), elDep = document.getElementById('stDep'),
+      elWant = document.getElementById('stWant'), elReal = document.getElementById('stReal'),
+      elCond = document.getElementById('stCond'), simSteps = document.getElementById('simSteps'),
+      simEmpty = document.getElementById('simEmpty'), sbtns = [].slice.call(document.querySelectorAll('.sbtn'));
+  var timers = [];
+
+  function clearTimers() { timers.forEach(clearTimeout); timers = []; }
+
+  function run(key) {
+    var s = sc[key];
+    if (!s) return;
+    clearTimers();
+    sbtns.forEach(function (b) {
+      b.disabled = true;
+      b.classList.toggle('on', b.getAttribute('data-sc') === key);
+    });
+    simEmpty.hidden = true;
+    simSteps.hidden = false;
+    simSteps.innerHTML = '';
+    elCr.textContent = '—'; elDep.textContent = '—'; elWant.textContent = '—'; elReal.textContent = '—';
+
+    s.steps.forEach(function (st, i) {
+      var li = document.createElement('li');
+      var n = document.createElement('span');
+      n.className = 'sn';
+      n.textContent = String(i + 1);
+      var box = document.createElement('div');
+      var h = document.createElement('h5');
+      h.textContent = st[0];
+      var p = document.createElement('p');
+      p.textContent = st[1];
+      box.appendChild(h); box.appendChild(p);
+      li.appendChild(n); li.appendChild(box);
+      simSteps.appendChild(li);
+
+      timers.push(setTimeout(function () {
+        li.classList.add('on');
+        if (i === 0) {
+          elCr.textContent = s.cr;
+          elDep.textContent = s.dep;
+          elWant.textContent = s.want;
+          elReal.textContent = s.real;
+          elCond.textContent = 'Conditions：' + s.cond;
+        }
+        if (i === s.steps.length - 1) {
+          sbtns.forEach(function (b) { b.disabled = false; });
+        }
+      }, 380 * (i + 1)));
+    });
+  }
+  sbtns.forEach(function (b) { b.addEventListener('click', function () { run(b.getAttribute('data-sc')); }); });
+
+  var cards = [
+    ['Operator 的本质是什么？', 'CRD + Controller。CRD 让 K8s 能存你的对象，Controller 让 K8s 能执行你的逻辑。'],
+    ['一句话说清 Reconcile', '读最新对象 → 对比期望与实际 → 补齐差异 → 写回 Status，反复执行直到收敛。'],
+    ['Reconcile 的三种返回值', '{}, nil 干完了；{}, err 出错重试；RequeueAfter 没出错但过会儿再看。'],
+    ['为什么入参是 Request', '只传 namespace/name：避免持有过期快照，天然合并同一对象的重复事件。'],
+    ['幂等的三条理由', '重试、控制器重启后 resync、子资源变化再次入队——任何一次都可能是第二次执行。'],
+    ['ownerReference 的两个作用', '向下：GC 级联删除；向上：Owns 把子资源事件映射回父 CR。'],
+    ['Finalizer 是什么', '删除前的钩子：对象先进入 deletionTimestamp，清完外部资源再移除 finalizer 才真正删除。'],
+    ['Conditions 为什么重要', '生态通用约定，能表达多维度状态；observedGeneration 还能判断状态是否过期。'],
+    ['Predicate 解决什么问题', '过滤事件：GenerationChangedPredicate 只响应 spec 变化，避免写 status 把自己唤醒。'],
+    ['缓存与实时读怎么选', '默认读 Informer 缓存（快、可能旧）；要强一致用 GetAPIReader 直连 apiserver。'],
+    ['status subresource 的价值', '与 spec 更新解耦、apply 不会清掉状态、可单独授权。'],
+    ['上生产必须补什么', 'Leader Election、资源限制与 PDB、指标告警、最小权限 RBAC、升级与回滚策略。']
+  ];
+  var fi = 0, seen = 0, order = cards.map(function (_, i) { return i; });
+  var fcard = document.getElementById('fcard'), fq = document.getElementById('fq'),
+      fa = document.getElementById('fa'), fIdx = document.getElementById('fIdx'),
+      fStat = document.getElementById('fStat');
+
+  function draw() {
+    var c = cards[order[fi]];
+    fq.textContent = c[0];
+    fa.textContent = c[1];
+    fIdx.textContent = (fi + 1) + ' / ' + cards.length;
+    fcard.classList.remove('flip');
+    fStat.textContent = '已看 ' + seen + ' / ' + cards.length + ' 张';
+  }
+  fcard.addEventListener('click', function () {
+    fcard.classList.toggle('flip');
+    if (fcard.classList.contains('flip')) {
+      seen = Math.max(seen, fi + 1);
+      fStat.textContent = '已看 ' + seen + ' / ' + cards.length + ' 张';
+    }
+  });
+  fcard.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fcard.click(); }
+  });
+  document.getElementById('fNext').addEventListener('click', function () { fi = (fi + 1) % cards.length; draw(); });
+  document.getElementById('fPrev').addEventListener('click', function () { fi = (fi - 1 + cards.length) % cards.length; draw(); });
+  document.getElementById('fShuffle').addEventListener('click', function () {
+    for (var i = order.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = order[i]; order[i] = order[j]; order[j] = t;
+    }
+    fi = 0; draw();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+    if (e.key === 'ArrowRight') { fi = (fi + 1) % cards.length; draw(); }
+    if (e.key === 'ArrowLeft') { fi = (fi - 1 + cards.length) % cards.length; draw(); }
+  });
+  draw();
+
+  var boxes = [].slice.call(document.querySelectorAll('#checklist input'));
+  var cpText = document.getElementById('cpText'), cpBar = document.getElementById('cpBar');
+  var store = {};
+  try { store = JSON.parse(localStorage.getItem('kb-check') || '{}'); } catch (e) { store = {}; }
+  function refresh() {
+    var n = boxes.filter(function (b) { return b.checked; }).length;
+    cpText.textContent = n + ' / ' + boxes.length;
+    cpBar.style.width = (n / boxes.length * 100) + '%';
+  }
+  boxes.forEach(function (b) {
+    if (store[b.getAttribute('data-k')]) b.checked = true;
+    b.addEventListener('change', function () {
+      var s = {};
+      boxes.forEach(function (x) { if (x.checked) s[x.getAttribute('data-k')] = 1; });
+      try { localStorage.setItem('kb-check', JSON.stringify(s)); } catch (e) {}
+      refresh();
+    });
+  });
+  refresh();
+})();
+</script>
+</body>
+</html>

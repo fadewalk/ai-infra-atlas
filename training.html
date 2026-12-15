@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L3 训练编排 · 一个 TrainJob 的完整生命周期 | AI Infra Atlas</title>
+<meta name="description" content="从 TrainJob 到 JobSet、从 rank 会合到 AllReduce、从 checkpoint 到故障续训：K8s 上分布式训练的完整链路与并行策略选型。">
+<link rel="stylesheet" href="assets/atlas.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="index.html"><span class="brand-mark">AI</span><span>AI Infra Atlas<small>CLOUD NATIVE · GPU</small></span></a>
+    <nav class="nav">
+      <a href="index.html">地图</a>
+      <a href="gpu.html">算力</a>
+      <a href="scheduling.html">调度</a>
+      <a class="on" href="training.html">训练</a>
+      <a href="inference.html">推理</a>
+      <a href="platform.html">平台</a>
+      <a href="extend.html">KubeBuilder</a>
+      <a href="https://fadewalk.github.io/ai-infra-visual-course/" target="_blank" rel="noopener">深度课 ↗</a>
+    </nav>
+    <button class="theme-btn" id="themeBtn" type="button">◐</button>
+    <div class="pbar" id="pbar"></div>
+  </div>
+</header>
+
+<main class="page narrow">
+  <p class="crumb"><a href="index.html">ATLAS</a> / L3 · 训练编排</p>
+
+  <div class="hero" style="padding:26px 0 6px">
+    <p class="eyebrow"><i></i>Layer 03 · Training</p>
+    <h1>一个 TrainJob 的<br>完整生命周期</h1>
+    <p class="lead">训练平台的难点不是“把脚本跑起来”，而是：几十个 Pod 怎么互相找到、谁先谁后、挂了从哪继续。这一层就是把这三件事做成基础设施。</p>
+  </div>
+
+  <div class="anchor-strip">
+    <a href="#life">① 生命周期</a>
+    <a href="#api">② 为什么换 API</a>
+    <a href="#parallel">③ 并行策略</a>
+    <a href="#ckpt">④ 断点续训</a>
+    <a href="#pit">⑤ 生产坑</a>
+    <a href="#qa">⑥ 面试问答</a>
+  </div>
+
+  <section id="life">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">01</span>Lifecycle</p>
+      <h2>从提交到续训：一条闭环</h2>
+      <p>注意下半部分的左向箭头：训练不是一条直线，是一个“跑—存—挂—续”的环。平台的成熟度，就看这个环能不能自动闭合。</p>
+    </div>
+
+    <figure class="figure">
+      <div class="fig-scroll">
+        <svg viewBox="0 0 960 470" role="img" aria-label="TrainJob 生命周期：TrainJob 经控制器生成 JobSet，JobSet 创建 Pod 组与稳定 DNS，torchrun 完成 rank 会合后进入训练循环，定期 checkpoint 到对象存储，失败后从 checkpoint 续训">
+          <defs>
+            <marker id="t1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0 0 L10 5 L0 10 z" fill="#0b62c4"/>
+            </marker>
+            <marker id="t2m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0 0 L10 5 L0 10 z" fill="#a25a06"/>
+            </marker>
+          </defs>
+
+          <text x="16" y="22" class="mono">CONTROL PLANE / 谁创建了什么</text>
+
+          <rect x="16" y="36" width="180" height="90" rx="10" class="bx-a"/>
+          <text x="106" y="62" text-anchor="middle" class="t2">TrainJob</text>
+          <text x="106" y="82" text-anchor="middle" class="s">用户只写这一个对象</text>
+          <text x="106" y="100" text-anchor="middle" class="mono">runtime 决定怎么跑</text>
+          <text x="106" y="116" text-anchor="middle" class="mono">numNodes / 每节点卡数</text>
+
+          <rect x="228" y="36" width="180" height="90" rx="10" class="bx"/>
+          <text x="318" y="62" text-anchor="middle" class="t2">Trainer 控制器</text>
+          <text x="318" y="82" text-anchor="middle" class="s">读 Runtime 模板</text>
+          <text x="318" y="100" text-anchor="middle" class="s">填参数、算拓扑</text>
+          <text x="318" y="116" text-anchor="middle" class="mono">不关心框架细节</text>
+
+          <rect x="440" y="36" width="180" height="90" rx="10" class="bx"/>
+          <text x="530" y="62" text-anchor="middle" class="t2">JobSet</text>
+          <text x="530" y="82" text-anchor="middle" class="s">replicatedJobs：</text>
+          <text x="530" y="100" text-anchor="middle" class="s">launcher + workers</text>
+          <text x="530" y="116" text-anchor="middle" class="mono">dependsOn / 稳定 DNS</text>
+
+          <rect x="652" y="36" width="180" height="90" rx="10" class="bx-a"/>
+          <text x="742" y="62" text-anchor="middle" class="t2">Pod 组</text>
+          <text x="742" y="82" text-anchor="middle" class="s">rank-0 … rank-N</text>
+          <text x="742" y="100" text-anchor="middle" class="mono">job-0-0.jobset.svc</text>
+          <text x="742" y="116" text-anchor="middle" class="mono">coordinator 标签指向 0</text>
+
+          <line x1="198" y1="81" x2="222" y2="81" class="flow" marker-end="url(#t1)"/>
+          <line x1="410" y1="81" x2="434" y2="81" class="flow" marker-end="url(#t1)"/>
+          <line x1="622" y1="81" x2="646" y2="81" class="flow" marker-end="url(#t1)"/>
+
+          <line x1="742" y1="126" x2="742" y2="176" class="flow" marker-end="url(#t1)"/>
+          <text x="752" y="156" class="mono">拉起进程</text>
+
+          <text x="16" y="164" class="mono">DATA PLANE / 真正在算什么</text>
+
+          <rect x="640" y="180" width="304" height="100" rx="10" class="bx-b"/>
+          <text x="792" y="204" text-anchor="middle" class="t2">训练循环</text>
+          <text x="656" y="226" class="s">forward → backward → AllReduce → step</text>
+          <text x="656" y="246" class="s">batch 加大直到显存将满，再靠并行往外扩</text>
+          <text x="656" y="266" class="s">每 N 步或每 T 分钟存一次 checkpoint</text>
+
+          <rect x="430" y="180" width="180" height="100" rx="10" class="bx"/>
+          <text x="520" y="204" text-anchor="middle" class="t2">Checkpoint</text>
+          <text x="520" y="224" text-anchor="middle" class="s">权重 + 优化器状态</text>
+          <text x="520" y="244" text-anchor="middle" class="s">+ 数据进度 + RNG</text>
+          <text x="520" y="264" text-anchor="middle" class="mono">少一样都续不准</text>
+
+          <rect x="220" y="180" width="180" height="100" rx="10" class="bx"/>
+          <text x="310" y="204" text-anchor="middle" class="t2">对象存储</text>
+          <text x="310" y="224" text-anchor="middle" class="s">S3 / OSS / HDFS</text>
+          <text x="310" y="244" text-anchor="middle" class="s">分片并发写</text>
+          <text x="310" y="264" text-anchor="middle" class="mono">写放大很常见</text>
+
+          <line x1="636" y1="230" x2="616" y2="230" class="flow" marker-end="url(#t1)"/>
+          <line x1="426" y1="230" x2="406" y2="230" class="flow" marker-end="url(#t1)"/>
+
+          <rect x="16" y="180" width="180" height="100" rx="10" class="bx" stroke-dasharray="5 4"/>
+          <text x="106" y="204" text-anchor="middle" class="t2">失败：Pod 消失</text>
+          <text x="106" y="224" text-anchor="middle" class="s">节点故障 / 被抢占</text>
+          <text x="106" y="244" text-anchor="middle" class="s">OOM / NCCL 超时</text>
+          <text x="106" y="264" text-anchor="middle" class="mono">JobSet 检测到不健康</text>
+
+          <polyline points="318,178 318,158 530,158 530,132" class="back" marker-end="url(#t2m)"/>
+          <text x="380" y="150" class="mono">重建后从最近 checkpoint 续训</text>
+
+          <line x1="16" y1="312" x2="944" y2="312" stroke="#dbe4ef"/>
+          <text x="16" y="338" class="t2">这个环能不能自动闭合，取决于三件事</text>
+          <text x="16" y="362" class="s">① 会合：worker 必须能通过稳定 DNS 找到 rank-0，否则永远卡在 “waiting for rendezvous”。</text>
+          <text x="16" y="384" class="s">② 状态：checkpoint 要含优化器与数据进度，只存权重续训会掉点。</text>
+          <text x="16" y="406" class="s">③ 重试语义：重启要幂等，不能重复写坏同一个目录；分布式存储的原子 rename 是关键。</text>
+          <text x="16" y="436" class="mono" fill="#a25a06">判断平台成熟度：看它敢不敢让你跑 7 天的任务。</text>
+        </svg>
+      </div>
+      <figcaption><b>一句话记住：</b>TrainJob 是“意图”，JobSet 是“编排”，Pod 是“进程”。用户写第一层，平台保证后两层能自愈。</figcaption>
+    </figure>
+  </section>
+
+  <section id="api">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">02</span>API Design</p>
+      <h2>为什么 v2 要用一个 TrainJob 取代五个 CRD</h2>
+    </div>
+    <p>以前 PyTorch 用 PyTorchJob、TensorFlow 用 TFJob、MPI 用 MPIJob、XGBoost 用 XGBoostJob。每个控制器都自己实现一遍“创建 Pod、组网、重试、状态汇总”，平台要为每套写一遍权限、配额、监控。</p>
+    <p>v2 把职责切成两层：<b>用户描述“训练什么”</b>（TrainJob：镜像、节点数、每节点卡数、数据），<b>平台描述“怎么跑”</b>（TrainingRuntime：容器模板、启动命令、环境变量）。换框架只是换 Runtime，不动用户 YAML。</p>
+
+    <div class="code">
+      <div class="code-top"><span class="code-name">TrainJob：4 节点 × 8 卡，PyTorch 分布式</span><button class="copy" type="button">复制</button></div>
+      <pre><code>apiVersion: trainer.kubeflow.org/v1alpha1
+kind: TrainJob
+metadata:
+  name: llama-sft
+spec:
+  runtimeRef:
+    name: torch-distributed      # 平台预置的 ClusterTrainingRuntime
+  trainer:
+    numNodes: 4
+    numProcPerNode: 8            # 每节点 8 进程，对应 8 张卡
+    resourcesPerNode:
+      requests:
+        nvidia.com/gpu: 8
+  # 具体字段随 Trainer 版本略有差异，以集群内 CRD 为准</code></pre>
+    </div>
+
+    <h3>JobSet 在底下补了什么</h3>
+    <div class="grid2">
+      <div class="card"><h4>多模板 Pod 组</h4><p>launcher 与 worker 可以是不同镜像、不同副本数，但仍属于同一个工作负载，一起创建、一起回收。</p></div>
+      <div class="card"><h4>稳定网络身份</h4><p>每个 Pod 有固定的 headless Service 域名，重启后名字不变，rank 编号不会乱。</p></div>
+      <div class="card"><h4>启动依赖</h4><p><code>dependsOn</code> 让 worker 先就绪、launcher 后启动，避免 launcher 空转重试。</p></div>
+      <div class="card"><h4>整体成功语义</h4><p>JobSet 的完成状态是所有子 Job 的聚合，平台只需看一个对象，不用拼状态。</p></div>
+    </div>
+  </section>
+
+  <section id="parallel">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">03</span>Parallelism</p>
+      <h2>四种切法，决定你要什么网</h2>
+      <p>这一张表能解释大部分“为什么训练跑不满”的问题：并行策略不是算法选择，是通信模式选择。</p>
+    </div>
+    <div class="tw">
+      <table>
+        <thead><tr><th>策略</th><th>切什么</th><th>通信特点</th><th>能否跨机</th><th>典型用法</th></tr></thead>
+        <tbody>
+          <tr><td>DP 数据并行</td><td>切 batch，每卡一份完整模型</td><td>每步一次梯度 AllReduce，量大但规整</td><td>能，且必须能</td><td>默认起点，规模上去先扩它</td></tr>
+          <tr><td>TP 张量并行</td><td>切单层内的矩阵</td><td>每层都要 AllReduce，延迟敏感</td><td>不建议</td><td>限制在单机 NVLink 域内</td></tr>
+          <tr><td>PP 流水并行</td><td>切层，按 stage 分段</td><td>只在 stage 边界传激活值，量小</td><td>能</td><td>模型深、跨机扩展</td></tr>
+          <tr><td>EP 专家并行</td><td>切 MoE 专家</td><td>All-to-All，突发且不均衡</td><td>能，但吃网络</td><td>MoE 大模型，需专门调优</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout key">
+      <span class="ic">◆</span>
+      <p><b>一句能背下来的排序：</b>TP 留在机内（走 NVLink），PP 跨机（走 IB），DP 最外层（梯度同步）。反过来配，通信一定把算力吃光。</p>
+    </div>
+    <p>落到数字上：一个 70B 模型用 8 卡单机跑不动，常见组合是 <b>TP=8（机内）× PP=4（跨机）× DP=N</b>。此时每个 PP stage 占一台 8 卡机，跨机只传 stage 边界的激活，带宽压力最小。</p>
+  </section>
+
+  <section id="ckpt">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">04</span>Checkpoint</p>
+      <h2>断点续训：省下的不是时间，是重算的钱</h2>
+    </div>
+    <div class="steps">
+      <div class="step"><div><h3>存什么</h3><p>模型权重、优化器状态（Adam 的 m/v）、学习率调度器步数、数据加载器位置、随机种子。只存权重，续训会掉点且不可复现。</p></div></div>
+      <div class="step"><div><h3>存多频</h3><p>按“重算成本 ≈ 存储与暂停成本”求平衡。经验值：大模型 20–60 分钟一次，小模型可以更密；写入时先落本地再异步上传，避免阻塞训练。</p></div></div>
+      <div class="step"><div><h3>怎么存</h3><p>分片并发写（每个 rank 写自己的 shard）+ 元数据文件最后写。用“临时目录 + 原子 rename”避免读到半个 checkpoint。</p></div></div>
+      <div class="step"><div><h3>怎么恢复</h3><p>JobSet 重建 Pod 后，启动脚本先探测最新可用 checkpoint，再决定 resume 还是从零开始。恢复逻辑要幂等，重复执行不能写坏数据。</p></div></div>
+    </div>
+    <div class="callout warn">
+      <span class="ic">▲</span>
+      <p><b>常见翻车：</b>checkpoint 写爆对象存储带宽，训练 step time 从 1.2s 涨到 4s；或者所有 rank 同时写同一个文件，最后得到一个不可读的 200GB 垃圾。分片 + 限速 + 校验，三件都要有。</p>
+    </div>
+  </section>
+
+  <section id="pit">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">05</span>Pitfalls</p>
+      <h2>四个真实会翻车的地方</h2>
+    </div>
+    <div class="grid2">
+      <div class="card"><h3>会合超时</h3><p>worker 起来了但连不上 rank-0：DNS 没就绪、NetworkPolicy 拦了、或者 launcher 先于 worker 启动。先看 headless Service 的 Endpoints，再看 dependsOn。</p></div>
+      <div class="card"><h3>NCCL 走了错误网卡</h3><p>机器有多张网卡，NCCL 默认可能选了管理网。用 <code>NCCL_SOCKET_IFNAME</code> 与 <code>NCCL_IB_HCA</code> 明确指定，再看 NCCL_DEBUG=INFO 的拓扑日志。</p></div>
+      <div class="card"><h3>数据加载把 GPU 饿死</h3><p>GPU 利用率在 40% 上下锯齿波动，多半是 DataLoader 的 worker 数不够或存储 IOPS 打满。先测单卡吞吐，再谈扩卡。</p></div>
+      <div class="card"><h3>节点故障后 rank 错位</h3><p>Pod 重建后 IP 变了，但 rank 是启动参数写死的。必须靠稳定 DNS + 重新注入 rank，不能靠 IP 传递。</p></div>
+    </div>
+  </section>
+
+  <section id="qa">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">06</span>Interview</p>
+      <h2>五个必答题</h2>
+    </div>
+    <div class="steps">
+      <div class="step"><div><h3>TrainJob 和 JobSet 是什么关系？</h3><p>上下层：TrainJob 面向算法同学，描述训练意图；控制器把它翻译成 JobSet；JobSet 面向 K8s，负责多组 Pod 的创建、依赖与状态聚合。类比：Deployment 与 ReplicaSet。</p></div></div>
+      <div class="step"><div><h3>为什么 TP 不建议跨机？</h3><p>TP 在每一层都要做 AllReduce，通信次数与层数同阶，且对延迟极敏感。跨机要走 IB，延迟从微秒级升到十微秒级，通信就会盖过计算。</p></div></div>
+      <div class="step"><div><h3>gang 调度对训练为什么是刚需？</h3><p>因为 rank 之间要互相通信，少一个就全体阻塞。没有 gang，会出现 7 个 Pod 占着卡干等第 8 个，既浪费又拖长排队。</p></div></div>
+      <div class="step"><div><h3>checkpoint 只存权重会怎样？</h3><p>优化器动量丢失，恢复后损失曲线会突跳；数据进度丢失，会重复训练同一批数据；RNG 丢失，实验不可复现。生产上三者都必须存。</p></div></div>
+      <div class="step"><div><h3>训练任务 7 天，中途节点坏了怎么办？</h3><p>JobSet 检测到 Pod 不健康 → 重建 Pod（同名 DNS）→ 启动脚本拉最近 checkpoint → 重新 rendezvous → 继续训练。平台侧要保证 checkpoint 存储高可用、恢复流程幂等。</p></div></div>
+    </div>
+
+    <div class="anchor">
+      <span class="tag">记住这句</span>
+      <p>训练编排 = <b>把 N 个进程伪装成一个进程</b>：统一入口（TrainJob）、统一网络（稳定 DNS）、统一状态（JobSet）、统一恢复（checkpoint）。</p>
+    </div>
+  </section>
+
+  <div class="next">
+    <a class="btn btn-g" href="scheduling.html">← 上一层：队列与调度</a>
+    <a class="btn btn-p" href="inference.html">下一层：推理服务 →</a>
+  </div>
+
+  <footer class="foot">
+    <span>AI Infra Atlas · L3 训练编排</span>
+    <a href="https://fadewalk.github.io/ai-infra-visual-course/05_model_training_and_fine_tuning/" target="_blank" rel="noopener">配套深读：训练与微调 ↗</a>
+  </footer>
+</main>
+
+<script src="assets/atlas.js"></script>
+</body>
+</html>

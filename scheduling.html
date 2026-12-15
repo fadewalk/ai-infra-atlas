@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L2 队列与调度 · Kueue、Volcano、KAI 谁管什么 | AI Infra Atlas</title>
+<meta name="description" content="把准入与绑定拆开：Kueue 管配额与排队，Volcano/KAI 管 gang 与拓扑，kube-scheduler 管最终落点。附四调度器选型决策树与配额借用写法。">
+<link rel="stylesheet" href="assets/atlas.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="index.html"><span class="brand-mark">AI</span><span>AI Infra Atlas<small>CLOUD NATIVE · GPU</small></span></a>
+    <nav class="nav">
+      <a href="index.html">地图</a>
+      <a href="gpu.html">算力</a>
+      <a class="on" href="scheduling.html">调度</a>
+      <a href="training.html">训练</a>
+      <a href="inference.html">推理</a>
+      <a href="platform.html">平台</a>
+      <a href="extend.html">KubeBuilder</a>
+      <a href="https://fadewalk.github.io/ai-infra-visual-course/" target="_blank" rel="noopener">深度课 ↗</a>
+    </nav>
+    <button class="theme-btn" id="themeBtn" type="button">◐</button>
+    <div class="pbar" id="pbar"></div>
+  </div>
+</header>
+
+<main class="page narrow">
+  <p class="crumb"><a href="index.html">ATLAS</a> / L2 · 队列与调度</p>
+
+  <div class="hero" style="padding:26px 0 6px">
+    <p class="eyebrow"><i></i>Layer 02 · Scheduling</p>
+    <h1>调度不是一个组件，<br>是三道闸门</h1>
+    <p class="lead">“我的任务为什么排不上”有九种答案。把它们拆成三道闸门：准不准跑、能不能整组跑、落在哪台机器。每道闸门由不同组件把守。</p>
+  </div>
+
+  <div class="anchor-strip">
+    <a href="#gates">① 三道闸门</a>
+    <a href="#roles">② 组件分工</a>
+    <a href="#choose">③ 选型决策</a>
+    <a href="#quota">④ 配额与借用</a>
+    <a href="#pit">⑤ 生产坑</a>
+    <a href="#qa">⑥ 面试问答</a>
+  </div>
+
+  <section id="gates">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">01</span>Three Gates</p>
+      <h2>一个作业从提交到占卡</h2>
+      <p>注意第三格：<b>Kueue 批准之前，Pod 根本不存在</b>。这就是“排队不占资源”的实现方式，也是它和调度器最本质的区别。</p>
+    </div>
+
+    <figure class="figure">
+      <div class="fig-scroll">
+        <svg viewBox="0 0 960 420" role="img" aria-label="作业调度的三道闸门：Kueue 准入、gang 检查、kube-scheduler 绑定，以及两条失败回退路径">
+          <defs>
+            <marker id="s1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0 0 L10 5 L0 10 z" fill="#0b62c4"/>
+            </marker>
+            <marker id="s2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0 0 L10 5 L0 10 z" fill="#a25a06"/>
+            </marker>
+          </defs>
+
+          <text x="20" y="22" class="mono">闸门 1：配额 / 闸门 2：整组 / 闸门 3：落点</text>
+
+          <rect x="16" y="44" width="168" height="86" rx="10" class="bx"/>
+          <text x="100" y="70" text-anchor="middle" class="t2">提交 TrainJob</text>
+          <text x="100" y="90" text-anchor="middle" class="s">4 个 Pod × 8 卡</text>
+          <text x="100" y="108" text-anchor="middle" class="mono">此时还没有 Pod</text>
+
+          <rect x="206" y="44" width="196" height="86" rx="10" class="bx-a"/>
+          <text x="304" y="68" text-anchor="middle" class="t2">Kueue 准入</text>
+          <text x="304" y="88" text-anchor="middle" class="s">ClusterQueue 配额</text>
+          <text x="304" y="106" text-anchor="middle" class="s">优先级 · 借用 · 抢占</text>
+          <text x="304" y="122" text-anchor="middle" class="mono">批准 → 才创建 Pod</text>
+
+          <rect x="424" y="44" width="176" height="86" rx="10" class="bx"/>
+          <text x="512" y="70" text-anchor="middle" class="t2">生成 Pod 组</text>
+          <text x="512" y="90" text-anchor="middle" class="s">JobSet / Job 副本</text>
+          <text x="512" y="108" text-anchor="middle" class="mono">带 priorityClass</text>
+
+          <rect x="622" y="44" width="180" height="86" rx="10" class="bx-a"/>
+          <text x="712" y="70" text-anchor="middle" class="t2">kube-scheduler</text>
+          <text x="712" y="90" text-anchor="middle" class="s">过滤 · 打分 · DRA 绑定</text>
+          <text x="712" y="108" text-anchor="middle" class="mono">逐 Pod 决策</text>
+
+          <rect x="824" y="44" width="120" height="86" rx="10" class="bx-b"/>
+          <text x="884" y="78" text-anchor="middle" class="t2">绑定</text>
+          <text x="884" y="98" text-anchor="middle" class="s">容器启动</text>
+
+          <line x1="186" y1="87" x2="200" y2="87" class="flow" marker-end="url(#s1)"/>
+          <line x1="404" y1="87" x2="418" y2="87" class="flow" marker-end="url(#s1)"/>
+          <line x1="602" y1="87" x2="616" y2="87" class="flow" marker-end="url(#s1)"/>
+          <line x1="804" y1="87" x2="818" y2="87" class="flow" marker-end="url(#s1)"/>
+
+          <rect x="286" y="186" width="380" height="86" rx="10" class="bx" stroke-dasharray="5 4"/>
+          <text x="476" y="212" text-anchor="middle" class="t2">Gang 检查（Volcano / KAI）</text>
+          <text x="476" y="232" text-anchor="middle" class="s">minAvailable = 4：四组是否同时落得下？</text>
+          <text x="476" y="252" text-anchor="middle" class="mono">只看“全部”，不看“部分”</text>
+
+          <line x1="712" y1="130" x2="712" y2="160" class="flow"/>
+          <line x1="712" y1="160" x2="600" y2="160" class="flow"/>
+          <line x1="600" y1="160" x2="600" y2="180" class="flow" marker-end="url(#s1)"/>
+
+          <rect x="700" y="186" width="244" height="86" rx="10" class="bx-b"/>
+          <text x="822" y="212" text-anchor="middle" class="t2">全部启动</text>
+          <text x="822" y="232" text-anchor="middle" class="s">训练开始，rank 会合</text>
+          <text x="822" y="252" text-anchor="middle" class="mono">少一个都不行</text>
+          <line x1="670" y1="229" x2="694" y2="229" class="flow" marker-end="url(#s1)"/>
+          <text x="682" y="220" text-anchor="middle" class="mono">是</text>
+
+          <rect x="16" y="186" width="240" height="86" rx="10" class="bx-b"/>
+          <text x="136" y="212" text-anchor="middle" class="t2">整组回退</text>
+          <text x="136" y="232" text-anchor="middle" class="s">已启动的也撤掉，重新排队</text>
+          <text x="136" y="252" text-anchor="middle" class="mono">绝不“半启动”</text>
+          <line x1="282" y1="229" x2="260" y2="229" class="back" marker-end="url(#s2)"/>
+          <text x="271" y="220" text-anchor="middle" class="mono">否</text>
+
+          <line x1="136" y1="186" x2="136" y2="140" class="back"/>
+          <line x1="136" y1="140" x2="296" y2="140" class="back"/>
+          <line x1="296" y1="140" x2="296" y2="134" class="back" marker-end="url(#s2)"/>
+
+          <line x1="20" y1="300" x2="940" y2="300" stroke="#dbe4ef"/>
+          <text x="20" y="326" class="t2">三种“排不上”，三种不同的病</text>
+          <text x="20" y="348" class="s">① 配额没批：任务在队列里等，一张卡都没占 → 该调配额或让高优任务抢占。</text>
+          <text x="20" y="368" class="s">② gang 不满足：Pod 反复创建又回退 → 集群碎片化，需要拓扑感知或整机预留。</text>
+          <text x="20" y="388" class="s">③ 绑定失败：Pod 存在但一直 Pending → 节点选择器、污点、DRA 设备不匹配。</text>
+        </svg>
+      </div>
+      <figcaption><b>看图记一件事：</b>Kueue 在 Pod 之前，Volcano 在 Pod 之间，kube-scheduler 在 Pod 之后。位置不同，能解决的问题就完全不同。</figcaption>
+    </figure>
+  </section>
+
+  <section id="roles">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">02</span>Who does what</p>
+      <h2>四件套，各管一段</h2>
+    </div>
+    <div class="tw">
+      <table>
+        <thead><tr><th>组件</th><th>管什么</th><th>不管什么</th><th>典型信号</th></tr></thead>
+        <tbody>
+          <tr><td>Kueue</td><td>作业排队、配额、借用、抢占、优先级</td><td>不看节点、不做 gang、不管拓扑</td><td>Workload 处于 Pending，事件是 “couldn't assign flavors”</td></tr>
+          <tr><td>Volcano</td><td>gang、队列公平分享、拓扑感知、Binpack</td><td>不做跨团队的长期配额账本</td><td>PodGroup 处于 Inqueue，事件 “pod group is not ready”</td></tr>
+          <tr><td>KAI Scheduler</td><td>大规模 gang、层级队列、GPU 共享与弹性</td><td>不是通用批处理调度器</td><td>队列饱和、pod 被 preempt</td></tr>
+          <tr><td>kube-scheduler</td><td>过滤、打分、绑定、DRA 设备分配</td><td>不会替你“等资源”，也不会整组回退</td><td>Pending 且事件 “0/120 nodes are available”</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout key">
+      <span class="ic">◆</span>
+      <p><b>最容易答错的一题：</b>“Kueue 和 Volcano 能一起用吗？”能，但要想清楚谁做 gang。常见组合是 Kueue 管配额准入 + Volcano 做 gang 与拓扑，此时 Volcano 的队列要简化，否则两套公平算法会互相抵消。</p>
+    </div>
+  </section>
+
+  <section id="choose">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">03</span>Decision</p>
+      <h2>四个问题，选出一个调度器</h2>
+    </div>
+
+    <div class="steps">
+      <div class="step"><div><h3>你的任务是不是“必须整组同时起”？</h3><p>是 → 必须有 gang（Volcano / KAI）。否 → 默认调度器就够，别为了 gang 引入一整套批调度。</p></div></div>
+      <div class="step"><div><h3>你要不要“跨团队借配额”？</h3><p>要 → Kueue 的 ClusterQueue + borrowing 是现成答案。不要、只是单团队排队 → 用 PriorityClass + 命名空间配额更轻。</p></div></div>
+      <div class="step"><div><h3>集群规模多大？</h3><p>几百个 Pod、几十张卡 → Kueue 足够。上千 Pod、需要高吞吐与共享 GPU → KAI 或 Volcano 更合适。</p></div></div>
+      <div class="step"><div><h3>有没有在线业务混跑？</h3><p>有 → Koordinator 的 QoS 与干扰检测更成熟；纯离线训练集群不需要混部那套。</p></div></div>
+    </div>
+
+    <div class="tw" style="margin-top:16px">
+      <table>
+        <thead><tr><th>你的处境</th><th>推荐组合</th><th>理由</th></tr></thead>
+        <tbody>
+          <tr><td>刚起步，20 张卡</td><td>Kueue + 默认调度器</td><td>先把配额与排队做对，gang 等有整机需求再加</td></tr>
+          <tr><td>大模型预训练</td><td>Kueue + Volcano（或 KAI）</td><td>整机分配 + gang + 拓扑，缺一个都跑不满</td></tr>
+          <tr><td>多租户推理平台</td><td>Kueue + HPA/KEDA</td><td>配额管团队，弹性管流量，不需要 gang</td></tr>
+          <tr><td>在线离线混部</td><td>Koordinator</td><td>QoS 分级与干扰检测是它的主场</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="quota">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">04</span>Quota</p>
+      <h2>配额怎么借，借了怎么还</h2>
+      <p>“空闲的卡能不能给别人用”是平台必须回答的问题。Kueue 用三个字段把它讲清楚：保底、可借上限、可出借上限。</p>
+    </div>
+
+    <div class="code">
+      <div class="code-top"><span class="code-name">ClusterQueue：保底 32 卡，最多借到 64 卡</span><button class="copy" type="button">复制</button></div>
+      <pre><code>apiVersion: kueue.x-k8s.io/v1beta1
+kind: ClusterQueue
+metadata:
+  name: team-a
+spec:
+  cohort: gpu-pool            # 同一 cohort 内才允许互相借
+  resourceGroups:
+  - coveredResources: ["nvidia.com/gpu"]
+    flavors:
+    - name: h100
+      resources:
+      - name: nvidia.com/gpu
+        nominalQuota: 32      # 保底：任何情况都归我
+        borrowingLimit: 64    # 上限：别人空闲时我最多用到 64
+        lendingLimit: 16      # 出借：我最多把 16 张借给别人
+---
+apiVersion: kueue.x-k8s.io/v1beta1
+kind: LocalQueue
+metadata:
+  name: team-a-queue
+  namespace: team-a
+spec:
+  clusterQueue: team-a        # 用户只认 LocalQueue，不碰全局配置</code></pre>
+    </div>
+
+    <p>三个数字的关系决定了平台性格：<b>nominalQuota 是承诺，borrowingLimit 是弹性，lendingLimit 是善意</b>。只写 nominalQuota，集群一定出现“我有配额但卡在别人那儿闲着”；只写 borrowing，则没有保底，重要任务会被挤。</p>
+
+    <div class="callout warn">
+      <span class="ic">▲</span>
+      <p><b>抢占的代价：</b>开了 preemption，高优任务来了会驱逐低优任务。被驱逐的训练任务如果没有 checkpoint，等于白跑几小时。所以抢占必须和“定期 checkpoint + 可续训”一起上，否则省下的排队时间会以重算的形式还回去。</p>
+    </div>
+  </section>
+
+  <section id="pit">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">05</span>Pitfalls</p>
+      <h2>四个真实会翻车的地方</h2>
+    </div>
+    <div class="grid2">
+      <div class="card"><h3>gang + 自动扩缩 = 死循环</h3><p>gang 等 8 个 Pod 同时放下，扩缩器却要看到 pending 才扩容。结果 gang 反复回退，扩缩器反复扩缩。解法：给训练队列预留节点，或让扩缩器识别 PodGroup 的整体需求。</p></div>
+      <div class="card"><h3>配额碎片化</h3><p>每个队列都只剩 4 卡，谁也凑不出 8 卡整机。解法：按“整机粒度”设配额，或让调度器做碎片整理（descheduler）。</p></div>
+      <div class="card"><h3>两套公平算法打架</h3><p>Kueue 与 Volcano 各有一套队列权重，配不一致时同一作业在两处的优先级不同。解法：只让一层做公平，另一层只做准入或只做 gang。</p></div>
+      <div class="card"><h3>PriorityClass 被滥用</h3><p>所有人都给自己挂最高优先级，等于没有优先级。解法：优先级由平台按团队发放，业务侧只能选档位，不能自定义数值。</p></div>
+    </div>
+  </section>
+
+  <section id="qa">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">06</span>Interview</p>
+      <h2>五个必答题</h2>
+    </div>
+    <div class="steps">
+      <div class="step"><div><h3>Kueue 凭什么能做到“排队不占资源”？</h3><p>因为它在 Pod 之前介入：作业先变成一个 Workload 对象参与排队，只有被 admit 之后，控制器才去创建 Job/Pod。没被批准时，集群里连 Pod 都不存在。</p></div></div>
+      <div class="step"><div><h3>gang 调度和普通调度的差别到底在哪？</h3><p>普通调度是逐 Pod 决策，前几个成功、最后一个失败，就会出现“部分运行”。gang 要求一次性凑齐 minAvailable 个资源，凑不齐就整组回退，保证不会半启动。</p></div></div>
+      <div class="step"><div><h3>为什么大模型训练特别怕碎片？</h3><p>因为一个 rank 缺卡，整个作业都启动不了，而 TP/PP 又要求特定拓扑（同 NVLink、同 leaf 交换机）。碎片不是“少一点性能”，是“完全跑不起来”。</p></div></div>
+      <div class="step"><div><h3>borrowingLimit 和 lendingLimit 有什么区别？</h3><p>前者是“我最多能借多少”，后者是“我最多愿意借出多少”。借入方看 borrowing，出借方看 lending，两者都不设就会退化成先到先得。</p></div></div>
+      <div class="step"><div><h3>如果让你从零设计一个团队配额方案，你怎么做？</h3><p>先按“保底 = 峰值需求的 60%”定 nominalQuota，再留 30% 作为 cohort 共享池；优先级只分三档（生产/实验/离线）；所有训练任务强制 checkpoint，才允许开抢占。</p></div></div>
+    </div>
+
+    <div class="anchor">
+      <span class="tag">记住这句</span>
+      <p>调度体系 = <b>准入（配额）+ 成组（gang）+ 落点（绑定）</b>。任何“排不上”的问题，先判断卡在哪一道，再谈组件。</p>
+    </div>
+  </section>
+
+  <div class="next">
+    <a class="btn btn-g" href="gpu.html">← 上一层：算力接入</a>
+    <a class="btn btn-p" href="training.html">下一层：训练编排 →</a>
+  </div>
+
+  <footer class="foot">
+    <span>AI Infra Atlas · L2 队列与调度</span>
+    <a href="https://fadewalk.github.io/ai-infra-visual-course/04_cloud_native_ai_platform/03b_scheduler_choice.html" target="_blank" rel="noopener">配套深读：四个调度器怎么选 ↗</a>
+  </footer>
+</main>
+
+<script src="assets/atlas.js"></script>
+</body>
+</html>

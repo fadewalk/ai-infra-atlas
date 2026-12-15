@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L4 推理服务 · 一个请求穿过推理栈的 7 跳 | AI Infra Atlas</title>
+<meta name="description" content="网关、EPP、InferencePool、vLLM/SGLang、KV 复用与 P/D 分离：LLM 推理请求的完整链路、引擎选型与容量估算方法。">
+<link rel="stylesheet" href="assets/atlas.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="index.html"><span class="brand-mark">AI</span><span>AI Infra Atlas<small>CLOUD NATIVE · GPU</small></span></a>
+    <nav class="nav">
+      <a href="index.html">地图</a>
+      <a href="gpu.html">算力</a>
+      <a href="scheduling.html">调度</a>
+      <a href="training.html">训练</a>
+      <a class="on" href="inference.html">推理</a>
+      <a href="platform.html">平台</a>
+      <a href="extend.html">KubeBuilder</a>
+      <a href="https://fadewalk.github.io/ai-infra-visual-course/" target="_blank" rel="noopener">深度课 ↗</a>
+    </nav>
+    <button class="theme-btn" id="themeBtn" type="button">◐</button>
+    <div class="pbar" id="pbar"></div>
+  </div>
+</header>
+
+<main class="page narrow">
+  <p class="crumb"><a href="index.html">ATLAS</a> / L4 · 推理服务</p>
+
+  <div class="hero" style="padding:26px 0 6px">
+    <p class="eyebrow"><i></i>Layer 04 · Inference</p>
+    <h1>一个请求，<br>穿过推理栈的 7 跳</h1>
+    <p class="lead">推理平台的复杂度不在“起一个 vLLM”，而在“怎么把请求送到对的那个副本上，并让它的 KV Cache 不被浪费”。这一层讲清这条路径。</p>
+  </div>
+
+  <div class="anchor-strip">
+    <a href="#path">① 七跳路径</a>
+    <a href="#engine">② 引擎选型</a>
+    <a href="#cap">③ 容量怎么算</a>
+    <a href="#pd">④ P/D 分离</a>
+    <a href="#pit">⑤ 生产坑</a>
+    <a href="#qa">⑥ 面试问答</a>
+  </div>
+
+  <section id="path">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">01</span>Request Path</p>
+      <h2>从 TCP 到 Token，中间发生了什么</h2>
+      <p>前 4 跳是“找到对的副本”，后 3 跳是“把 Token 挤出来”。绝大多数性能问题出在前 4 跳，绝大多数成本问题出在 KV。</p>
+    </div>
+
+    <figure class="figure">
+      <div class="fig-scroll">
+        <svg viewBox="0 0 960 440" role="img" aria-label="LLM 推理请求的七跳路径：客户端、网关、EPP、InferencePool、模型服务、KV Cache、流式返回，以及 P/D 分离架构">
+          <defs>
+            <marker id="i1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0 0 L10 5 L0 10 z" fill="#0b62c4"/>
+            </marker>
+            <marker id="i2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0 0 L10 5 L0 10 z" fill="#a25a06"/>
+            </marker>
+          </defs>
+
+          <text x="10" y="22" class="mono">INFERENCE DATA PATH / 从连接复用说起</text>
+
+          <rect x="10" y="46" width="140" height="92" rx="10" class="bx"/>
+          <circle cx="26" cy="62" r="9" class="bdg"/><text x="26" y="66" text-anchor="middle" class="bdg-t">1</text>
+          <text x="80" y="88" text-anchor="middle" class="t2">Client</text>
+          <text x="80" y="108" text-anchor="middle" class="s">SSE 流式</text>
+          <text x="80" y="126" text-anchor="middle" class="mono">OpenAI 兼容协议</text>
+
+          <rect x="170" y="46" width="140" height="92" rx="10" class="bx"/>
+          <circle cx="186" cy="62" r="9" class="bdg"/><text x="186" y="66" text-anchor="middle" class="bdg-t">2</text>
+          <text x="240" y="88" text-anchor="middle" class="t2">Gateway</text>
+          <text x="240" y="108" text-anchor="middle" class="s">Envoy / kgateway</text>
+          <text x="240" y="126" text-anchor="middle" class="mono">鉴权 · 限流 · 路由</text>
+
+          <rect x="330" y="46" width="140" height="92" rx="10" class="bx-a"/>
+          <circle cx="346" cy="62" r="9" class="bdg"/><text x="346" y="66" text-anchor="middle" class="bdg-t">3</text>
+          <text x="400" y="88" text-anchor="middle" class="t2">EPP</text>
+          <text x="400" y="108" text-anchor="middle" class="s">ext_proc 插件</text>
+          <text x="400" y="126" text-anchor="middle" class="mono">按前缀 / KV 选 Pod</text>
+
+          <rect x="490" y="46" width="140" height="92" rx="10" class="bx-a"/>
+          <circle cx="506" cy="62" r="9" class="bdg"/><text x="506" y="66" text-anchor="middle" class="bdg-t">4</text>
+          <text x="560" y="88" text-anchor="middle" class="t2">InferencePool</text>
+          <text x="560" y="108" text-anchor="middle" class="s">同模型 Pod 集合</text>
+          <text x="560" y="126" text-anchor="middle" class="mono">≈ 懂模型的 Service</text>
+
+          <rect x="650" y="46" width="140" height="92" rx="10" class="bx-b"/>
+          <circle cx="666" cy="62" r="9" class="bdg"/><text x="666" y="66" text-anchor="middle" class="bdg-t">5</text>
+          <text x="700" y="88" text-anchor="middle" class="t2">Model Server</text>
+          <text x="700" y="108" text-anchor="middle" class="s">vLLM / SGLang</text>
+          <text x="700" y="126" text-anchor="middle" class="mono">连续批处理</text>
+
+          <rect x="810" y="46" width="140" height="92" rx="10" class="bx-b"/>
+          <circle cx="826" cy="62" r="9" class="bdg"/><text x="826" y="66" text-anchor="middle" class="bdg-t">6</text>
+          <text x="880" y="88" text-anchor="middle" class="t2">KV Cache</text>
+          <text x="880" y="108" text-anchor="middle" class="s">Paged / Radix</text>
+          <text x="880" y="126" text-anchor="middle" class="mono">显存的分页管理</text>
+
+          <line x1="154" y1="92" x2="164" y2="92" class="flow" marker-end="url(#i1)"/>
+          <line x1="314" y1="92" x2="324" y2="92" class="flow" marker-end="url(#i1)"/>
+          <line x1="474" y1="92" x2="484" y2="92" class="flow" marker-end="url(#i1)"/>
+          <line x1="634" y1="92" x2="644" y2="92" class="flow" marker-end="url(#i1)"/>
+          <line x1="794" y1="92" x2="804" y2="92" class="flow" marker-end="url(#i1)"/>
+
+          <text x="150" y="40" class="mono" text-anchor="middle">HTTP</text>
+          <text x="319" y="40" class="mono" text-anchor="middle">gRPC</text>
+          <text x="479" y="40" class="mono" text-anchor="middle">PodIP</text>
+          <text x="639" y="40" class="mono" text-anchor="middle">API</text>
+          <text x="799" y="40" class="mono" text-anchor="middle">读写</text>
+
+          <line x1="880" y1="140" x2="880" y2="166" class="flow"/>
+          <line x1="880" y1="166" x2="80" y2="166" class="flow"/>
+          <line x1="80" y1="166" x2="80" y2="144" class="flow" marker-end="url(#i1)"/>
+          <text x="470" y="160" text-anchor="middle" class="mono">7 · 逐 Token 流式返回（不是等全部生成完）</text>
+
+          <line x1="10" y1="196" x2="950" y2="196" stroke="#dbe4ef"/>
+
+          <text x="10" y="222" class="mono">OPTIONAL / P-D 分离：把两段算力拆开卖</text>
+
+          <rect x="10" y="238" width="260" height="86" rx="10" class="bx"/>
+          <text x="140" y="264" text-anchor="middle" class="t2">Prefill 实例</text>
+          <text x="140" y="284" text-anchor="middle" class="s">一次算完整个 prompt</text>
+          <text x="140" y="302" text-anchor="middle" class="mono">算力密集 · 显存周转快</text>
+
+          <rect x="320" y="238" width="300" height="86" rx="10" class="bx-a"/>
+          <text x="470" y="264" text-anchor="middle" class="t2">KV 传输</text>
+          <text x="470" y="284" text-anchor="middle" class="s">NIXL / RDMA / 共享存储</text>
+          <text x="470" y="302" text-anchor="middle" class="mono">这一步慢，整个分离就白做</text>
+
+          <rect x="670" y="238" width="280" height="86" rx="10" class="bx"/>
+          <text x="810" y="264" text-anchor="middle" class="t2">Decode 实例</text>
+          <text x="810" y="284" text-anchor="middle" class="s">逐 Token 生成，长期占显存</text>
+          <text x="810" y="302" text-anchor="middle" class="mono">显存带宽密集</text>
+
+          <line x1="274" y1="281" x2="314" y2="281" class="flow" marker-end="url(#i1)"/>
+          <line x1="624" y1="281" x2="664" y2="281" class="flow" marker-end="url(#i1)"/>
+
+          <text x="10" y="352" class="t2">什么时候值得拆</text>
+          <text x="10" y="374" class="s">值得：prompt 很长（>8k）、并发高、且节点间有 RDMA —— Prefill 与 Decode 的瓶颈完全不同，拆开各自扩。</text>
+          <text x="10" y="394" class="s">不值得：短 prompt、低并发、只有普通以太网 —— KV 传输成本会吃掉全部收益。</text>
+          <text x="10" y="422" class="mono" fill="#a25a06">判断依据只有一条：KV 传输耗时 / Decode 首 Token 耗时，超过 30% 就别拆。</text>
+        </svg>
+      </div>
+      <figcaption><b>关键差异：</b>传统 Web 服务的负载均衡看“连接数”，推理的负载均衡要看“这个 Pod 上有没有这段前缀的 KV”。这就是 EPP 存在的原因。</figcaption>
+    </figure>
+
+    <div class="callout key">
+      <span class="ic">◆</span>
+      <p><b>第 3 跳为什么是分水岭：</b>普通 Service 用 round-robin，会把同一段 system prompt 的请求打散到不同 Pod，前缀缓存命中率直接归零。EPP 的作用就是“看懂请求内容再选 Pod”。</p>
+    </div>
+  </section>
+
+  <section id="engine">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">02</span>Engine</p>
+      <h2>引擎选型：三种优化哲学</h2>
+    </div>
+    <div class="tw">
+      <table>
+        <thead><tr><th>引擎</th><th>核心手段</th><th>强在哪</th><th>弱在哪</th></tr></thead>
+        <tbody>
+          <tr><td>vLLM</td><td>PagedAttention + 连续批处理</td><td>生态最广、模型支持最快、社区最大</td><td>前缀复用要显式开启，超长上下文吃显存</td></tr>
+          <tr><td>SGLang</td><td>RadixAttention 前缀树复用</td><td>多轮对话、Agent、结构化输出</td><td>生态与算子覆盖略窄</td></tr>
+          <tr><td>TensorRT-LLM</td><td>图编译 + 量化 + in-flight batching</td><td>固定模型下的极致吞吐</td><td>编译期绑定，模型一换就重编</td></tr>
+          <tr><td>Triton</td><td>多后端 + ensemble</td><td>传统模型与 LLM 混合流水线</td><td>LLM 特性要自己拼装</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>选型顺序建议：<b>先看“请求有没有共享前缀”</b>（有 → SGLang 类前缀复用收益大），<b>再看“模型是否固定”</b>（固定且追求极限 → TensorRT-LLM），<b>最后看团队运维能力</b>（要快速迭代 → vLLM）。</p>
+  </section>
+
+  <section id="cap">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">03</span>Capacity</p>
+      <h2>一张卡能扛多少并发：算给它看</h2>
+      <p>面试里最能分出高低的一题。不用背结论，记住“显存减去权重，剩下的全给 KV”这一条。</p>
+    </div>
+
+    <div class="code">
+      <div class="code-top"><span class="code-name">以 Llama-3-8B / 24GB 卡 / 8k 上下文为例</span><button class="copy" type="button">复制</button></div>
+      <pre><code># 1. 每个 Token 的 KV 占用（字节）
+KV/token = 2 * layers * kv_heads * head_dim * dtype_bytes
+         = 2 * 32 * 8 * 128 * 2
+         = 131,072 B  ≈ 128 KiB
+
+# 2. 一个 8k 请求的 KV 占用
+8,192 * 128 KiB ≈ 1 GiB
+
+# 3. 可用于 KV 的显存
+24 GiB(卡) - 16 GiB(FP16 权重) - 2 GiB(激活/碎片) ≈ 6 GiB
+
+# 4. 并发上限（理想连续批处理）
+6 GiB / 1 GiB ≈ 6 个并发请求
+
+# 结论：并发不是 QPS 决定的，是“显存 / 上下文长度”决定的</code></pre>
+    </div>
+    <p>换成 32k 上下文，单请求 4GiB，并发掉到 1–2 个 —— 这就是为什么长上下文模型要么加卡，要么上 KV 量化/分页卸载。看到“支持 128k”的宣传，第一反应应该是问：<b>多少并发下的 128k</b>。</p>
+
+    <h3>四个必须分清的指标</h3>
+    <div class="tw">
+      <table>
+        <thead><tr><th>指标</th><th>含义</th><th>被什么拖累</th></tr></thead>
+        <tbody>
+          <tr><td>TTFT</td><td>首 Token 延迟，用户感知的“开始快不快”</td><td>排队、Prefill 算力、前缀未命中</td></tr>
+          <tr><td>TPOT / ITL</td><td>相邻 Token 间隔，感知的“吐字顺不顺”</td><td>Decode 显存带宽、批大小</td></tr>
+          <tr><td>吞吐</td><td>tokens/s，决定成本</td><td>批处理效率、KV 复用率</td></tr>
+          <tr><td>Goodput</td><td>满足 SLO 的有效吞吐</td><td>上面三者共同决定</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout warn">
+      <span class="ic">▲</span>
+      <p><b>别只看吞吐：</b>把批大小拉到 256，tokens/s 会很好看，但 TPOT 从 30ms 涨到 120ms，用户体验崩了。生产上应该盯 <b>goodput</b>：在 TTFT &lt; 800ms、TPOT &lt; 50ms 的前提下，每秒能服务多少 Token。</p>
+    </div>
+  </section>
+
+  <section id="pd">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">04</span>P/D Split</p>
+      <h2>P/D 分离：不是先进，是“分工”</h2>
+    </div>
+    <p>Prefill 是算力密集（一次把 prompt 全算完），Decode 是显存带宽密集（一次只生成一个 Token 但要看全部 KV）。放在一起，两类请求会互相干扰：长 prompt 一来，正在吐字的请求就被卡住。</p>
+    <p>拆开的收益是“各自扩、各自选卡”：Prefill 用高算力卡，Decode 用大显存卡。代价是多了一次 KV 传输，而这次传输可能比计算还贵。</p>
+    <div class="grid3">
+      <div class="card"><h4>适合</h4><p>长 prompt（&gt;8k）、高并发、节点间有 RDMA、SLO 对 TTFT 敏感。</p></div>
+      <div class="card"><h4>不适合</h4><p>短 prompt、低并发、普通以太网、模型很小（传输占比过高）。</p></div>
+      <div class="card"><h4>先决条件</h4><p>KV 能高效搬运：NIXL、共享存储、或同机 NVLink；否则先解决传输。</p></div>
+    </div>
+    <p style="margin-top:12px">线上验证方法很朴素：<b>分别压测 Prefill 与 Decode 的 P99</b>，再看合并部署时的 P99 劣化幅度。如果合并部署的 TTFT P99 比单独压测差 2 倍以上，就说明相互干扰严重，分离才有意义。</p>
+  </section>
+
+  <section id="pit">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">05</span>Pitfalls</p>
+      <h2>五个真实会翻车的地方</h2>
+    </div>
+    <div class="grid2">
+      <div class="card"><h3>用 Service 做推理负载均衡</h3><p>round-robin 打散前缀缓存，命中率接近 0，TTFT 直接翻倍。要用 InferencePool + EPP，或至少做 session 亲和。</p></div>
+      <div class="card"><h3>按 QPS 定副本数</h3><p>LLM 是显存受限：一个副本能接多少并发，取决于上下文长度，不取决于 QPS。按“并发 × 上下文”估算，再留 30% 余量。</p></div>
+      <div class="card"><h3>没有限流</h3><p>一个 32k 的请求进来，会把队列里所有短请求拖死（队头阻塞）。必须按 token 数做配额，长请求走单独队列。</p></div>
+      <div class="card"><h3>健康检查只看端口</h3><p>进程活着但模型还在加载、KV 已满，流量照样打进来。就绪探针要检查“模型已加载 + 可分配 KV 块”。</p></div>
+    </div>
+  </section>
+
+  <section id="qa">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">06</span>Interview</p>
+      <h2>六个必答题</h2>
+    </div>
+    <div class="steps">
+      <div class="step"><div><h3>为什么推理是 memory-bound？</h3><p>自回归解码每生成一个 Token，都要把全部权重和这段序列的 KV 从显存读一遍，但只做一次矩阵向量乘。算力用不满，带宽先满。</p></div></div>
+      <div class="step"><div><h3>PagedAttention 解决了什么？</h3><p>把 KV Cache 切成固定大小的块，按需分配、非连续存放，消除预分配造成的显存碎片。效果是同样显存能装更多并发请求。</p></div></div>
+      <div class="step"><div><h3>连续批处理比静态批处理强在哪？</h3><p>静态批要等最长的请求结束才能换批，短请求白等。连续批在每个解码步都能把已完成的请求踢出、把新请求加进来，GPU 不空转。</p></div></div>
+      <div class="step"><div><h3>EPP 和普通网关的区别？</h3><p>普通网关按连接或轮询分发，EPP 通过 ext_proc 拿到请求内容与各 Pod 的 KV 状态，做“前缀感知 + 负载感知”的选点，把请求送到缓存命中最高的副本。</p></div></div>
+      <div class="step"><div><h3>P/D 分离什么时候不划算？</h3><p>当 KV 传输耗时超过 Decode 首 Token 耗时的 30%，分离就是负优化。短 prompt、普通以太网、小模型都属于这类。</p></div></div>
+      <div class="step"><div><h3>线上 TTFT 突然翻倍，你怎么查？</h3><p>先看队列深度（是不是排队）→ 再看前缀命中率（是不是路由打散）→ 再看 Prefill 实例的 GPU 利用率（是不是算力被抢）→ 最后看网络（跨机 KV 传输）。四步能覆盖八成原因。</p></div></div>
+    </div>
+
+    <div class="anchor">
+      <span class="tag">记住这句</span>
+      <p>推理优化只有三个方向：<b>少读</b>（量化/稀疏）、<b>复用</b>（前缀缓存/KV 池化）、<b>批起来</b>（连续批处理）。所有组件都是这三件事的工程实现。</p>
+    </div>
+  </section>
+
+  <div class="next">
+    <a class="btn btn-g" href="training.html">← 上一层：训练编排</a>
+    <a class="btn btn-p" href="platform.html">下一层：平台底座 →</a>
+  </div>
+
+  <footer class="foot">
+    <span>AI Infra Atlas · L4 推理服务</span>
+    <a href="https://fadewalk.github.io/ai-infra-visual-course/09_inference_system/12_serving_control_plane.html" target="_blank" rel="noopener">配套深读：推理服务控制面 ↗</a>
+  </footer>
+</main>
+
+<script src="assets/atlas.js"></script>
+</body>
+</html>

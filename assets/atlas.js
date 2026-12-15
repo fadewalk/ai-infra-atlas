@@ -1,0 +1,151 @@
+/* AI Infra Atlas — 共享脚本（零依赖） */
+(function () {
+  'use strict';
+  var root = document.documentElement;
+
+  /* 主题 */
+  var btn = document.getElementById('themeBtn');
+  try {
+    var saved = localStorage.getItem('atlas-theme');
+    if (saved) root.setAttribute('data-theme', saved);
+    else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) root.setAttribute('data-theme', 'dark');
+  } catch (e) {}
+  function syncTheme() {
+    if (!btn) return;
+    var dark = root.getAttribute('data-theme') === 'dark';
+    btn.textContent = dark ? '☀' : '◐';
+    btn.setAttribute('aria-label', dark ? '切换到浅色' : '切换到深色');
+  }
+  syncTheme();
+  if (btn) btn.addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('atlas-theme', next); } catch (e) {}
+    syncTheme();
+  });
+
+  /* 阅读进度 */
+  var bar = document.getElementById('pbar');
+  if (bar) {
+    var onScroll = function () {
+      var el = document.documentElement;
+      var max = el.scrollHeight - el.clientHeight;
+      bar.style.width = (max > 0 ? (el.scrollTop / max) * 100 : 0) + '%';
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+  }
+
+  /* 复制 */
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest ? ev.target.closest('.copy') : null;
+    if (!b) return;
+    var block = b.closest('.code');
+    var code = block && block.querySelector('code');
+    if (!code) return;
+    var text = code.innerText.replace(/\u00a0/g, ' ');
+    function ok() {
+      var old = b.textContent;
+      b.textContent = '已复制'; b.classList.add('done');
+      setTimeout(function () { b.textContent = old; b.classList.remove('done'); }, 1200);
+    }
+    function fb() {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta); ok();
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, fb);
+    else fb();
+  });
+
+  /* 生态地图 */
+  var strata = document.getElementById('strata');
+  if (strata && window.ATLAS_DATA) {
+    var data = window.ATLAS_DATA;
+    var byLayer = {};
+    data.forEach(function (d) { (byLayer[d.layer] = byLayer[d.layer] || []).push(d); });
+
+    Object.keys(byLayer).forEach(function (ln) {
+      var box = document.querySelector('[data-chips="' + ln + '"]');
+      if (!box) return;
+      byLayer[ln].forEach(function (d) {
+        var el = document.createElement('button');
+        el.type = 'button';
+        el.className = 'chip';
+        el.setAttribute('data-id', d.id);
+        el.setAttribute('data-tags', (d.tags || []).join(' '));
+        el.setAttribute('data-rel', d.rel || 'oss');
+        el.innerHTML = '<span class="st"></span>' + d.name;
+        el.addEventListener('click', function () { openDrawer(d); });
+        box.appendChild(el);
+      });
+    });
+
+    var filters = [].slice.call(document.querySelectorAll('.fbtn'));
+    filters.forEach(function (f) {
+      f.addEventListener('click', function () {
+        filters.forEach(function (x) { x.classList.toggle('on', x === f); });
+        var tag = f.getAttribute('data-filter');
+        [].slice.call(document.querySelectorAll('.chip')).forEach(function (c) {
+          var hit = tag === 'all' || (c.getAttribute('data-tags') || '').indexOf(tag) >= 0;
+          c.classList.toggle('hide', !hit);
+        });
+        [].slice.call(document.querySelectorAll('.stratum')).forEach(function (s) {
+          var vis = s.querySelectorAll('.chip:not(.hide)').length;
+          s.classList.toggle('dim', vis === 0);
+        });
+      });
+    });
+
+    var drawer = document.getElementById('drawer');
+    var dBody = document.getElementById('drawerBody');
+    function openDrawer(d) {
+      if (!drawer) return;
+      var layerName = (document.querySelector('[data-layer="' + d.layer + '"] h3') || {}).textContent || '';
+      dBody.innerHTML =
+        '<div class="meta"><span class="pill b">' + layerName + '</span>' +
+        '<span class="pill">' + d.org + '</span>' +
+        (d.tags || []).map(function (t) { return '<span class="pill">' + t + '</span>'; }).join('') +
+        '</div>' +
+        '<h3>' + d.name + '</h3>' +
+        '<p>' + d.desc + '</p>' +
+        (d.why ? '<p><strong>为什么重要：</strong>' + d.why + '</p>' : '') +
+        (d.link ? '<a class="more" href="' + d.link + '">' + (d.linkText || '深入阅读') + ' →</a>' : '');
+      drawer.classList.add('open');
+      document.body.style.overflow = 'hidden';
+    }
+    function closeDrawer() {
+      if (!drawer) return;
+      drawer.classList.remove('open');
+      document.body.style.overflow = '';
+    }
+    if (drawer) {
+      drawer.addEventListener('click', function (e) {
+        if (e.target === drawer || (e.target.closest && e.target.closest('.drawer-close'))) closeDrawer();
+      });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeDrawer(); });
+    }
+  }
+
+  /* 目录高亮 */
+  var links = [].slice.call(document.querySelectorAll('.anchor-strip a'));
+  if (links.length && 'IntersectionObserver' in window) {
+    var map = {};
+    links.forEach(function (a) { map[a.getAttribute('href').slice(1)] = a; });
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting && map[en.target.id]) {
+          links.forEach(function (a) { a.style.borderColor = ''; a.style.color = ''; });
+          map[en.target.id].style.borderColor = 'var(--blue)';
+          map[en.target.id].style.color = 'var(--blue)';
+        }
+      });
+    }, { rootMargin: '-20% 0px -70% 0px' });
+    Object.keys(map).forEach(function (id) {
+      var s = document.getElementById(id);
+      if (s) io.observe(s);
+    });
+  }
+})();

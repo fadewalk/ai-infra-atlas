@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L5–L7 平台底座 · 数据、网络、观测 | AI Infra Atlas</title>
+<meta name="description" content="GPU 利用率上不去的三个隐形原因：数据管道、网络拓扑、checkpoint 写入。配存储选型、RDMA 对比与 DCGM 关键指标清单。">
+<link rel="stylesheet" href="assets/atlas.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="index.html"><span class="brand-mark">AI</span><span>AI Infra Atlas<small>CLOUD NATIVE · GPU</small></span></a>
+    <nav class="nav">
+      <a href="index.html">地图</a>
+      <a href="gpu.html">算力</a>
+      <a href="scheduling.html">调度</a>
+      <a href="training.html">训练</a>
+      <a href="inference.html">推理</a>
+      <a class="on" href="platform.html">平台</a>
+      <a href="extend.html">KubeBuilder</a>
+      <a href="https://fadewalk.github.io/ai-infra-visual-course/" target="_blank" rel="noopener">深度课 ↗</a>
+    </nav>
+    <button class="theme-btn" id="themeBtn" type="button">◐</button>
+    <div class="pbar" id="pbar"></div>
+  </div>
+</header>
+
+<main class="page narrow">
+  <p class="crumb"><a href="index.html">ATLAS</a> / L5–L7 · 平台底座</p>
+
+  <div class="hero" style="padding:26px 0 6px">
+    <p class="eyebrow"><i></i>Layer 05–07 · Platform</p>
+    <h1>GPU 利用率上不去，<br>八成不在这三层之外</h1>
+    <p class="lead">训练慢十倍，大家先怀疑模型和框架；实际最常见的三个原因是：数据没喂上、网络没配好、checkpoint 把存储打爆。这一页讲这三件“看不见的事”。</p>
+  </div>
+
+  <div class="anchor-strip">
+    <a href="#where">① 时间去哪了</a>
+    <a href="#storage">② 数据与存储</a>
+    <a href="#net">③ 高速网络</a>
+    <a href="#obs">④ 观测指标</a>
+    <a href="#cost">⑤ 成本口径</a>
+    <a href="#qa">⑥ 面试问答</a>
+  </div>
+
+  <section id="where">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">01</span>Where time goes</p>
+      <h2>一张卡的时间，被谁偷走了</h2>
+      <p>这是一张典型的“大模型训练卡”时间分布。看到利用率只有 55%，不要急着换卡，先定位是哪一段在等。</p>
+    </div>
+
+    <figure class="figure">
+      <div class="fig-scroll">
+        <svg viewBox="0 0 960 400" role="img" aria-label="GPU 时间分布：计算 55%、等数据 20%、等通信 15%、存盘与调度 10%，四段各自对应不同的优化手段">
+          <text x="20" y="24" class="mono">GPU TIME / 一个 step 的时间都花在哪</text>
+
+          <rect x="20" y="42" width="506" height="62" rx="6" fill="#0b62c4"/>
+          <text x="273" y="79" text-anchor="middle" class="bdg-t" style="font-size:15px">55% 计算</text>
+
+          <rect x="526" y="42" width="184" height="62" rx="6" fill="#6d3ad6"/>
+          <text x="618" y="79" text-anchor="middle" class="bdg-t" style="font-size:13px">20% 等数据</text>
+
+          <rect x="710" y="42" width="138" height="62" rx="6" fill="#0b7d70"/>
+          <text x="779" y="79" text-anchor="middle" class="bdg-t" style="font-size:13px">15% 等通信</text>
+
+          <rect x="848" y="42" width="92" height="62" rx="6" fill="#a25a06"/>
+          <text x="894" y="79" text-anchor="middle" class="bdg-t" style="font-size:12px">10% 存盘</text>
+
+          <rect x="20" y="128" width="440" height="58" rx="9" class="bx" stroke-dasharray="0"/>
+          <text x="36" y="152" class="t2">① 计算 55%：这里越高越好</text>
+          <text x="36" y="172" class="s">能做的只有换更快的卡，或减少无效计算</text>
+
+          <rect x="480" y="128" width="460" height="58" rx="9" class="bx-b"/>
+          <text x="496" y="152" class="t2">② 等数据 20%：先查数据管道</text>
+          <text x="496" y="172" class="s">Fluid 缓存 · JuiceFS / 3FS · DataLoader worker 数</text>
+
+          <rect x="20" y="196" width="440" height="58" rx="9" class="bx-a"/>
+          <text x="36" y="220" class="t2">③ 等通信 15%：先查网络与并行策略</text>
+          <text x="36" y="240" class="s">IB / RoCE 选路 · TP 是否跨机 · 拓扑是否对齐</text>
+
+          <rect x="480" y="196" width="460" height="58" rx="9" class="bx"/>
+          <text x="496" y="220" class="t2">④ 存盘与调度 10%：checkpoint 与排队</text>
+          <text x="496" y="240" class="s">分片并发写 + 限速 · 别和训练抢同一块盘</text>
+
+          <text x="20" y="292" class="t2">怎么测出这张图</text>
+          <text x="20" y="316" class="s">① 用 DCGM 采 GPU 利用率与显存带宽，先分清“忙但不出活”还是“真闲着”。</text>
+          <text x="20" y="338" class="s">② 在 step 里打点：数据加载、前向、反向、通信、存盘，各计时一次。</text>
+          <text x="20" y="360" class="s">③ 拿单卡吞吐做基线，扩到 8 卡看衰减：10% 内正常，40% 就是通信问题。</text>
+          <text x="20" y="386" class="mono" fill="#a25a06">没有这张图，所有优化都是猜。</text>
+        </svg>
+      </div>
+      <figcaption><b>用法：</b>这张图不是精确基准，而是排查框架。先量出你自己的占比，再决定投人投钱在哪一段，而不是一上来就买更贵的卡。</figcaption>
+    </figure>
+  </section>
+
+  <section id="storage">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">02</span>Data &amp; Storage</p>
+      <h2>存储要回答三个问题</h2>
+      <p>AI 的存储负载和 Web 完全不同：大文件顺序读、读放大、写放大、多卡同时读同一份数据。用 Web 时代的 NFS 思路做，一定踩坑。</p>
+    </div>
+
+    <div class="grid3">
+      <div class="card"><h4>吞吐够不够</h4><p>64 卡训练，每卡每秒要读 2–4GB，就是 128–256GB/s。单台存储节点扛不住，必须并行文件系统或分布式缓存。</p></div>
+      <div class="card"><h4>元数据扛不扛</h4><p>百万级小文件（图片、样本）会把元数据服务打爆。对象存储 + 清单文件，比“一个样本一个文件”更稳。</p></div>
+      <div class="card"><h4>读放大严重吗</h4><p>多个 epoch 反复读同一份数据，靠缓存（Fluid/Alluxio）把热数据留在 GPU 旁边，比扩容存储便宜。</p></div>
+    </div>
+
+    <div class="tw" style="margin-top:16px">
+      <table>
+        <thead><tr><th>方案</th><th>定位</th><th>适合</th><th>注意</th></tr></thead>
+        <tbody>
+          <tr><td>Fluid + 缓存引擎</td><td>数据集抽象 + 亲和调度</td><td>多团队共享数据集、反复读</td><td>缓存容量与淘汰策略要提前定</td></tr>
+          <tr><td>JuiceFS</td><td>对象存储为底座 + 独立元数据</td><td>训练与推理共享一套文件语义</td><td>元数据引擎要独立部署、单独扩容</td></tr>
+          <tr><td>3FS / 并行 FS</td><td>极致吞吐</td><td>大模型预训练、读放大严重</td><td>运维复杂，团队要有存储能力</td></tr>
+          <tr><td>对象存储（S3）</td><td>容量与成本</td><td>权重、数据集冷存</td><td>不适合直接当训练盘，延迟高</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="net">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">03</span>Network</p>
+      <h2>三种网，三种命运</h2>
+    </div>
+    <div class="tw">
+      <table>
+        <thead><tr><th>层级</th><th>典型带宽</th><th>用在哪</th><th>配错的症状</th></tr></thead>
+        <tbody>
+          <tr><td>NVLink（机内）</td><td>数百 GB/s 级</td><td>TP 并行、机内 AllReduce</td><td>没走 NVLink，TP 扩展效率骤降</td></tr>
+          <tr><td>InfiniBand</td><td>200–400 Gb/s</td><td>跨机训练、大规模 AllReduce</td><td>NCCL 选错 HCA，带宽只用一半</td></tr>
+          <tr><td>RoCEv2（以太网）</td><td>100–400 Gb/s</td><td>成本敏感集群</td><td>没配 PFC/ECN，丢包重传导致抖动</td></tr>
+          <tr><td>普通 TCP</td><td>10–100 Gb/s</td><td>管理面、推理南北向</td><td>拿它跑训练，通信时间超过计算</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>多网卡是标配：管理网走 Calico/Cilium，高速网走 SR-IOV + Multus。麻烦在于“训练进程怎么知道用哪张”。答案是环境变量：<code>NCCL_SOCKET_IFNAME</code> 指定控制面网卡，<code>NCCL_IB_HCA</code> 指定 RDMA 设备，<code>NCCL_DEBUG=INFO</code> 打印它最终选了哪条路。</p>
+
+    <div class="callout key">
+      <span class="ic">◆</span>
+      <p><b>拓扑这件事，值得单独记：</b>同一个 leaf 交换机下的机器，跨机带宽远高于跨 spine。调度器如果能按拓扑打分（Volcano/KAI 的 topology-aware），大作业的性能会明显不同。这也是“为什么卡一样多，跑出来差 30%”的常见答案。</p>
+    </div>
+  </section>
+
+  <section id="obs">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">04</span>Observability</p>
+      <h2>五个指标，能覆盖八成故障</h2>
+    </div>
+    <div class="tw">
+      <table>
+        <thead><tr><th>指标</th><th>看什么</th><th>异常意味着</th></tr></thead>
+        <tbody>
+          <tr><td><code>DCGM_FI_DEV_GPU_UTIL</code></td><td>SM 忙碌比例</td><td>低但任务在跑 → 数据或通信在等；高但吞吐低 → 批太小或访存瓶颈</td></tr>
+          <tr><td><code>DCGM_FI_DEV_FB_USED</code></td><td>显存占用</td><td>接近上限 → 随时 OOM；长期很低 → 卡被浪费</td></tr>
+          <tr><td><code>DCGM_FI_DEV_MEM_COPY_UTIL</code></td><td>显存带宽利用率</td><td>推理场景下这才是“真忙”的证据</td></tr>
+          <tr><td><code>DCGM_FI_DEV_XID_ERRORS</code></td><td>硬件错误码</td><td>XID 79 = 掉卡，XID 48 = 双比特 ECC，必须隔离节点</td></tr>
+          <tr><td><code>DCGM_FI_DEV_NVLINK_BANDWIDTH_TOTAL</code></td><td>NVLink 流量</td><td>多卡训练时很低 → 并行没生效或退化了</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>排查顺序建议固定成一条链：<b>节点是否有 XID → Pod 是否真拿到卡 → 显存与带宽是否打满 → 数据与网络是否拖后腿</b>。把它写成 runbook，比每次靠人现场发挥可靠得多。</p>
+  </section>
+
+  <section id="cost">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">05</span>Cost</p>
+      <h2>成本口径：一张卡的账怎么算</h2>
+    </div>
+    <p>平台汇报最容易犯的错，是用“卡时单价 × 卡数”算成本。真正的单位成本应该落到业务量上：</p>
+    <div class="code">
+      <div class="code-top"><span class="code-name">单位成本的三层换算</span><button class="copy" type="button">复制</button></div>
+      <pre><code>GPU 小时成本 = 卡单价 / 折旧月数 / 730 + 电费 + 机房摊销
+有效吞吐     = 理论吞吐 × GPU 利用率 × 调度成功率
+单位 Token 成本 = GPU 小时成本 / (有效吞吐 × 3600)
+
+# 利用率从 40% 提到 70%，单位成本直接降 43%
+# 所以“提利用率”永远比“换更便宜的卡”更有效</code></pre>
+    </div>
+    <p>这也解释了为什么平台要死磕三件事：<b>共享</b>（不让卡空转）、<b>排队</b>（不让任务乱抢）、<b>可观测</b>（能证明谁在浪费）。三者都做完，成本曲线才会真的下来。</p>
+  </section>
+
+  <section id="qa">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">06</span>Interview</p>
+      <h2>五个必答题</h2>
+    </div>
+    <div class="steps">
+      <div class="step"><div><h3>训练 GPU 利用率只有 50%，你怎么定位？</h3><p>先按“等数据 / 等通信 / 存盘 / 真空闲”四类打点，再看 DCGM 的带宽与显存指标。不要先怀疑框架，八成是数据管道或 NCCL 拓扑。</p></div></div>
+      <div class="step"><div><h3>为什么 NFS 不适合大规模训练？</h3><p>元数据操作集中、并发能力弱，几百个进程同时 stat/open 会把服务打满；带宽也难横向扩。它适合共享配置，不适合当训练数据盘。</p></div></div>
+      <div class="step"><div><h3>RoCE 和 IB 怎么选？</h3><p>追求稳定与省心选 IB（专用网络、流控成熟）；预算敏感、已有以太网运维体系选 RoCE，但必须配好 PFC/ECN，否则丢包重传会让训练抖动。</p></div></div>
+      <div class="step"><div><h3>checkpoint 为什么会拖慢训练？</h3><p>写入时所有 rank 同时刷盘，存储带宽被打满，step time 拉长；如果同步等待写完，GPU 还会空转。解法是异步写 + 分片 + 限速。</p></div></div>
+      <div class="step"><div><h3>你怎么向老板证明平台省了钱？</h3><p>用“单位 Token 成本”而不是“卡时单价”：给出利用率、调度成功率、有效吞吐三个数，乘出来就是每条业务线该分摊的成本。</p></div></div>
+    </div>
+
+    <div class="anchor">
+      <span class="tag">记住这句</span>
+      <p>平台底座的价值不在“装了多少组件”，而在<b>把 GPU 的空转时间压到最低</b>：数据提前到、网络走对路、故障早发现、成本算得清。</p>
+    </div>
+  </section>
+
+  <div class="next">
+    <a class="btn btn-g" href="inference.html">← 上一层：推理服务</a>
+    <a class="btn btn-p" href="extend.html">扩展：用 KubeBuilder 写 Operator →</a>
+  </div>
+
+  <footer class="foot">
+    <span>AI Infra Atlas · L5–L7 平台底座</span>
+    <a href="https://fadewalk.github.io/ai-infra-visual-course/03_ai_cluster_ops/01_gpu_ops.html" target="_blank" rel="noopener">配套深读：GPU 集群运维 ↗</a>
+  </footer>
+</main>
+
+<script src="assets/atlas.js"></script>
+</body>
+</html>
