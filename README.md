@@ -1,6 +1,6 @@
 # AI Infra Atlas
 
-一张从 **GPU 到 Token** 的云原生 AI 基础设施地图。把 K8s 上跑模型训练与推理会用到的 60+ 组件按七层归位，每层回答一个问题，并配端到端架构图、选型表与面试问答。
+一张从 **GPU 到 Token** 的云原生 AI 基础设施地图。把 K8s 上跑模型训练与推理会用到的 **66 个组件**按七层归位，每层回答一个问题，并配端到端架构图、选型表与面试问答。每个组件的抽屉里都给出「本站专题（看懂）→ 交互课程（学懂）→ AI-Fundamentals 手册（查准）」三层入口。
 
 线上地址：<https://fadewalk.github.io/ai-infra-atlas/>
 
@@ -15,6 +15,16 @@
 
 这些问题横跨算力、调度、训练、推理、存储、网络、观测七层。所以这里先给坐标系（地图），再给纵深（专题），最后才是单个组件（KubeBuilder）。
 
+## 三层知识站怎么配合
+
+| 站点 | 定位 | 体量 | 什么时候去 |
+| --- | --- | --- | --- |
+| **AI Infra Atlas**（本仓库） | 地图 / 罗盘 | 7 页 · 66 组件 · 6 张主图 | 建立坐标系、做选型判断、面试前速览 |
+| [ai-infra-visual-course](https://fadewalk.github.io/ai-infra-visual-course/) | 交互课程 / 教材 | 14 课 · 59 个可视化页 · 计算器与题库 | 想真正学懂某个机制，动手算、动手点 |
+| [AI-Fundamentals](https://fadewalk.github.io/AI-fundamentals/) | 手册 / 字典 | 932 篇中文文档 · 800+ 架构图 | 查准确出处、源码细节、生产参数 |
+
+三者不重复：Atlas 只负责“定位、关系、取舍”。组件抽屉里的「交互课程」已覆盖 34 个组件；「AI-Fundamentals 手册」已直链 30 篇专章；其余组件给出本站专题入口，并可到手册首页按关键词检索。
+
 ## 页面结构
 
 | 页面 | 内容 | 核心图 |
@@ -26,10 +36,13 @@
 | `inference.html` | 请求的 7 跳、引擎选型、容量估算、P/D 分离判断 | 推理请求路径图 |
 | `platform.html` | GPU 时间去哪了、存储三问、三种网络、五个指标、成本口径 | GPU 时间分布图 |
 | `extend.html` | 用 KubeBuilder 写 Operator（原《KubeBuilder 实战速通》全文） | 4 张手绘 SVG + 交互模拟器 |
+| `404.html` | 自定义 404 页，引导回六个页面入口 | — |
+| `assets/` | 共享样式 `atlas.css`、脚本 `atlas.js`、站点图标 `favicon.svg`、分享封面 `og.png` | — |
+| `robots.txt` / `sitemap.xml` | 搜索引擎收录入口 | — |
 
 ## 内容原则
 
-1. **地图不重复课程**：需要公式推导、压测数据、逐步实验的内容，链到配套课程 [ai-infra-visual-course](https://fadewalk.github.io/ai-infra-visual-course/)；本仓库只负责“定位、关系、取舍”。
+1. **地图不重复课程与手册**：需要公式推导、压测数据、逐步实验的内容，链到配套课程 [ai-infra-visual-course](https://fadewalk.github.io/ai-infra-visual-course/)；需要原文细节与源码分析的内容，链到手册 [AI-Fundamentals](https://fadewalk.github.io/AI-fundamentals/)；本仓库只负责“定位、关系、取舍”。
 2. **每个组件只回答三件事**：它在哪一层、它解决什么、不用它会怎样。
 3. **能画出来才算懂**：每页主图都是可缩放的内联 SVG，可打印、可截图进 PPT。
 4. **说法可核对**：组件归属（CNCF / SIG / 厂商 / 开源）在卡片里标注；版本相关结论（如 DRA 1.34 GA）以官方文档为准，页面内不写具体小版本号的地方默认按“当前稳定版”理解。
@@ -51,16 +64,18 @@ python3 -m http.server 8080
 ```js
 {id:'my-comp', name:'组件名', layer:'L2', tags:['sched','train'], rel:'cncf', org:'CNCF 孵化',
  desc:'一句话说清它做什么。', why:'一句话说清不用它会怎样。',
- link:'https://…', linkText:'深入阅读'}
+ link:'https://…/课程页.html', linkText:'看某节课',
+ doc:'https://fadewalk.github.io/AI-fundamentals/docs/…/', docText:'手册专章标题'}
 ```
 
-`layer` 取 `L1`–`L7`；`tags` 取 `train` / `serve` / `sched` / `data` / `infra`；`rel` 取 `cncf` / `k8s` / `vendor` / `oss` / `infra`。
+`layer` 取 `L1`–`L7`（决定抽屉里的“本站专题”自动指向哪一页）；`tags` 取 `train` / `serve` / `sched` / `data` / `infra`；`rel` 取 `cncf` / `k8s` / `vendor` / `oss` / `infra`。`link`（交互课程）与 `doc`（AI-Fundamentals 手册）都可选；两者都没有时，抽屉会给出本站专题 + 手册检索提示。
 
 ## 技术说明
 
 - 零依赖：无框架、无 CDN、无构建步骤，单个 HTML 可直接双击打开。
 - 主题：跟随系统 `prefers-color-scheme`，可手动切换并记忆。
-- 可访问性：地图项是真按钮，抽屉支持 Esc 关闭，图表带 `role="img"` 与文字描述。
+- 可访问性：地图项是真按钮，抽屉支持 Esc 关闭、Tab 焦点循环与关闭后焦点归还，交互元素有 `:focus-visible` 样式，`prefers-reduced-motion` 下关闭动效；图表带 `role="img"` 与文字描述。
+- 分享与收录：每页带 canonical 与 Open Graph 元信息（`assets/og.png` 为分享封面），并配 `sitemap.xml`、`robots.txt`、`404.html`。
 - 打印：`@media print` 隐藏导航与交互元素，保留正文与图。
 
 ## 许可

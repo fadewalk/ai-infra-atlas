@@ -101,8 +101,37 @@
 
     var drawer = document.getElementById('drawer');
     var dBody = document.getElementById('drawerBody');
+    var lastFocus = null;
+    var TOPIC = {
+      L1: { href: 'gpu.html', name: 'L1 · 一块 GPU 怎么被 K8s 用起来' },
+      L2: { href: 'scheduling.html', name: 'L2 · 调度是三道闸门' },
+      L3: { href: 'training.html', name: 'L3 · 一个 TrainJob 的完整生命周期' },
+      L4: { href: 'inference.html', name: 'L4 · 一个请求穿过推理栈的 7 跳' },
+      L5: { href: 'platform.html', name: 'L5–L7 · 数据、网络、观测' },
+      L6: { href: 'platform.html', name: 'L5–L7 · 数据、网络、观测' },
+      L7: { href: 'platform.html', name: 'L5–L7 · 数据、网络、观测' }
+    };
+    function learnBlock(d) {
+      var t = TOPIC[d.layer] || TOPIC.L1;
+      var out = '<div class="learn" aria-label="延伸学习入口">' +
+        '<a class="learn-link topic" href="' + t.href + '">' +
+          '<span class="lk">本站专题</span><span class="lt">' + t.name + '</span><span class="la">看懂 →</span></a>';
+      if (d.link) {
+        out += '<a class="learn-link course" href="' + d.link + '" target="_blank" rel="noopener">' +
+          '<span class="lk">交互课程</span><span class="lt">' + (d.linkText || '配套课程') + '</span><span class="la">学懂 →</span></a>';
+      }
+      if (d.doc) {
+        out += '<a class="learn-link doc" href="' + d.doc + '" target="_blank" rel="noopener">' +
+          '<span class="lk">AI-Fundamentals</span><span class="lt">' + (d.docText || '手册专章') + '</span><span class="la">查准 →</span></a>';
+      }
+      if (!d.link && !d.doc) {
+        out += '<p class="learn-note">这个组件暂无课程专节或手册专章。先看本站专题建立定位，再到 <a href="https://fadewalk.github.io/AI-fundamentals/" target="_blank" rel="noopener">AI-Fundamentals 手册</a> 按关键词检索。</p>';
+      }
+      return out + '</div>';
+    }
     function openDrawer(d) {
       if (!drawer) return;
+      lastFocus = document.activeElement;
       var layerName = (document.querySelector('[data-layer="' + d.layer + '"] h3') || {}).textContent || '';
       dBody.innerHTML =
         '<div class="meta"><span class="pill b">' + layerName + '</span>' +
@@ -112,20 +141,34 @@
         '<h3>' + d.name + '</h3>' +
         '<p>' + d.desc + '</p>' +
         (d.why ? '<p><strong>为什么重要：</strong>' + d.why + '</p>' : '') +
-        (d.link ? '<a class="more" href="' + d.link + '">' + (d.linkText || '深入阅读') + ' →</a>' : '');
+        learnBlock(d);
       drawer.classList.add('open');
+      drawer.setAttribute('aria-hidden', 'false');
       document.body.style.overflow = 'hidden';
+      var card = drawer.querySelector('.drawer-card');
+      if (card) card.focus();
     }
     function closeDrawer() {
-      if (!drawer) return;
+      if (!drawer || !drawer.classList.contains('open')) return;
       drawer.classList.remove('open');
+      drawer.setAttribute('aria-hidden', 'true');
       document.body.style.overflow = '';
+      if (lastFocus && lastFocus.focus) lastFocus.focus();
     }
     if (drawer) {
       drawer.addEventListener('click', function (e) {
         if (e.target === drawer || (e.target.closest && e.target.closest('.drawer-close'))) closeDrawer();
       });
-      document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeDrawer(); });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') closeDrawer();
+        if (e.key === 'Tab' && drawer.classList.contains('open')) {
+          var f = [].slice.call(drawer.querySelectorAll('a[href],button:not([disabled])'));
+          if (!f.length) return;
+          var first = f[0], last = f[f.length - 1];
+          if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+          else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+        }
+      });
     }
   }
 

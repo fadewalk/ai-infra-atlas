@@ -5,6 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>L3 训练编排 · 一个 TrainJob 的完整生命周期 | AI Infra Atlas</title>
 <meta name="description" content="从 TrainJob 到 JobSet、从 rank 会合到 AllReduce、从 checkpoint 到故障续训：K8s 上分布式训练的完整链路与并行策略选型。">
+<meta name="theme-color" content="#0b62c4">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://fadewalk.github.io/ai-infra-atlas/training.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="L3 训练编排 · 一个 TrainJob 的完整生命周期 | AI Infra Atlas">
+<meta property="og:description" content="从 TrainJob 到 JobSet、从 rank 会合到 AllReduce、从 checkpoint 到故障续训：K8s 上分布式训练的完整链路与并行策略选型。">
+<meta property="og:url" content="https://fadewalk.github.io/ai-infra-atlas/training.html">
+<meta property="og:image" content="https://fadewalk.github.io/ai-infra-atlas/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="assets/atlas.css">
 </head>
 <body>
@@ -20,7 +29,8 @@
       <a href="inference.html">推理</a>
       <a href="platform.html">平台</a>
       <a href="extend.html">KubeBuilder</a>
-      <a href="https://fadewalk.github.io/ai-infra-visual-course/" target="_blank" rel="noopener">深度课 ↗</a>
+      <a href="https://fadewalk.github.io/ai-infra-visual-course/" target="_blank" rel="noopener">课程 ↗</a>
+      <a href="https://fadewalk.github.io/AI-fundamentals/" target="_blank" rel="noopener">手册 ↗</a>
     </nav>
     <button class="theme-btn" id="themeBtn" type="button">◐</button>
     <div class="pbar" id="pbar"></div>
@@ -256,7 +266,7 @@ spec:
 
   <footer class="foot">
     <span>AI Infra Atlas · L3 训练编排</span>
-    <a href="https://fadewalk.github.io/ai-infra-visual-course/05_model_training_and_fine_tuning/" target="_blank" rel="noopener">配套深读：训练与微调 ↗</a>
+    <span><a href="https://fadewalk.github.io/ai-infra-visual-course/05_model_training_and_fine_tuning/" target="_blank" rel="noopener">配套深读：训练与微调 ↗</a> · <a href="https://fadewalk.github.io/AI-fundamentals/docs/03_ai_cluster_ops/03_nccl/01_nccl_theory/" target="_blank" rel="noopener">配套手册：NCCL 与集合通信 ↗</a></span>
   </footer>
 </main>
 
