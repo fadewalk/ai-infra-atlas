@@ -5,6 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>L1 算力接入 · 一块 GPU 怎么被 K8s 用起来 | AI Infra Atlas</title>
 <meta name="description" content="Device Plugin 到 DRA 的准入链路、MIG/时间片/MPS/HAMi 四种共享方式的真实差别，以及 GPU Pending 与利用率低的排查顺序。">
+<meta name="theme-color" content="#0b62c4">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://fadewalk.github.io/ai-infra-atlas/gpu.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="L1 算力接入 · 一块 GPU 怎么被 K8s 用起来 | AI Infra Atlas">
+<meta property="og:description" content="Device Plugin 到 DRA 的准入链路、MIG/时间片/MPS/HAMi 四种共享方式的真实差别，以及 GPU Pending 与利用率低的排查顺序。">
+<meta property="og:url" content="https://fadewalk.github.io/ai-infra-atlas/gpu.html">
+<meta property="og:image" content="https://fadewalk.github.io/ai-infra-atlas/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="assets/atlas.css">
 </head>
 <body>
@@ -20,7 +29,8 @@
       <a href="inference.html">推理</a>
       <a href="platform.html">平台</a>
       <a href="extend.html">KubeBuilder</a>
-      <a href="https://fadewalk.github.io/ai-infra-visual-course/" target="_blank" rel="noopener">深度课 ↗</a>
+      <a href="https://fadewalk.github.io/ai-infra-visual-course/" target="_blank" rel="noopener">课程 ↗</a>
+      <a href="https://fadewalk.github.io/AI-fundamentals/" target="_blank" rel="noopener">手册 ↗</a>
     </nav>
     <button class="theme-btn" id="themeBtn" type="button">◐</button>
     <div class="pbar" id="pbar"></div>
@@ -250,7 +260,7 @@ kubectl exec &lt;pod&gt; -- nvidia-smi --query-gpu=driver_version --format=csv</
 
   <footer class="foot">
     <span>AI Infra Atlas · L1 算力与设备</span>
-    <a href="https://fadewalk.github.io/ai-infra-visual-course/04_cloud_native_ai_platform/01_k8s_gpu.html" target="_blank" rel="noopener">配套深读：K8s GPU 调度 ↗</a>
+    <span><a href="https://fadewalk.github.io/ai-infra-visual-course/04_cloud_native_ai_platform/01_k8s_gpu.html" target="_blank" rel="noopener">配套深读：K8s GPU 调度 ↗</a> · <a href="https://fadewalk.github.io/AI-fundamentals/docs/03_ai_cluster_ops/04_gpu_scheduling/04_gpu_sharing_scheduling/" target="_blank" rel="noopener">配套手册：GPU 共享调度 MIG / MPS / Time-slicing ↗</a></span>
   </footer>
 </main>
 
