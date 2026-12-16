@@ -77,7 +77,8 @@
         el.setAttribute('data-id', d.id);
         el.setAttribute('data-tags', (d.tags || []).join(' '));
         el.setAttribute('data-rel', d.rel || 'oss');
-        el.innerHTML = '<span class="st"></span>' + d.name;
+        if (d.hot) el.setAttribute('data-hot', '1');
+        el.innerHTML = '<span class="st"></span><span class="nm">' + d.name + '</span>' + (d.hot ? '<span class="hot">常问</span>' : '');
         el.addEventListener('click', function () { openDrawer(d); });
         box.appendChild(el);
       });
@@ -89,7 +90,8 @@
         filters.forEach(function (x) { x.classList.toggle('on', x === f); });
         var tag = f.getAttribute('data-filter');
         [].slice.call(document.querySelectorAll('.chip')).forEach(function (c) {
-          var hit = tag === 'all' || (c.getAttribute('data-tags') || '').indexOf(tag) >= 0;
+          var hit = tag === 'all' ||
+            (tag === 'hot' ? c.hasAttribute('data-hot') : (c.getAttribute('data-tags') || '').indexOf(tag) >= 0);
           c.classList.toggle('hide', !hit);
         });
         [].slice.call(document.querySelectorAll('.stratum')).forEach(function (s) {
@@ -135,6 +137,7 @@
       var layerName = (document.querySelector('[data-layer="' + d.layer + '"] h3') || {}).textContent || '';
       dBody.innerHTML =
         '<div class="meta"><span class="pill b">' + layerName + '</span>' +
+        (d.hot ? '<span class="pill a">常问</span>' : '') +
         '<span class="pill">' + d.org + '</span>' +
         (d.tags || []).map(function (t) { return '<span class="pill">' + t + '</span>'; }).join('') +
         '</div>' +
@@ -168,6 +171,37 @@
           if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
           else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
         }
+      });
+    }
+
+    /* 常问清单：按层分组渲染，点击同样打开抽屉 */
+    var hotBox = document.getElementById('hotList');
+    if (hotBox) {
+      var layers = [
+        ['L1', '算力与设备'], ['L2', '队列与调度'], ['L3', '训练编排'], ['L4', '推理服务'],
+        ['L5', '数据与存储'], ['L6', '高速网络'], ['L7', '平台与观测']
+      ];
+      var hotData = data.filter(function (d) { return d.hot; });
+      var hc = document.getElementById('hotCount');
+      if (hc) hc.textContent = hotData.length;
+      layers.forEach(function (L) {
+        var items = hotData.filter(function (d) { return d.layer === L[0]; });
+        if (!items.length) return;
+        var g = document.createElement('div');
+        g.className = 'hot-group';
+        var h = document.createElement('p');
+        h.className = 'hot-layer';
+        h.innerHTML = '<span>' + L[0] + '</span>' + L[1];
+        g.appendChild(h);
+        items.forEach(function (d) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'hot-item';
+          b.textContent = d.name;
+          b.addEventListener('click', function () { openDrawer(d); });
+          g.appendChild(b);
+        });
+        hotBox.appendChild(g);
       });
     }
   }
