@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI Infra Atlas · 从 GPU 到 Token 的云原生 AI 基础设施地图</title>
-<meta name="description" content="一张地图看懂 K8s 上的 AI Infra：GPU 接入与共享、队列与调度、训练编排、推理服务、数据存储、高速网络、平台可观测，66 个组件按七层归位，每个都能跳到专题、交互课程与 AI-Fundamentals 手册。">
+<meta name="description" content="一张地图看懂 K8s 上的 AI Infra：GPU 接入与共享、队列与调度、训练编排、推理服务、数据存储、高速网络、平台可观测与 GitOps，69 个组件按七层归位，每个都能跳到专题、交互课程与 AI-Fundamentals 手册。">
 <meta name="theme-color" content="#0b62c4">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="canonical" href="https://fadewalk.github.io/ai-infra-atlas/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="AI Infra Atlas · 从 GPU 到 Token 的云原生 AI 基础设施地图">
-<meta property="og:description" content="66 个组件、7 层生态地图、6 篇专题：一张图看懂 K8s 上的 GPU、调度、训练、推理与平台底座。">
+<meta property="og:description" content="69 个组件、7 层生态地图、6 篇专题：一张图看懂 K8s 上的 GPU、调度、训练、推理与平台底座。">
 <meta property="og:url" content="https://fadewalk.github.io/ai-infra-atlas/">
 <meta property="og:image" content="https://fadewalk.github.io/ai-infra-atlas/assets/og.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -47,7 +47,7 @@
       <div>
         <p class="eyebrow"><i></i>Landscape · 2026</p>
         <h1>从 <em>GPU</em> 到 <em>Token</em><br>一张地图看懂 AI Infra</h1>
-        <p class="lead">K8s 上的 AI 基础设施不是一个组件，而是一条链：卡怎么被看见、作业怎么排队、权重怎么变成服务、数据怎么不把 GPU 饿死。这里把 66 个组件按七层归位，每个组件都能顺着抽屉摸到<b>专题、课程与手册</b>。</p>
+        <p class="lead">K8s 上的 AI 基础设施不是一个组件，而是一条链：卡怎么被看见、作业怎么排队、权重怎么变成服务、数据怎么不把 GPU 饿死。这里把 69 个组件按七层归位，每个组件都能顺着抽屉摸到<b>专题、课程与手册</b>。</p>
         <div class="cta">
           <a class="btn btn-p" href="#map">打开生态地图 →</a>
           <a class="btn btn-g" href="#flow">先看端到端主线</a>
@@ -75,10 +75,10 @@
     </div>
     <div class="stats">
       <div class="stat"><b>7</b><span>分层 · 每层一个问题</span></div>
-      <div class="stat"><b>66</b><span>组件 · 可点开看定位</span></div>
+      <div class="stat"><b>69</b><span>组件 · 可点开看定位</span></div>
       <div class="stat"><b>6</b><span>专题 · 架构图 + 选型表</span></div>
       <div class="stat"><b>1</b><span>条主线 · 数据到 Token</span></div>
-      <div class="stat"><b>37</b><span>常问 · 必须掌握</span></div>
+      <div class="stat"><b>39</b><span>常问 · 必须掌握</span></div>
     </div>
   </section>
 
@@ -166,14 +166,14 @@
       <span><i style="background:var(--amber)"></i>开源项目</span>
       <span><i style="background:var(--muted)"></i>协议 / 标准</span>
     </div>
-    <p class="hint-line">抽屉里三层入口：<b>本站专题</b>（看懂）→ <b>交互课程</b>（学懂，34 个组件有专节）→ <b>AI-Fundamentals 手册</b>（查准，66 个组件全部直达专章）。标着 <span class="hot-tag">常问</span> 的是 37 个重点组件：可用上方「常问」筛选，或直接看下一节清单。</p>
+    <p class="hint-line">抽屉里三层入口：<b>本站专题</b>（看懂）→ <b>交互课程</b>（学懂，34 个组件有专节）→ <b>AI-Fundamentals 手册</b>（查准，69 个组件全部直达专章）。标着 <span class="hot-tag">常问</span> 的是 39 个重点组件：可用上方「常问」筛选，或直接看下一节清单。</p>
   </section>
 
   <section id="hot">
     <div class="sec-head">
       <p class="kicker"><span class="no">02</span>Must Know</p>
-      <h2>常问清单：这 <span id="hotCount">37</span> 个，必须能张口讲清</h2>
-      <p>从 66 个组件里按被问到的频率与工程价值挑出来的重点。先做到“说出它在哪一层、解决什么、不用会怎样”，再去专题、课程与手册里钻细节；点任意名字都能打开抽屉。</p>
+      <h2>常问清单：这 <span id="hotCount">39</span> 个，必须能张口讲清</h2>
+      <p>从 69 个组件里按被问到的频率与工程价值挑出来的重点。先做到“说出它在哪一层、解决什么、不用会怎样”，再去专题、课程与手册里钻细节；点任意名字都能打开抽屉。</p>
     </div>
     <div class="hotlist" id="hotList"></div>
   </section>
@@ -369,7 +369,7 @@
 
   <footer class="foot">
     <span>AI Infra Atlas · 地图与文字原创，组件归属与状态以各项目官网为准</span>
-    <span>配套：<a href="https://fadewalk.github.io/ai-infra-visual-course/" target="_blank" rel="noopener">可视化课程 14 课 ↗</a> · <a href="https://fadewalk.github.io/AI-fundamentals/" target="_blank" rel="noopener">AI-Fundamentals 手册 947 篇 ↗</a></span>
+    <span>配套：<a href="https://fadewalk.github.io/ai-infra-visual-course/" target="_blank" rel="noopener">可视化课程 14 课 ↗</a> · <a href="https://fadewalk.github.io/AI-fundamentals/" target="_blank" rel="noopener">AI-Fundamentals 手册 948 篇 ↗</a></span>
   </footer>
 </main>
 
@@ -661,7 +661,21 @@ window.ATLAS_DATA = [
    why:'单集群放不下或多地域合规时的选择。',doc:'https://fadewalk.github.io/AI-fundamentals/docs/04_cloud_native_ai_platform/k8s/14_multi_cluster_karmada_kaito/#karmada',docText:'多集群与平台化交付：Karmada 与 KAITO'},
   {id:'kaito',name:'KAITO',layer:'L7',tags:['serve','infra'],rel:'cncf',org:'Microsoft',
    desc:'AI Toolchain Operator：按模型规格自动选机型、装运行时、暴露服务。',
-   why:'“把推理部署做成一条命令”的思路，平台产品化可参考。',doc:'https://fadewalk.github.io/AI-fundamentals/docs/04_cloud_native_ai_platform/k8s/14_multi_cluster_karmada_kaito/#kaito',docText:'多集群与平台化交付：Karmada 与 KAITO'}
+   why:'“把推理部署做成一条命令”的思路，平台产品化可参考。',doc:'https://fadewalk.github.io/AI-fundamentals/docs/04_cloud_native_ai_platform/k8s/14_multi_cluster_karmada_kaito/#kaito',docText:'多集群与平台化交付：Karmada 与 KAITO'},
+  {id:'argocd',name:'Argo CD',layer:'L7',tags:['infra','sched'],rel:'cncf',org:'Argo · CNCF 毕业',
+   desc:'拉取式 GitOps 持续交付控制器：把 Git 里的清单渲染后与集群实时 diff，自动或手动同步，支持漂移自愈、多集群与渐进发布。',
+   why:'“Git 是唯一期望状态”的落地工具；被问 GitOps 必绕不开 Application、Sync/Health 与 Sync Wave。',
+   hot:true,
+   doc:'https://fadewalk.github.io/AI-fundamentals/docs/04_cloud_native_ai_platform/k8s/15_gitops_argocd/#argocd',docText:'GitOps 与 Argo CD：声明式交付、漂移修正与渐进发布'},
+  {id:'flux',name:'Flux CD',layer:'L7',tags:['infra','sched'],rel:'cncf',org:'Flux · CNCF 毕业',
+   desc:'GitOps Toolkit：source / kustomize / helm / notification / image 等控制器组合，集群 bootstrap 后自己拉取 Git 对账。',
+   why:'与 Argo CD 并列的另一条 GitOps 路线；无内置 UI、控制器组合更轻，选型常被放进同一张对比表。',
+   hot:true,
+   doc:'https://fadewalk.github.io/AI-fundamentals/docs/04_cloud_native_ai_platform/k8s/15_gitops_argocd/#flux',docText:'GitOps 与 Argo CD：声明式交付、漂移修正与渐进发布'},
+  {id:'rollouts',name:'Argo Rollouts',layer:'L7',tags:['infra','serve'],rel:'cncf',org:'Argo · CNCF 毕业',
+   desc:'用 Rollout CRD 替代 Deployment，支持金丝雀与蓝绿发布，配合 AnalysisTemplate 按指标自动晋级或回滚。',
+   why:'把“发版”做成受控实验；与 Argo CD 组合完成渐进交付，避免一次性全量切换。',
+   doc:'https://fadewalk.github.io/AI-fundamentals/docs/04_cloud_native_ai_platform/k8s/15_gitops_argocd/#rollouts',docText:'GitOps 与 Argo CD：声明式交付、漂移修正与渐进发布'}
 ];
 </script>
 <script src="assets/atlas.js"></script>
