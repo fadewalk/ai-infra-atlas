@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>多租户、安全与 FinOps · AI 平台治理 | AI Infra Atlas</title>
+<meta name="description" content="多租户隔离、RBAC/NetworkPolicy、密钥与镜像供应链、配额模型、GPU/token 成本分摊与 FinOps 闭环。">
+<meta name="theme-color" content="#0b62c4">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://fadewalk.github.io/ai-infra-atlas/governance.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="多租户、安全与 FinOps · AI 平台治理 | AI Infra Atlas">
+<meta property="og:description" content="多租户隔离、RBAC/NetworkPolicy、密钥与镜像供应链、配额模型、GPU/token 成本分摊与 FinOps 闭环。">
+<meta property="og:url" content="https://fadewalk.github.io/ai-infra-atlas/governance.html">
+<meta property="og:image" content="https://fadewalk.github.io/ai-infra-atlas/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="assets/atlas.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="index.html"><span class="brand-mark">AI</span><span>AI Infra Atlas<small>CLOUD NATIVE · GPU</small></span></a>
+    <nav class="nav">
+      <a href="index.html">地图</a>
+      <a href="gpu.html">算力</a>
+      <a href="scheduling.html">调度</a>
+      <a href="training.html">训练</a>
+      <a href="inference.html">推理</a>
+      <a href="platform.html">平台</a>
+      <a href="gitops.html">GitOps</a>
+      <a href="data.html">数据</a>
+      <a href="parallel.html">并行</a>
+      <a href="eval.html">评测</a>
+      <a href="agentops.html">Agent</a>
+      <a class="on" href="governance.html">治理</a>
+      <a href="multimodal.html">多模态</a>
+      <a href="blueprint.html">蓝图</a>
+      <a href="extend.html">KubeBuilder</a>
+      <a href="https://fadewalk.github.io/ai-infra-visual-course/" target="_blank" rel="noopener">课程 ↗</a>
+      <a href="https://fadewalk.github.io/AI-fundamentals/" target="_blank" rel="noopener">手册 ↗</a>
+    </nav>
+    <button class="theme-btn" id="themeBtn" type="button">◐</button>
+    <div class="pbar" id="pbar"></div>
+  </div>
+</header>
+
+<main class="page narrow">
+  <p class="crumb"><a href="index.html">ATLAS</a> / L13 · 多租户、安全与 FinOps</p>
+
+  <div class="hero" style="padding:26px 0 6px">
+    <p class="eyebrow"><i></i>Layer 13 · Governance · Security · FinOps</p>
+    <h1>AI 平台最贵的不是 GPU，<br>是没有边界的共享</h1>
+    <p class="lead">多租户 AI 平台要同时回答四个问题：谁能用哪张卡、能用多少、数据与工具是否隔离、花掉的卡时怎么算到项目头上。隔离、安全和成本不是“上线后再补”，而是平台架构的一部分。</p>
+  </div>
+
+  <div class="anchor-strip">
+    <a href="#tenant">① 多租户隔离</a>
+    <a href="#security">② 安全边界</a>
+    <a href="#finops">③ FinOps</a>
+    <a href="#quota">④ 配额与分摊</a>
+    <a href="#qa">⑤ 常问问答</a>
+  </div>
+
+  <section id="tenant">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">01</span>Multi-tenancy</p>
+      <h2>多租户隔离：从身份到 GPU 的七道边界</h2>
+    </div>
+    <figure class="figure">
+      <div class="fig-scroll">
+        <svg viewBox="0 0 960 460" role="img" aria-label="多租户安全与 FinOps：团队 A/B 进入命名空间、RBAC 与网络策略，经过准入与配额、密钥与镜像供应链，调度到 GPU 工作负载，底部按标签计量并分摊成本">
+          <defs>
+            <marker id="g-ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" style="fill:var(--blue)"/></marker>
+            <marker id="g-aa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" style="fill:var(--amber)"/></marker>
+          </defs>
+          <text x="20" y="24" class="mono">GOVERNANCE / 多租户隔离、安全供应链与成本分摊</text>
+
+          <rect x="20" y="48" width="150" height="64" rx="10" class="bx"/>
+          <text x="36" y="74" class="t2">团队 A</text>
+          <text x="36" y="96" class="mono">项目 · namespace</text>
+          <rect x="20" y="124" width="150" height="64" rx="10" class="bx"/>
+          <text x="36" y="150" class="t2">团队 B</text>
+          <text x="36" y="172" class="mono">项目 · namespace</text>
+
+          <path d="M176 80 H206" class="flow" marker-end="url(#g-ar)"/>
+          <path d="M176 156 H206" class="flow" marker-end="url(#g-ar)"/>
+
+          <rect x="212" y="70" width="220" height="100" rx="10" class="bx-a"/>
+          <text x="228" y="98" class="t2">身份与网络边界</text>
+          <text x="228" y="120" class="s">RBAC / OIDC / ServiceAccount</text>
+          <text x="228" y="140" class="s">NetworkPolicy · 出网白名单</text>
+          <text x="228" y="158" class="mono">多租户第一层：最小权限</text>
+
+          <path d="M438 120 H468" class="flow" marker-end="url(#g-ar)"/>
+
+          <rect x="474" y="70" width="224" height="100" rx="10" class="bx-v"/>
+          <text x="490" y="98" class="t2">准入与配额</text>
+          <text x="490" y="120" class="s">Kueue LocalQueue / ClusterQueue</text>
+          <text x="490" y="140" class="s">ResourceQuota · LimitRange</text>
+          <text x="490" y="158" class="mono">配额借用 / 抢占 / 预算上限</text>
+
+          <path d="M704 120 H734" class="flow" marker-end="url(#g-ar)"/>
+
+          <rect x="740" y="70" width="200" height="100" rx="10" class="bx-t"/>
+          <text x="756" y="98" class="t2">GPU 与数据资源</text>
+          <text x="756" y="120" class="s">HAMi / DRA / MIG</text>
+          <text x="756" y="140" class="s">PVC / 加密 / 快照隔离</text>
+          <text x="756" y="158" class="mono">谁用多少卡、多少显存</text>
+
+          <path d="M586 176 V216" class="flow" marker-end="url(#g-ar)"/>
+
+          <rect x="430" y="224" width="312" height="74" rx="10" class="bx-a"/>
+          <text x="446" y="252" class="t2">工作负载 Pod</text>
+          <text x="446" y="274" class="s">GPU 训练 / 推理 / Agent 服务</text>
+          <text x="446" y="292" class="mono">tenant / project / cost-center 标签</text>
+
+          <rect x="20" y="224" width="360" height="74" rx="10" class="bx-b"/>
+          <text x="36" y="252" class="t2">密钥与供应链</text>
+          <text x="36" y="274" class="s">Vault/SOPS/SealedSecret · cosign · Trivy</text>
+          <text x="36" y="292" class="mono">密钥不进 Git；镜像签名与准入验证</text>
+          <path d="M386 260 H424" class="flow" marker-end="url(#g-ar)"/>
+
+          <rect x="776" y="224" width="164" height="74" rx="10" class="bx"/>
+          <text x="792" y="252" class="t2">审计</text>
+          <text x="792" y="274" class="s">API 审计 · 调用日志</text>
+          <text x="792" y="292" class="mono">谁在何时做了什么</text>
+          <path d="M748 260 H770" class="flow" marker-end="url(#g-ar)"/>
+
+          <path d="M586 304 V344" class="flow" marker-end="url(#g-ar)"/>
+
+          <rect x="20" y="352" width="920" height="76" rx="10" class="bx-t"/>
+          <text x="36" y="378" class="t2">FinOps：从标签到账单的闭环</text>
+          <text x="36" y="400" class="s">采集：GPU 小时 + 显存/卡型 + token 用量 + 存储/网络 → 按 tenant/project/model 维度聚合</text>
+          <text x="36" y="418" class="mono">输出：Showback 看板 · Chargeback 内部结算 · 预算告警 · 单位经济性（$/1M tokens、每任务成本）</text>
+
+          <text x="20" y="452" class="mono" style="fill:var(--amber)">共享不等于无边界：没有配额、隔离与计量的 GPU 池，最后一定变成“先到先得 + 账单算不清”。</text>
+        </svg>
+      </div>
+      <figcaption><b>读图：</b>多租户不是“建个 namespace”就完了：RBAC 管身份，NetworkPolicy 管流量，Kueue 管配额，HAMi/DRA 管 GPU 切分，密钥/镜像供应链管供应链安全，标签与计量管成本。</figcaption>
+    </figure>
+    <div class="tw">
+      <table>
+        <thead><tr><th>隔离维度</th><th>要隔离什么</th><th>K8s / 生态手段</th><th>常见坑</th></tr></thead>
+        <tbody>
+          
+          <tr><td>身份与权限</td><td>谁能提交、查看、删除哪些资源</td><td>OIDC + RBAC + ServiceAccount + OPA/Kyverno</td><td>共享 ServiceAccount；给用户 cluster-admin</td></tr>
+          <tr><td>网络</td><td>租户间与出网流量</td><td>NetworkPolicy、Cilium、Egress 白名单</td><td>默认 allow-all；推理服务直接暴露公网</td></tr>
+          <tr><td>存储与数据</td><td>PVC、对象存储前缀、缓存目录</td><td>独立 PVC / StorageClass、加密、访问密钥最小权限</td><td>共享读写卷导致数据串租户</td></tr>
+          <tr><td>GPU 资源</td><td>整卡 / 显存 / 算力份额</td><td>Kueue 队列 + HAMi / DRA / MIG</td><td>只配 quota 不配 priority，小作业饿死</td></tr>
+          <tr><td>密钥</td><td>API Key、DB 密码、Harbor 凭据</td><td>Vault / External Secrets / SOPS + KMS</td><td>明文进 Git 或镜像；轮换困难</td></tr>
+          <tr><td>供应链</td><td>镜像来源、漏洞、签名</td><td>Harbor 扫描、Trivy、cosign、Admission 校验</td><td>直接用 latest 镜像，无法追溯与回滚</td></tr>
+          <tr><td>审计</td><td>谁在何时改了什么</td><td>K8s Audit Log、平台操作日志、模型调用日志</td><td>只记录登录，不记录敏感操作</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="security">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">02</span>Security</p>
+      <h2>AI 平台的安全红线：四条必须守住</h2>
+    </div>
+    <div class="steps">
+      <div class="step"><div><h3>生产集群与 CI 凭据分离</h3><p>CI 只写 Git / 镜像仓库，集群内 GitOps 控制器拉取；不要在每个 CI Runner 上放 kubeconfig。</p></div></div>
+      <div class="step"><div><h3>密钥不进 Git 与镜像</h3><p>只存密文或引用（SOPS + age/KMS、Vault、ExternalSecret）；误提交要立即轮换密钥，而不是只删 commit。</p></div></div>
+      <div class="step"><div><h3>模型与工具的最小权限</h3><p>Agent 工具调用使用短时凭据、白名单接口；代码执行放沙箱，出网走代理审计。</p></div></div>
+      <div class="step"><div><h3>输入输出都要有治理</h3><p>提示注入、越权工具调用、PII 外泄不能只靠 prompt 约束；入口和出口都要有规则/模型拦截与审计。</p></div></div>
+    </div>
+  </section>
+
+  <section id="finops">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">03</span>FinOps</p>
+      <h2>成本核算：把卡时翻译成业务单位</h2>
+    </div>
+    <div class="code">
+      <div class="code-top"><span class="code-name">单位成本与分摊标签</span><button class="copy" type="button">复制</button></div>
+      <pre><code>GPU 小时成本 = 卡折旧/租赁 + 电费 + 机房摊销
+有效吞吐 = 理论吞吐 × GPU 利用率 × 调度成功率
+单位 Token 成本 = GPU 小时成本 / (有效吞吐 × 3600)
+单任务成本 = (GPU 数 × 使用时长 × 单卡小时成本) + 存储/网络/工具调用费
+
+# 必须从第一天统一的标签
+tenant / team / project / env / model / cost-center
+# 指标看板：GPU 利用率、排队时长、空闲卡时、$/1M tokens、预算使用率</code></pre>
+    </div>
+    <div class="tw">
+      <table>
+        <thead><tr><th>成本问题</th><th>好看但没用的口径</th><th>推荐口径</th></tr></thead>
+        <tbody>
+          
+          <tr><td>老板问“平台花了多少钱”</td><td>卡时单价 × 卡数</td><td>各业务线实际消耗的 GPU 小时 + 存储/网络 + 空闲成本分摊</td></tr>
+          <tr><td>模型团队说“推理太贵”</td><td>单次请求平均延迟</td><td>每 1M token 成本 + 缓存命中率 + P99 延迟（成本/体验一起看）</td></tr>
+          <tr><td>资源浪费在哪里</td><td>总 GPU 利用率</td><td>按队列/租户拆利用率、排队时长、抢占率、空闲时段</td></tr>
+          <tr><td>预算控制</td><td>月底账单</td><td>配额 + 预算告警 + 展示（Showback）与结算（Chargeback）</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="quota">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">04</span>Quota</p>
+      <h2>配额模型：不让大作业把小作业饿死</h2>
+    </div>
+    <div class="tw">
+      <table>
+        <thead><tr><th>机制</th><th>作用</th><th>落地建议</th></tr></thead>
+        <tbody>
+          
+          <tr><td>ResourceQuota / LimitRange</td><td>namespace 级资源上限与默认值</td><td>防止单个 namespace 申请无限卡；配 default request</td></tr>
+          <tr><td>Kueue ClusterQueue / LocalQueue</td><td>队列配额、借用、抢占与优先级</td><td>按团队/业务线建队列；关键任务高优先级</td></tr>
+          <tr><td>PriorityClass</td><td>同队列内谁先调度</td><td>训练低优、推理在线高优；配抢占策略</td></tr>
+          <tr><td>HAMi / DRA 切分</td><td>一张卡分给多个小任务</td><td>推理/开发用切分，大训练整卡独占</td></tr>
+          <tr><td>预算与告警</td><td>配额之外的钱包边界</td><td>按租户设月度预算，超阈值告警或降级</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="qa">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">05</span>Must Know</p>
+      <h2>五个必答题</h2>
+    </div>
+    <div class="steps">
+      <div class="step"><div><h3>多租户 GPU 平台要隔离哪些层？</h3><p>身份/RBAC、网络（NetworkPolicy/出网）、存储与数据、GPU 资源（队列+切分）、密钥、镜像供应链、审计七层；只做 namespace 隔离不够。</p></div></div>
+      <div class="step"><div><h3>Kueue 和 ResourceQuota 是什么关系？</h3><p>ResourceQuota 做 namespace 级静态上限；Kueue 做队列级作业准入、配额借用、抢占和优先级调度。生产通常两者一起用。</p></div></div>
+      <div class="step"><div><h3>为什么“能跑起来”不等于安全？</h3><p>能跑只证明功能通；还要看密钥是否入 Git、镜像是否签名、Agent 工具权限是否过大、网络是否默认放开、审计是否可追溯，以及跨租户是否隔离。</p></div></div>
+      <div class="step"><div><h3>怎么算单位 Token 成本？</h3><p>GPU 小时成本 ÷（有效吞吐 × 3600）；有效吞吐 = 理论吞吐 × GPU 利用率 × 调度成功率。再把存储、网络、工具调用成本按租户/项目标签归集。</p></div></div>
+      <div class="step"><div><h3>FinOps 最小闭环是什么？</h3><p>统一标签 → 采集 GPU/存储/网络/token 用量 → 按租户/项目做 Showback 看板 → 设预算告警 → 逐步过渡到 Chargeback 内部结算。</p></div></div>
+    </div>
+    <div class="anchor">
+      <span class="tag">记住这句</span>
+      <p>平台治理的目标不是“管住人”，而是让资源边界清楚：<b>该隔离的隔得住、该算的账算得清、该拦的请求拦得下</b>。</p>
+    </div>
+  </section>
+
+  <div class="next">
+    <a class="btn btn-g" href="agentops.html">← 上一层：Agent 与 RAG 基础设施</a>
+    <a class="btn btn-p" href="multimodal.html">多模态与视频生成 →</a>
+  </div>
+
+  <footer class="foot">
+    <span>AI Infra Atlas · L13 多租户、安全与 FinOps</span>
+    <span><a href="https://fadewalk.github.io/AI-fundamentals/" target="_blank" rel="noopener">配套手册：K8s 平台与运维 ↗</a></span>
+  </footer>
+</main>
+
+<script src="assets/atlas.js"></script>
+<!-- Cloudflare Web Analytics -->
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "030d9a81ab874bf59a41b454ed78dd19"}'></script>
+<!-- End Cloudflare Web Analytics -->
+</body>
+</html>

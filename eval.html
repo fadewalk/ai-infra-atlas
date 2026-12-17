@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>评测、可观测与发布闭环 · EvalOps 与 MLOps | AI Infra Atlas</title>
+<meta name="description" content="离线评测、LLM-as-judge、TTFT/TPOT 线上 SLO、OpenTelemetry tracing、模型 Registry 与 MLOps 工作流。">
+<meta name="theme-color" content="#0b62c4">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://fadewalk.github.io/ai-infra-atlas/eval.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="评测、可观测与发布闭环 · EvalOps 与 MLOps | AI Infra Atlas">
+<meta property="og:description" content="离线评测、LLM-as-judge、TTFT/TPOT 线上 SLO、OpenTelemetry tracing、模型 Registry 与 MLOps 工作流。">
+<meta property="og:url" content="https://fadewalk.github.io/ai-infra-atlas/eval.html">
+<meta property="og:image" content="https://fadewalk.github.io/ai-infra-atlas/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="assets/atlas.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="index.html"><span class="brand-mark">AI</span><span>AI Infra Atlas<small>CLOUD NATIVE · GPU</small></span></a>
+    <nav class="nav">
+      <a href="index.html">地图</a>
+      <a href="gpu.html">算力</a>
+      <a href="scheduling.html">调度</a>
+      <a href="training.html">训练</a>
+      <a href="inference.html">推理</a>
+      <a href="platform.html">平台</a>
+      <a href="gitops.html">GitOps</a>
+      <a href="data.html">数据</a>
+      <a href="parallel.html">并行</a>
+      <a class="on" href="eval.html">评测</a>
+      <a href="agentops.html">Agent</a>
+      <a href="governance.html">治理</a>
+      <a href="multimodal.html">多模态</a>
+      <a href="blueprint.html">蓝图</a>
+      <a href="extend.html">KubeBuilder</a>
+      <a href="https://fadewalk.github.io/ai-infra-visual-course/" target="_blank" rel="noopener">课程 ↗</a>
+      <a href="https://fadewalk.github.io/AI-fundamentals/" target="_blank" rel="noopener">手册 ↗</a>
+    </nav>
+    <button class="theme-btn" id="themeBtn" type="button">◐</button>
+    <div class="pbar" id="pbar"></div>
+  </div>
+</header>
+
+<main class="page narrow">
+  <p class="crumb"><a href="index.html">ATLAS</a> / L11 · 评测与发布闭环</p>
+
+  <div class="hero" style="padding:26px 0 6px">
+    <p class="eyebrow"><i></i>Layer 11 · Evaluation · Observability · MLOps</p>
+    <h1>模型改完，<br>怎么证明它真的变好了？</h1>
+    <p class="lead">训练指标涨了不等于线上变好；上线后没报错也不等于答对了。AI Infra 的下半场是把“离线评测 → 质量门禁 → Registry → 灰度 → 线上 SLO/tracing → 坏例回流”做成一条可重复的闭环。</p>
+  </div>
+
+  <div class="anchor-strip">
+    <a href="#loop">① 评测闭环</a>
+    <a href="#metrics">② 指标与门禁</a>
+    <a href="#trace">③ Tracing</a>
+    <a href="#mlops">④ MLOps 工作流</a>
+    <a href="#qa">⑤ 常问问答</a>
+  </div>
+
+  <section id="loop">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">01</span>Eval loop</p>
+      <h2>评测不是一次性动作，是发布流水线的一环</h2>
+      <p>一次模型/prompt/检索策略变更，都要经过同一套门禁：有没有变好、有没有退化、线上能不能观测到。</p>
+    </div>
+    <figure class="figure">
+      <div class="fig-scroll">
+        <svg viewBox="0 0 960 480" role="img" aria-label="评测与发布闭环：模型与数据版本进入离线评测（golden set、benchmark、LLM-as-judge），通过后进入模型 Registry 与灰度发布，线上 SLO 与 tracing 回流 bad case 到评测集和数据">
+          <defs>
+            <marker id="e-ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" style="fill:var(--blue)"/></marker>
+            <marker id="e-aa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" style="fill:var(--amber)"/></marker>
+          </defs>
+          <text x="20" y="24" class="mono">EVAL LOOP / 离线评测 → Registry → 灰度 → 线上 SLO → 回流</text>
+
+          <rect x="20" y="52" width="180" height="78" rx="10" class="bx-a"/>
+          <text x="36" y="80" class="t2">模型 / 数据版本</text>
+          <text x="36" y="102" class="s">权重 · prompt · tokenizer</text>
+          <text x="36" y="120" class="mono">每个变更都要可标识</text>
+          <path d="M206 91 H236" class="flow" marker-end="url(#e-ar)"/>
+
+          <rect x="242" y="52" width="220" height="78" rx="10" class="bx-v"/>
+          <text x="258" y="80" class="t2">离线评测</text>
+          <text x="258" y="102" class="s">Benchmark · Golden set</text>
+          <text x="258" y="120" class="mono">LLM-as-judge · 规则校验</text>
+          <path d="M468 91 H498" class="flow" marker-end="url(#e-ar)"/>
+
+          <rect x="504" y="52" width="190" height="78" rx="10" class="bx"/>
+          <text x="520" y="80" class="t2">质量门禁</text>
+          <text x="520" y="102" class="s">退化阈值 · 安全红线</text>
+          <text x="520" y="120" class="mono">不过就阻断发布</text>
+          <path d="M700 91 H730" class="flow" marker-end="url(#e-ar)"/>
+
+          <rect x="736" y="52" width="204" height="78" rx="10" class="bx-t"/>
+          <text x="752" y="80" class="t2">模型 Registry</text>
+          <text x="752" y="102" class="s">版本 · 标签 · 产物 hash</text>
+          <text x="752" y="120" class="mono">权重 / tokenizer / 配置绑定</text>
+
+          <path d="M838 136 V216" class="flow" marker-end="url(#e-ar)"/>
+          <text x="848" y="196" class="mono" style="fill:var(--blue)">发布</text>
+
+          <rect x="716" y="224" width="224" height="80" rx="10" class="bx-t"/>
+          <text x="732" y="252" class="t2">灰度 / 金丝雀发布</text>
+          <text x="732" y="274" class="s">Argo Rollouts · 流量权重</text>
+          <text x="732" y="292" class="mono">小流量先看指标再晋级</text>
+
+          <path d="M710 264 H650" class="flow" marker-end="url(#e-ar)"/>
+
+          <rect x="360" y="224" width="284" height="80" rx="10" class="bx-b"/>
+          <text x="376" y="252" class="t2">线上 SLO 与 Tracing</text>
+          <text x="376" y="274" class="s">TTFT · TPOT · P99 · 错误率 · 任务成功率</text>
+          <text x="376" y="292" class="mono">trace_id 串起 Gateway → 引擎 → RAG/Tool</text>
+
+          <path d="M354 264 H304" class="flow" marker-end="url(#e-ar)"/>
+
+          <rect x="20" y="224" width="278" height="80" rx="10" class="bx"/>
+          <text x="36" y="252" class="t2">线上反馈 / Bad case</text>
+          <text x="36" y="274" class="s">用户反馈 · 人工标注 · 自动回归</text>
+          <text x="36" y="292" class="mono">去重后沉淀成 golden set</text>
+
+          <path d="M160 224 V174 Q160 162 174 162 H300 Q312 162 312 150 V138" class="back" marker-end="url(#e-aa)"/>
+          <text x="330" y="154" class="mono" style="fill:var(--amber)">回流：坏例进评测集 / 再进训练与 RAG 索引</text>
+
+          <text x="20" y="348" class="t2">MLOps 工作流：把“评测”放进流水线，而不是发布前手工跑一次</text>
+          <rect x="20" y="364" width="174" height="66" rx="9" class="bx"/>
+          <text x="36" y="388" class="t2">实验开发</text>
+          <text x="36" y="409" class="s">JupyterHub · Notebook</text>
+          <rect x="208" y="364" width="180" height="66" rx="9" class="bx"/>
+          <text x="224" y="388" class="t2">实验跟踪</text>
+          <text x="224" y="409" class="s">MLflow / W&B</text>
+          <rect x="402" y="364" width="196" height="66" rx="9" class="bx"/>
+          <text x="418" y="388" class="t2">流水线编排</text>
+          <text x="418" y="409" class="s">Kubeflow Pipelines / Argo</text>
+          <rect x="612" y="364" width="150" height="66" rx="9" class="bx"/>
+          <text x="628" y="388" class="t2">评测 / 门禁</text>
+          <text x="628" y="409" class="s">Eval harness</text>
+          <rect x="776" y="364" width="164" height="66" rx="9" class="bx"/>
+          <text x="792" y="388" class="t2">Registry / 发布</text>
+          <text x="792" y="409" class="s">GitOps + Rollouts</text>
+
+          <text x="20" y="462" class="mono" style="fill:var(--amber)">别只问“分数涨没涨”：还要问“延迟/成本/安全有没有退化，线上哪类请求变差了”。</text>
+        </svg>
+      </div>
+      <figcaption><b>读图：</b>离线评测决定“要不要发”，灰度与线上 SLO 决定“发得对不对”，坏例回流决定“下一版怎么变好”。三者缺一，就会变成凭感觉上线。</figcaption>
+    </figure>
+  </section>
+
+  <section id="metrics">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">02</span>Metrics</p>
+      <h2>四类指标：质量、延迟、成本、安全</h2>
+    </div>
+    <div class="tw">
+      <table>
+        <thead><tr><th>维度</th><th>离线指标</th><th>线上指标</th><th>常用工具</th></tr></thead>
+        <tbody>
+          
+          <tr><td>质量</td><td>准确率 / pass@k / BLEU/ROUGE / 规则通过率 / LLM-as-judge 胜率</td><td>任务成功率、采纳率、用户反馈、回归集通过率</td><td>lm-eval、自定义 eval harness、Ragas、人工标注</td></tr>
+          <tr><td>延迟</td><td>单条耗时、P50/P99 估算</td><td>TTFT、TPOT、端到端 P99、队列等待时间</td><td>vLLM metrics、Prometheus/Grafana、OTel</td></tr>
+          <tr><td>成本</td><td>每千 token 成本、单次请求 GPU 秒</td><td>$/1M tokens、缓存命中率、GPU 利用率、空闲卡时</td><td>DCGM、计费标签、token 计费表</td></tr>
+          <tr><td>安全</td><td>有害内容率、PII 泄漏率、越权工具调用率</td><td>拦截率、误杀率、审计事件</td><td>Guardrails、规则引擎、人工抽检</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout key">
+      <span class="ic">◆</span>
+      <p><b>LLM-as-judge 要校准：</b>先拿人工标注集对 judge 做一致性评估（如 Cohen's kappa / 一致率），固定 judge 模型版本与 rubric；否则你只是把“模型变好”换成了“裁判口味变了”。</p>
+    </div>
+  </section>
+
+  <section id="trace">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">03</span>Tracing</p>
+      <h2>一条 trace 串起整条推理与工具链路</h2>
+      <p>线上回答慢或答错，最怕“日志散在五个服务”。用 OpenTelemetry 的 GenAI 语义约定或 Langfuse/Phoenix 这类平台，把一次请求拆成 span：Gateway → Router → Prefill/Decode → RAG 检索 → Tool 调用 → 输出。</p>
+    </div>
+    <div class="tw">
+      <table>
+        <thead><tr><th>Span / 属性</th><th>记录什么</th><th>用途</th></tr></thead>
+        <tbody>
+          
+          <tr><td>trace_id / request_id</td><td>贯穿客户端、网关、引擎、工具</td><td>定位跨服务慢请求与错请求</td></tr>
+          <tr><td>gen_ai.request.model</td><td>模型名、版本、endpoint</td><td>对比版本与路由策略</td></tr>
+          <tr><td>token usage</td><td>input/output tokens、缓存命中</td><td>成本归因与容量规划</td></tr>
+          <tr><td>latency breakdown</td><td>TTFT、decode time、检索耗时、工具耗时</td><td>判断是算力、网络还是工具慢</td></tr>
+          <tr><td>tool / retrieval spans</td><td>检索 top-k、文档 id、工具名、结果状态</td><td>排查 RAG 召回与 Agent 工具失败</td></tr>
+          <tr><td>guardrail / error</td><td>拦截原因、错误码、重试次数</td><td>安全审计与失败模式统计</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="mlops">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">04</span>MLOps workflow</p>
+      <h2>MLOps 组件地图：谁管实验，谁管流水线</h2>
+    </div>
+    <div class="tw">
+      <table>
+        <thead><tr><th>阶段</th><th>常见组件</th><th>解决什么</th><th>什么时候需要</th></tr></thead>
+        <tbody>
+          
+          <tr><td>交互开发</td><td>JupyterHub / VS Code Server / DevContainer</td><td>隔离的 Notebook 与 GPU 开发环境</td><td>团队共享集群时，避免“谁抢了卡”</td></tr>
+          <tr><td>实验跟踪</td><td>MLflow / W&B / TensorBoard</td><td>指标、参数、artifact、对比实验</td><td>训练可复现与团队协作，越早越好</td></tr>
+          <tr><td>流水线编排</td><td>Kubeflow Pipelines / Argo Workflows / Flyte</td><td>把数据处理、训练、评测、发布串成 DAG</td><td>需要定时重训、批量评测、可追溯</td></tr>
+          <tr><td>分布式运行时</td><td>Ray / KubeRay / Kubeflow Trainer</td><td>分布式训练、调参、批推理</td><td>单机放不下或要弹性扩缩</td></tr>
+          <tr><td>超参搜索</td><td>Katib / Ray Tune / Optuna</td><td>自动搜索学习率、batch、LoRA 参数</td><td>有明确指标与预算时</td></tr>
+          <tr><td>模型 Registry</td><td>MLflow Model Registry / OCI Registry / 自建元数据</td><td>模型版本、标签、血缘、回滚</td><td>多模型上线必须</td></tr>
+          <tr><td>评测与门禁</td><td>lm-eval / 自建 eval harness / Langfuse</td><td>回归测试、质量报告、发布阻断</td><td>每次模型/prompt/检索变更</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>别把 MLOps 当成“再装一套平台”：<b>最小闭环 = 实验跟踪 + 评测 harness + Registry + GitOps 发布</b>。先把这四件事串通，再考虑 Notebook 和流水线编排。</p>
+  </section>
+
+  <section id="qa">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">05</span>Must Know</p>
+      <h2>五个必答题</h2>
+    </div>
+    <div class="steps">
+      <div class="step"><div><h3>离线评测全过，上线还是翻车，为什么？</h3><p>离线集与线上分布不一致；评测集被污染或过小；LLM-as-judge 偏差；线上延迟/并发/工具失败没在离线覆盖。解法是灰度 + 线上 SLO + 持续回流真实 bad case。</p></div></div>
+      <div class="step"><div><h3>LLM 评测怎么避免“自说自话”？</h3><p>多信号交叉：规则校验（格式/约束）、人工标注小集校准 judge、任务指标（代码通过率/工具成功）、线上采纳率；固定 rubric 和 judge 版本并做一致性检查。</p></div></div>
+      <div class="step"><div><h3>TTFT、TPOT、P99 分别是什么？</h3><p>TTFT 首 token 时间（Prefill + 排队）；TPOT 每输出 token 时间（Decode）；P99 是长尾延迟。线上体验看 P99，容量规划看平均与 P99 的差距。</p></div></div>
+      <div class="step"><div><h3>MLOps 最小可用组合是什么？</h3><p>实验跟踪（MLflow/W&B）+ 评测 harness + 模型 Registry + GitOps/Rollouts 发布；先把版本、评测、回滚跑通，再补流水线、Notebook、超参搜索。</p></div></div>
+      <div class="step"><div><h3>线上坏例怎么变成下一版收益？</h3><p>采集 trace + 用户反馈 → 去重分类 → 进 golden set 做回归 → 进入训练数据或 RAG 索引 → 再评测验证并灰度发布；形成闭环而不是一次性修 prompt。</p></div></div>
+    </div>
+    <div class="anchor">
+      <span class="tag">记住这句</span>
+      <p>发布不是“把模型推上去”，而是<b>用离线门禁和线上 SLO 共同证明：质量没退化、延迟可接受、成本算得清、坏例能回流</b>。</p>
+    </div>
+  </section>
+
+  <div class="next">
+    <a class="btn btn-g" href="parallel.html">← 上一层：分布式训练与后训练</a>
+    <a class="btn btn-p" href="agentops.html">Agent 与 RAG 基础设施 →</a>
+  </div>
+
+  <footer class="foot">
+    <span>AI Infra Atlas · L11 评测、可观测与 MLOps</span>
+    <span><a href="https://fadewalk.github.io/ai-infra-visual-course/" target="_blank" rel="noopener">配套课程：评测与发布闭环 ↗</a></span>
+  </footer>
+</main>
+
+<script src="assets/atlas.js"></script>
+<!-- Cloudflare Web Analytics -->
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "030d9a81ab874bf59a41b454ed78dd19"}'></script>
+<!-- End Cloudflare Web Analytics -->
+</body>
+</html>

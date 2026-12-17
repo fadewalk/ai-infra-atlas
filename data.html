@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>数据与训练供给链 · 从语料到 GPU 的数据链路 | AI Infra Atlas</title>
+<meta name="description" content="数据清洗、去重、Tokenizer、版本管理、DataLoader 与 Token 预算，一张图看懂训练数据供给链。">
+<meta name="theme-color" content="#0b62c4">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://fadewalk.github.io/ai-infra-atlas/data.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="数据与训练供给链 · 从语料到 GPU 的数据链路 | AI Infra Atlas">
+<meta property="og:description" content="数据清洗、去重、Tokenizer、版本管理、DataLoader 与 Token 预算，一张图看懂训练数据供给链。">
+<meta property="og:url" content="https://fadewalk.github.io/ai-infra-atlas/data.html">
+<meta property="og:image" content="https://fadewalk.github.io/ai-infra-atlas/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="assets/atlas.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="index.html"><span class="brand-mark">AI</span><span>AI Infra Atlas<small>CLOUD NATIVE · GPU</small></span></a>
+    <nav class="nav">
+      <a href="index.html">地图</a>
+      <a href="gpu.html">算力</a>
+      <a href="scheduling.html">调度</a>
+      <a href="training.html">训练</a>
+      <a href="inference.html">推理</a>
+      <a href="platform.html">平台</a>
+      <a href="gitops.html">GitOps</a>
+      <a class="on" href="data.html">数据</a>
+      <a href="parallel.html">并行</a>
+      <a href="eval.html">评测</a>
+      <a href="agentops.html">Agent</a>
+      <a href="governance.html">治理</a>
+      <a href="multimodal.html">多模态</a>
+      <a href="blueprint.html">蓝图</a>
+      <a href="extend.html">KubeBuilder</a>
+      <a href="https://fadewalk.github.io/ai-infra-visual-course/" target="_blank" rel="noopener">课程 ↗</a>
+      <a href="https://fadewalk.github.io/AI-fundamentals/" target="_blank" rel="noopener">手册 ↗</a>
+    </nav>
+    <button class="theme-btn" id="themeBtn" type="button">◐</button>
+    <div class="pbar" id="pbar"></div>
+  </div>
+</header>
+
+<main class="page narrow">
+  <p class="crumb"><a href="index.html">ATLAS</a> / L9 · 数据供给链</p>
+
+  <div class="hero" style="padding:26px 0 6px">
+    <p class="eyebrow"><i></i>Layer 09 · Data Supply Chain</p>
+    <h1>模型吃的是数据，<br>但 GPU 经常在等它</h1>
+    <p class="lead">从原始语料到训练 batch，中间隔着清洗、去重、Tokenizer、打包、版本与 DataLoader 五道工位。GPU 利用率上不去，有时不是卡不行，是数据没喂上。</p>
+  </div>
+
+  <div class="anchor-strip">
+    <a href="#flow">① 链路总图</a>
+    <a href="#budget">② Token 预算</a>
+    <a href="#quality">③ 质量与版本</a>
+    <a href="#debug">④ 加载排障</a>
+    <a href="#qa">⑤ 常问问答</a>
+  </div>
+
+  <section id="flow">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">01</span>Pipeline</p>
+      <h2>一条数据从语料到 GPU 的旅程</h2>
+      <p>把数据链路画出来，才能定位“GPU 空转”是哪一段造成的：是上游数据不够、清洗太慢，还是 DataLoader 读不动。</p>
+    </div>
+    <figure class="figure">
+      <div class="fig-scroll">
+        <svg viewBox="0 0 960 480" role="img" aria-label="数据与训练供给链：原始数据经清洗去重、Tokenizer 与打包、版本与血缘管理，进入 DataLoader 喂给 GPU 训练；评测结果回流数据飞轮">
+          <defs>
+            <marker id="d-ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" style="fill:var(--blue)"/></marker>
+            <marker id="d-aa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" style="fill:var(--amber)"/></marker>
+          </defs>
+          <text x="20" y="24" class="mono">DATA SUPPLY / 数据供给链：GPU 之前还有五道工位</text>
+
+          <rect x="20" y="48" width="170" height="78" rx="10" class="bx"/>
+          <text x="36" y="76" class="t2">原始数据源</text>
+          <text x="36" y="98" class="s">Web · 文档 · 代码</text>
+          <text x="36" y="116" class="mono">多模态 · 业务日志</text>
+          <path d="M196 87 H222" class="flow" marker-end="url(#d-ar)"/>
+
+          <rect x="228" y="48" width="190" height="78" rx="10" class="bx-a"/>
+          <text x="244" y="76" class="t2">清洗与去重</text>
+          <text x="244" y="98" class="s">规则过滤 · MinHash</text>
+          <text x="244" y="116" class="mono">PII 脱敏 · 质量打分</text>
+          <path d="M424 87 H450" class="flow" marker-end="url(#d-ar)"/>
+
+          <rect x="456" y="48" width="190" height="78" rx="10" class="bx-a"/>
+          <text x="472" y="76" class="t2">Tokenizer + 打包</text>
+          <text x="472" y="98" class="s">分词 · packing · mask</text>
+          <text x="472" y="116" class="mono">seq_len · 样本配比</text>
+          <path d="M652 87 H678" class="flow" marker-end="url(#d-ar)"/>
+
+          <rect x="684" y="48" width="256" height="78" rx="10" class="bx-t"/>
+          <text x="700" y="76" class="t2">数据集版本 / 血缘</text>
+          <text x="700" y="98" class="s">Parquet · WebDataset · Lance</text>
+          <text x="700" y="116" class="mono">LakeFS / DVC / 对象存储快照</text>
+
+          <path d="M812 134 V188 Q812 204 796 204 H520" class="flow" marker-end="url(#d-ar)"/>
+          <text x="586" y="190" class="mono" style="fill:var(--blue)">固定版本，可复现到 commit / snapshot</text>
+
+          <rect x="20" y="220" width="420" height="84" rx="10" class="bx"/>
+          <text x="36" y="248" class="t2">DataLoader / 数据读取层</text>
+          <text x="36" y="270" class="s">worker 预处理 → batch → prefetch → pinned memory</text>
+          <text x="36" y="289" class="mono">本地 NVMe / 并行文件系统 / 对象存储缓存</text>
+
+          <path d="M446 262 H482" class="flow" marker-end="url(#d-ar)"/>
+
+          <rect x="488" y="220" width="222" height="84" rx="10" class="bx-v"/>
+          <text x="504" y="248" class="t2">GPU 训练 Step</text>
+          <text x="504" y="270" class="s">前向 · 反向 · 同步更新</text>
+          <text x="504" y="289" class="mono">GPU 利用率被数据卡住？</text>
+
+          <path d="M710 262 H744" class="flow" marker-end="url(#d-ar)"/>
+
+          <rect x="750" y="220" width="190" height="84" rx="10" class="bx-b"/>
+          <text x="766" y="248" class="t2">评测 / 线上反馈</text>
+          <text x="766" y="270" class="s">bad case · 合成数据</text>
+          <text x="766" y="289" class="mono">回流清洗与配比</text>
+
+          <path d="M845 304 V372 Q845 384 833 384 H461 Q449 384 449 372 V42 Q449 34 441 34 H109 Q97 34 97 42 V46" class="back" marker-end="url(#d-aa)"/>
+          <text x="112" y="406" class="mono" style="fill:var(--amber)">数据飞轮：评测 / 线上 bad case 回流，进下一版数据快照</text>
+
+          <text x="20" y="430" class="t2">数据侧最常见的三个指标</text>
+          <text x="20" y="454" class="s">去重率 / 有效 token 占比（不是文件字节） · 数据新鲜度 · 端到端吞吐 tokens/s；训练日志里 GPU util 锯齿掉零，先查这条链。</text>
+        </svg>
+      </div>
+      <figcaption><b>读图：</b>训练可复现的前提是“固定数据快照 + 固定代码 + 固定配置”；评测和线上 bad case 要能回流到清洗/配比阶段，形成数据飞轮，而不是一次性洗完就完事。</figcaption>
+    </figure>
+  </section>
+
+  <section id="budget">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">02</span>Token budget</p>
+      <h2>先把 Token 账算清，再谈训练计划</h2>
+      <p>训练日志里的 samples/s、step time、总 token 数必须能互相换算，否则容量规划和成本都是拍脑袋。</p>
+    </div>
+    <div class="code">
+      <div class="code-top"><span class="code-name">训练 token 预算的四个公式</span><button class="copy" type="button">复制</button></div>
+      <pre><code>有效 token 数 = 样本数 × 平均 token 长度 × 有效占比
+global_batch_tokens = micro_batch × seq_len × grad_accum × DP
+每步 token 数 = global_batch_tokens
+总训练步数 = 目标 token 数 / global_batch_tokens
+训练时长 ≈ 总 token 数 / (吞吐 tokens/s × 有效利用率)
+
+# 例：目标 1B tokens，global_batch_tokens = 2M → 500 steps
+# 若 8 卡实测吞吐 40k tokens/s，则纯训练约 7 小时（不含评测/保存）</code></pre>
+    </div>
+    <p>Scaling Laws 给的是“多少参数配多少 token”的方向，工程上落到的却是：<b>有效 token 够不够、每步喂得饱不饱、数据读取跟不跟得上</b>。如果有效 token 只有文件字节的 20%，你按 100B 字节做预算会严重高估。</p>
+  </section>
+
+  <section id="quality">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">03</span>Quality &amp; lineage</p>
+      <h2>数据质量与版本：别让脏数据进训练</h2>
+    </div>
+    <div class="tw">
+      <table>
+        <thead><tr><th>环节</th><th>做什么</th><th>常用工具 / 做法</th><th>常见坑</th></tr></thead>
+        <tbody>
+          
+          <tr><td>采集</td><td>来源清单、许可与合规、去重前保留原始快照</td><td>对象存储原始层 ODS、license 标记</td><td>拿不到可追溯的原始版本，后面无法审计</td></tr>
+          <tr><td>清洗</td><td>规则过滤、语言识别、PII 脱敏、敏感内容过滤</td><td>FastText / PPL 过滤、正则、脱敏服务</td><td>过滤过狠导致长尾能力消失；PII 漏脱敏</td></tr>
+          <tr><td>去重</td><td>文档级 / 段落级 / 近似去重</td><td>MinHash + LSH、SimHash、后缀数组</td><td>重复数据让模型背题，评测集污染</td></tr>
+          <tr><td>Tokenizer</td><td>词表、特殊 token、packing、loss mask</td><td>tokenizer.json、SentencePiece / tiktoken</td><td>训练与推理 tokenizer 不一致；mask 写错</td></tr>
+          <tr><td>版本与血缘</td><td>数据集快照、样本来源、转换脚本版本</td><td>LakeFS / DVC / Iceberg / 对象存储 + manifest</td><td>只版本化代码不版本化数据，结果无法复现</td></tr>
+          <tr><td>配比</td><td>通用 / 代码 / 数学 / 多语言 / 合成数据比例</td><td>采样权重、课程学习（curriculum）</td><td>盲目堆合成数据，评测指标虚高</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout key">
+      <span class="ic">◆</span>
+      <p><b>去污染（decontamination）：</b>评测集和训练集必须有 n-gram 重叠检测。很多“榜单涨了”其实是评测题进了训练集；这也是上线前必须过的一道门。</p>
+    </div>
+  </section>
+
+  <section id="debug">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">04</span>Debug</p>
+      <h2>GPU 在等数据，怎么定位到哪一段</h2>
+    </div>
+    <div class="tw">
+      <table>
+        <thead><tr><th>症状</th><th>可能卡在哪</th><th>先看什么</th><th>处理</th></tr></thead>
+        <tbody>
+          
+          <tr><td>GPU util 周期性掉零</td><td>DataLoader 预处理慢 / worker 不足</td><td>worker CPU 占用、队列是否常空、单 batch 预取耗时</td><td>加 workers、persistent_workers、预取、把 decode 放到离线</td></tr>
+          <tr><td>step time 随 epoch 波动</td><td>对象存储或网络盘 IO 抖动</td><td>读带宽、IOPS、重试日志、冷读 vs 热读</td><td>缓存本地 NVMe、数据预热、换并行文件系统</td></tr>
+          <tr><td>CPU 内存打满</td><td>解码大图/视频或一次性拉取太多</td><td>RSS、每样本解码方式、预取队列长度</td><td>流式解码、缩略图/低分辨率、限队列、分片读取</td></tr>
+          <tr><td>样本长度差异大</td><td>padding 浪费或打包不均</td><td>seq_len 分布、有效 token 占比</td><td>packing、长度分桶、动态 batch</td></tr>
+          <tr><td>训练与推理 tokenizer 不一致</td><td>分词规则版本漂移</td><td>训练 tokenizer.json 与线上是否同 hash</td><td>把 tokenizer 作为模型产物固定版本并校验</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="qa">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">05</span>Must Know</p>
+      <h2>五个必答题</h2>
+    </div>
+    <div class="steps">
+      <div class="step"><div><h3>为什么 GPU 利用率低，不一定是算力不够？</h3><p>先看是否周期性掉零：掉零多半在等数据（DataLoader/IO/解码），持续低且 SM active 低可能是通信或调度；用逐卡 DCGM + step 打点把时间拆成算/等/存/空闲。</p></div></div>
+      <div class="step"><div><h3>训练数据为什么要做版本管理？</h3><p>模型结果由代码、数据、配置共同决定。只版本化代码无法复现；版本化数据集快照和转换脚本，才能回溯“这版模型吃了哪版数据”。</p></div></div>
+      <div class="step"><div><h3>去重和去污染分别防什么？</h3><p>去重防止训练集大量重复样本导致过拟合、浪费 token；去污染防止评测集题目泄漏进训练集，让评测分数虚高、上线翻车。</p></div></div>
+      <div class="step"><div><h3>Token 预算怎么估？</h3><p>有效 token = 样本数 × 平均长度 × 有效占比；总步数 = 目标 tokens / global_batch_tokens；时长 = 总 tokens / (实测吞吐 × 有效率)。按有效 token，不按文件大小。</p></div></div>
+      <div class="step"><div><h3>DataLoader 怎么调？</h3><p>先看 worker 数和 CPU 核数匹配、persistent_workers 与 prefetch 是否开启；再查样本 decode 是否太重、数据是否在远端存储；最后用长度分桶和 packing 降低 padding 浪费。</p></div></div>
+    </div>
+    <div class="anchor">
+      <span class="tag">记住这句</span>
+      <p>GPU 的时间只有四种去处：<b>算、等数据、等通信、空转</b>。数据链路的目标，就是别让第二种吃掉你的卡时。</p>
+    </div>
+  </section>
+
+  <div class="next">
+    <a class="btn btn-g" href="gitops.html">← 上一层：GitOps 交付</a>
+    <a class="btn btn-p" href="parallel.html">分布式训练与后训练 →</a>
+  </div>
+
+  <footer class="foot">
+    <span>AI Infra Atlas · L9 数据供给链</span>
+    <span><a href="https://fadewalk.github.io/ai-infra-visual-course/" target="_blank" rel="noopener">配套课程：数据与训练供给链 ↗</a></span>
+  </footer>
+</main>
+
+<script src="assets/atlas.js"></script>
+<!-- Cloudflare Web Analytics -->
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "030d9a81ab874bf59a41b454ed78dd19"}'></script>
+<!-- End Cloudflare Web Analytics -->
+</body>
+</html>

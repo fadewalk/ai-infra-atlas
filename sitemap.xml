@@ -8,4 +8,39 @@
   <url><loc>https://fadewalk.github.io/ai-infra-atlas/platform.html</loc><priority>0.8</priority></url>
   <url><loc>https://fadewalk.github.io/ai-infra-atlas/gitops.html</loc><priority>0.8</priority></url>
   <url><loc>https://fadewalk.github.io/ai-infra-atlas/extend.html</loc><priority>0.7</priority></url>
+  <url>
+    <loc>https://fadewalk.github.io/ai-infra-atlas/data.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://fadewalk.github.io/ai-infra-atlas/parallel.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://fadewalk.github.io/ai-infra-atlas/eval.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://fadewalk.github.io/ai-infra-atlas/agentops.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://fadewalk.github.io/ai-infra-atlas/governance.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://fadewalk.github.io/ai-infra-atlas/multimodal.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://fadewalk.github.io/ai-infra-atlas/blueprint.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
 </urlset>
