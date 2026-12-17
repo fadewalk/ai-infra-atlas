@@ -28,6 +28,7 @@
       <a href="training.html">训练</a>
       <a href="inference.html">推理</a>
       <a href="platform.html">平台</a>
+      <a href="network.html">网络</a>
       <a href="gitops.html">GitOps</a>
       <a href="data.html">数据</a>
       <a href="parallel.html">并行</a>
@@ -60,7 +61,7 @@
     <a href="#choose">③ 选型决策</a>
     <a href="#quota">④ 配额与借用</a>
     <a href="#pit">⑤ 生产坑</a>
-    <a href="#qa">⑥ 常问问答</a>
+    <a href="#qa">⑥ 核心问答</a>
   </div>
 
   <section id="gates">
@@ -236,9 +237,57 @@ spec:
 
     <p>三个数字的关系决定了平台性格：<b>nominalQuota 是承诺，borrowingLimit 是弹性，lendingLimit 是善意</b>。只写 nominalQuota，集群一定出现“我有配额但卡在别人那儿闲着”；只写 borrowing，则没有保底，重要任务会被挤。</p>
 
+    <div class="code">
+      <div class="code-top"><span class="code-name">端到端联调：LocalQueue + TrainJob 挂上这条队列</span><button class="copy" type="button">复制</button></div>
+      <pre><code>apiVersion: kueue.x-k8s.io/v1beta1
+kind: LocalQueue
+metadata:
+  name: team-a-queue
+  namespace: team-a
+spec:
+  clusterQueue: team-a       # 最小 LocalQueue：只做“命名空间 → ClusterQueue”的映射
+---
+apiVersion: trainer.kubeflow.org/v1alpha1
+kind: TrainJob
+metadata:
+  name: llama-sft
+  namespace: team-a
+  labels:
+    kueue.x-k8s.io/queue-name: team-a-queue   # 关键：挂到 LocalQueue，Kueue 据此排队
+spec:
+  runtimeRef:
+    name: torch-distributed
+  trainer:
+    numNodes: 4
+    numProcPerNode: 8
+    resourcesPerNode:
+      requests:
+        nvidia.com/gpu: 8
+
+# 联调验证：
+# kubectl get clusterqueue team-a -o wide   # 看 admitted / queued 计数是否变化
+# kubectl get workloads -n team-a           # Workload 被 admit 之前，不会创建任何 Pod</code></pre>
+    </div>
+
     <div class="callout warn">
       <span class="ic">▲</span>
       <p><b>抢占的代价：</b>开了 preemption，高优任务来了会驱逐低优任务。被驱逐的训练任务如果没有 checkpoint，等于白跑几小时。所以抢占必须和“定期 checkpoint + 可续训”一起上，否则省下的排队时间会以重算的形式还回去。</p>
+    </div>
+
+    <h3>跨机房弹性：多集群联邦的调度分层与边界</h3>
+    <p>单集群配额不够用时，下一层不是“更大的集群”，而是跨集群调度。分层原则不变：单集群内仍是“准入 + gang + 落点”三道闸门，跨集群层只回答一个新问题——<b>这个作业由哪个集群接单</b>（看剩余配额、价格、故障域与数据位置）。</p>
+    <div class="tw">
+      <table>
+        <thead><tr><th>方案</th><th>机制</th><th>适用</th><th>边界</th></tr></thead>
+        <tbody>
+          <tr><td>MultiKueue</td><td>Kueue 原生扩展：作业对象留在中心集群，远端集群跑 agent，把 Job/JobSet 投递过去执行，状态回传</td><td>训练任务突发溢出到远端集群、跨机房灾备切换</td><td>支持的工作负载类型有限（Job/JobSet 为主）；数据面不搬，适合“整作业迁移”</td></tr>
+          <tr><td>Karmada</td><td>通用多集群编排：PropagationPolicy + ResourceBinding，按策略把工作负载分发到成员集群</td><td>推理多集群分发、多租户资源池统一视图</td><td>不做集群内的 gang/拓扑，仍要与 Kueue/Volcano 分层配合，避免两套调度互相打架</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout key">
+      <span class="ic">◆</span>
+      <p><b>边界先想清楚：</b>NCCL 通信域跨机房延迟会摧毁 TP/PP 的扩展性，所以同步训练跨机房只能“整作业迁移”，绝不能把一个通信组拆进两个机房；推理与离线批处理才适合按集群分片。联邦层永远只做路由决策，不碰集群内调度。</p>
     </div>
   </section>
 
@@ -258,7 +307,7 @@ spec:
   <section id="qa">
     <div class="sec-head">
       <p class="kicker"><span class="no">06</span>Must Know</p>
-      <h2>五个必答题</h2>
+      <h2>五个核心问题</h2>
     </div>
     <div class="steps">
       <div class="step"><div><h3>Kueue 凭什么能做到“排队不占资源”？</h3><p>因为它在 Pod 之前介入：作业先变成一个 Workload 对象参与排队，只有被 admit 之后，控制器才去创建 Job/Pod。没被批准时，集群里连 Pod 都不存在。</p></div></div>

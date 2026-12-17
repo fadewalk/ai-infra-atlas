@@ -28,6 +28,7 @@
       <a href="training.html">训练</a>
       <a href="inference.html">推理</a>
       <a href="platform.html">平台</a>
+      <a href="network.html">网络</a>
       <a href="gitops.html">GitOps</a>
       <a href="data.html">数据</a>
       <a href="parallel.html">并行</a>
@@ -59,7 +60,7 @@
     <a href="#metrics">② 指标与门禁</a>
     <a href="#trace">③ Tracing</a>
     <a href="#mlops">④ MLOps 工作流</a>
-    <a href="#qa">⑤ 常问问答</a>
+    <a href="#qa">⑤ 核心问答</a>
   </div>
 
   <section id="loop">
@@ -170,6 +171,26 @@
       <span class="ic">◆</span>
       <p><b>LLM-as-judge 要校准：</b>先拿人工标注集对 judge 做一致性评估（如 Cohen's kappa / 一致率），固定 judge 模型版本与 rubric；否则你只是把“模型变好”换成了“裁判口味变了”。</p>
     </div>
+
+    <div class="code">
+      <div class="code-top"><span class="code-name">发布门禁阈值 + OTel GenAI 关键观测属性（参考）</span><button class="copy" type="button">复制</button></div>
+      <pre><code># 三道门禁判定规则（阈值为示例，按业务 SLO 与基线校准后再固化）
+quality : golden_set.pass_rate &gt;= 0.95
+          且 judge 胜率相对基线退化 &lt;= 3pct，致命 case = 0
+latency : ttft_p99_ms &lt;= 800 且 tpot_p99_ms &lt;= 50（固定负载压测口径）
+safety  : 有害输出率 = 0 且 PII 泄漏数 = 0（一票否决，不设容忍度）
+rule    : 三道同时通过 → 进 Registry / 灰度；任一失败 → 阻断发布并输出退化维度报告
+
+# OTel GenAI 语义约定（semconv）关键 span 属性，具体字段版本以 OTel 官方文档为准
+gen_ai.operation.name         = "chat"
+gen_ai.request.model          = "llama-3-8b-instruct@v42"   # 模型名 + 版本/别名，用于版本对比
+gen_ai.usage.input_tokens     = 1520                        # 成本归因与容量规划
+gen_ai.usage.output_tokens    = 310
+gen_ai.response.finish_reason = "stop"
+ttft_ms / tpot_ms / e2e_ms    = 412 / 28 / 9120             # 自定义延迟属性，看 P99 长尾
+# 用法：按 gen_ai.request.model 聚合 token 成本；按 ttft_ms 分位数盯 SLO；
+#      坏例按 trace_id 全量回放进回归集，而不是只看平均分</code></pre>
+    </div>
   </section>
 
   <section id="trace">
@@ -220,7 +241,7 @@
   <section id="qa">
     <div class="sec-head">
       <p class="kicker"><span class="no">05</span>Must Know</p>
-      <h2>五个必答题</h2>
+      <h2>五个核心问题</h2>
     </div>
     <div class="steps">
       <div class="step"><div><h3>离线评测全过，上线还是翻车，为什么？</h3><p>离线集与线上分布不一致；评测集被污染或过小；LLM-as-judge 偏差；线上延迟/并发/工具失败没在离线覆盖。解法是灰度 + 线上 SLO + 持续回流真实 bad case。</p></div></div>

@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L6 高速互联 · RDMA 网络底座：NVLink、IB、RoCEv2 与 KV 传输 | AI Infra Atlas</title>
+<meta name="description" content="机内 NVLink/NVSwitch 与机间 Leaf-Spine 胖树两级拓扑、IB 与 RoCEv2（PFC/ECN/DCQCN）的取舍、GPUDirect/GDS/NIXL 数据面，以及 busbw 压测与 PFC 风暴排障。">
+<meta name="theme-color" content="#0b62c4">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://fadewalk.github.io/ai-infra-atlas/network.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="L6 高速互联 · RDMA 网络底座：NVLink、IB、RoCEv2 与 KV 传输 | AI Infra Atlas">
+<meta property="og:description" content="机内 NVLink/NVSwitch 与机间 Leaf-Spine 胖树两级拓扑、IB 与 RoCEv2（PFC/ECN/DCQCN）的取舍、GPUDirect/GDS/NIXL 数据面，以及 busbw 压测与 PFC 风暴排障。">
+<meta property="og:url" content="https://fadewalk.github.io/ai-infra-atlas/network.html">
+<meta property="og:image" content="https://fadewalk.github.io/ai-infra-atlas/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="assets/atlas.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="index.html"><span class="brand-mark">AI</span><span>AI Infra Atlas<small>CLOUD NATIVE · GPU</small></span></a>
+    <nav class="nav">
+      <a href="index.html">地图</a>
+      <a href="gpu.html">算力</a>
+      <a href="scheduling.html">调度</a>
+      <a href="training.html">训练</a>
+      <a href="inference.html">推理</a>
+      <a href="platform.html">平台</a>
+      <a class="on" href="network.html">网络</a>
+      <a href="gitops.html">GitOps</a>
+      <a href="data.html">数据</a>
+      <a href="parallel.html">并行</a>
+      <a href="eval.html">评测</a>
+      <a href="agentops.html">Agent</a>
+      <a href="governance.html">治理</a>
+      <a href="multimodal.html">多模态</a>
+      <a href="blueprint.html">蓝图</a>
+      <a href="extend.html">KubeBuilder</a>
+      <a href="https://fadewalk.github.io/ai-infra-visual-course/" target="_blank" rel="noopener">课程 ↗</a>
+      <a href="https://fadewalk.github.io/AI-fundamentals/" target="_blank" rel="noopener">手册 ↗</a>
+    </nav>
+    <button class="theme-btn" id="themeBtn" type="button">◐</button>
+    <div class="pbar" id="pbar"></div>
+  </div>
+</header>
+
+<main class="page narrow">
+  <p class="crumb"><a href="index.html">ATLAS</a> / L6 · 高速互联与网络底座</p>
+
+  <div class="hero" style="padding:26px 0 6px">
+    <p class="eyebrow"><i></i>Layer 06 · Network</p>
+    <h1>多机的性能上限，<br>由卡之间的线决定</h1>
+    <p class="lead">多机训练与 P/D 分离推理的瓶颈，经常不在卡而在网：机内 NVLink 有没有走到、机间 RDMA 有没有跑满、训练流量有没有把管理网打挂。这一页把这三件事一次讲清。</p>
+  </div>
+
+  <div class="anchor-strip">
+    <a href="#topo">① 互联拓扑</a>
+    <a href="#proto">② IB vs RoCEv2</a>
+    <a href="#datapath">③ GPUDirect 与 NIXL</a>
+    <a href="#verify">④ 验证与排障</a>
+    <a href="#qa">⑤ 常见问题</a>
+  </div>
+
+  <section id="topo">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">01</span>Topology</p>
+      <h2>两级互联：机内一台机，机间一张网</h2>
+      <p>高速互联要分两级看：机内靠 NVLink/NVSwitch 把 8 张卡缝成一台机，机间靠多网卡 + Leaf-Spine 胖树把 N 台机缝成一个集群；同时用双平面把“算力流量”与“控制/存储流量”物理分开。</p>
+    </div>
+
+    <figure class="figure">
+      <div class="fig-scroll">
+        <svg viewBox="0 0 960 410" role="img" aria-label="机内 NVLink/NVSwitch 与 PCIe/NIC 的 NUMA 对齐、机间多网卡 Leaf-Spine 无阻塞胖树，以及算力网与控制存储网双平面分离的示意图">
+          <text x="20" y="24" class="mono">HIGH-SPEED FABRIC / 机内 + 机间 + 双平面</text>
+
+          <rect x="20" y="40" width="452" height="252" rx="10" class="bx" stroke-dasharray="5 4"/>
+          <text x="36" y="62" class="t2">机内：一台 8 卡服务器</text>
+
+          <rect x="36" y="74" width="96" height="34" rx="6" fill="#0b62c4"/>
+          <text x="84" y="95" text-anchor="middle" class="bdg-t" style="font-size:12px">GPU 0</text>
+          <rect x="142" y="74" width="96" height="34" rx="6" fill="#0b62c4"/>
+          <text x="190" y="95" text-anchor="middle" class="bdg-t" style="font-size:12px">GPU 1</text>
+          <rect x="248" y="74" width="96" height="34" rx="6" fill="#0b62c4"/>
+          <text x="296" y="95" text-anchor="middle" class="bdg-t" style="font-size:12px">GPU 2</text>
+          <rect x="354" y="74" width="96" height="34" rx="6" fill="#0b62c4"/>
+          <text x="402" y="95" text-anchor="middle" class="bdg-t" style="font-size:12px">GPU 3</text>
+
+          <rect x="36" y="130" width="414" height="26" rx="6" class="bx-t"/>
+          <text x="243" y="147" text-anchor="middle" class="t2">NVSwitch · NVLink 全互联（数百 GB/s）</text>
+          <line x1="84" y1="108" x2="84" y2="130" class="flow"/>
+          <line x1="190" y1="108" x2="190" y2="130" class="flow"/>
+          <line x1="296" y1="108" x2="296" y2="130" class="flow"/>
+          <line x1="402" y1="108" x2="402" y2="130" class="flow"/>
+
+          <rect x="36" y="178" width="200" height="34" rx="8" class="bx-a"/>
+          <text x="136" y="192" text-anchor="middle" class="t2">CPU 0 + PCIe Switch</text>
+          <text x="136" y="206" text-anchor="middle" class="s">GPU 0/1 挂这里 · NUMA 0</text>
+          <rect x="250" y="178" width="200" height="34" rx="8" class="bx-a"/>
+          <text x="350" y="192" text-anchor="middle" class="t2">CPU 1 + PCIe Switch</text>
+          <text x="350" y="206" text-anchor="middle" class="s">GPU 2/3 挂这里 · NUMA 1</text>
+
+          <rect x="36" y="226" width="200" height="30" rx="8" class="bx-b"/>
+          <text x="136" y="245" text-anchor="middle" class="t2">RNIC0 · 400G（算力口）</text>
+          <rect x="250" y="226" width="200" height="30" rx="8" class="bx-b"/>
+          <text x="350" y="245" text-anchor="middle" class="t2">RNIC1 · 400G（存储口）</text>
+          <line x1="136" y1="212" x2="136" y2="226" class="flow"/>
+          <line x1="350" y1="212" x2="350" y2="226" class="flow"/>
+
+          <text x="36" y="272" class="mono">TopologyManager = single-numa-node</text>
+          <text x="36" y="287" class="s">GPU 与 RNIC 同 NUMA 才能走 PCIe P2P；跨 NUMA 要过 UPI，带宽减半、时延翻倍</text>
+
+          <rect x="492" y="40" width="448" height="252" rx="10" class="bx" stroke-dasharray="5 4"/>
+          <text x="508" y="62" class="t2">机间：Leaf-Spine 无阻塞胖树</text>
+
+          <rect x="508" y="74" width="126" height="44" rx="8" class="bx"/>
+          <text x="571" y="92" text-anchor="middle" class="t2">Node B</text>
+          <text x="571" y="108" text-anchor="middle" class="s">8×GPU + 4×RNIC</text>
+          <rect x="646" y="74" width="126" height="44" rx="8" class="bx"/>
+          <text x="709" y="92" text-anchor="middle" class="t2">Node C</text>
+          <text x="709" y="108" text-anchor="middle" class="s">8×GPU + 4×RNIC</text>
+          <rect x="784" y="74" width="126" height="44" rx="8" class="bx"/>
+          <text x="847" y="92" text-anchor="middle" class="t2">Node D</text>
+          <text x="847" y="108" text-anchor="middle" class="s">8×GPU + 4×RNIC</text>
+
+          <rect x="508" y="150" width="186" height="30" rx="8" class="bx-a"/>
+          <text x="601" y="164" text-anchor="middle" class="t2">Leaf 01</text>
+          <text x="601" y="175" text-anchor="middle" class="s">每节点 4×400G 下联</text>
+          <rect x="722" y="150" width="186" height="30" rx="8" class="bx-a"/>
+          <text x="815" y="164" text-anchor="middle" class="t2">Leaf 02</text>
+          <text x="815" y="175" text-anchor="middle" class="s">每节点 4×400G 下联</text>
+
+          <line x1="571" y1="118" x2="571" y2="150" class="flow"/>
+          <line x1="690" y1="118" x2="650" y2="150" class="flow"/>
+          <line x1="728" y1="118" x2="770" y2="150" class="flow"/>
+          <line x1="847" y1="118" x2="847" y2="150" class="flow"/>
+
+          <rect x="508" y="200" width="400" height="30" rx="8" class="bx-t"/>
+          <text x="708" y="214" text-anchor="middle" class="t2">Spine 层</text>
+          <text x="708" y="225" text-anchor="middle" class="s">400G 上行 · 1:1 收敛比（无阻塞胖树）</text>
+          <line x1="601" y1="180" x2="601" y2="200" class="flow"/>
+          <line x1="815" y1="180" x2="815" y2="200" class="flow"/>
+
+          <text x="508" y="252" class="mono">物理层二选一：IB（专用）或 RoCEv2（无损以太网）</text>
+          <text x="508" y="270" class="s">同 Leaf 互访带宽最高；跨 Spine 多一跳，时延略增</text>
+          <text x="508" y="286" class="s">调度器按拓扑打分：大作业尽量落在同一组 Leaf 之下</text>
+
+          <rect x="20" y="304" width="452" height="84" rx="10" class="bx-v"/>
+          <text x="36" y="326" class="t2">算力平面 · RDMA（RoCEv2 / IB）</text>
+          <text x="36" y="346" class="s">NCCL AllReduce · TP/PP 跨机梯度 · P/D 分离 KV Cache · GDS 直读存储</text>
+          <text x="36" y="368" class="mono">独立子网 / VLAN + 独立 PFC 域，与业务流量互不干扰</text>
+
+          <rect x="492" y="304" width="448" height="84" rx="10" class="bx-b"/>
+          <text x="508" y="326" class="t2">控制 / 存储平面 · 普通 TCP</text>
+          <text x="508" y="346" class="s">K8s API · 监控日志 · 镜像拉取 · 对象存储同步</text>
+          <text x="508" y="368" class="mono">走以太网 / VPC：带宽小、要稳定，绝不和 AllReduce 抢口</text>
+
+          <text x="20" y="404" class="mono" fill="#a25a06">一句话：算力网与控制/存储网物理分离，是集群性能与稳定性的第一道设计决策。</text>
+        </svg>
+      </div>
+      <figcaption><b>读图：</b>机内看三件事——TP 有没有走 NVLink、GPU 与网卡是否同 NUMA、网卡是不是各归其位；机间看两件事——收敛比是不是 1:1、作业有没有被调度到同一个 Leaf 下；平面看一件事——训练流量和管理流量是不是物理隔离。</figcaption>
+    </figure>
+
+    <p>机内的两级结构要分清：<b>NVLink/NVSwitch</b> 负责 GPU 之间的集合通信（TP 并行的主力通道），<b>PCIe Switch + CPU</b> 负责 GPU 与网卡、存储之间的数据进出。Kubelet 侧对应 <code>TopologyManager</code> 策略（推荐 <code>single-numa-node</code>）：让分配给 Pod 的 GPU 与 RDMA 网卡落在同一 NUMA 域，否则 PCIe P2P 失效、GPUDirect 退化为经主机内存中转。</p>
+    <p>机间的关键是<b>多网卡 + 无阻塞</b>：每台机器 4–8 张 400G 网卡做带宽聚合，Leaf-Spine 按 1:1 收敛比搭胖树，保证任意两台机器之间的带宽不因为“绕了 spine”而缩水。K8s 侧用 <b>Multus 给 Pod 挂多个网络接口</b>，用 <b>SR-IOV 把 PF 切成 VF 直通容器</b>，训练进程才能在容器里拿到线速 RDMA 设备。</p>
+
+    <div class="callout key">
+      <span class="ic">◆</span>
+      <p><b>为什么“卡一样多、跑出来差 30%”：</b>多数时候不是卡的问题，而是拓扑的问题——TP 切到了跨机的卡上、GPU 和网卡跨了 NUMA、或作业被调度到了跨 Spine 的机器上。网络这层的设计目标，就是让这些“错位”在物理上不可能发生。</p>
+    </div>
+  </section>
+
+  <section id="proto">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">02</span>Protocol Trade-offs</p>
+      <h2>网络路线与协议取舍</h2>
+      <p>四条路线不是互斥而是分层：机内 NVLink、机间 IB 或 RoCEv2 二选一、管理面走普通 TCP。真正的难点在 RoCEv2——它便宜，但“无损”两个字要自己配出来。</p>
+    </div>
+
+    <div class="tw">
+      <table>
+        <thead><tr><th>路线</th><th>带宽量级</th><th>典型时延</th><th>优势</th><th>代价与坑</th></tr></thead>
+        <tbody>
+          <tr><td>NVLink / NVSwitch</td><td>数百 GB/s（NVL72 级可达 TB/s）</td><td>百 ns 级</td><td>机内 TP / AllReduce 的唯一选择</td><td>只在机内或单个 NVL 机柜内有效，出柜即失效</td></tr>
+          <tr><td>InfiniBand</td><td>200–800 Gb/s</td><td>~1 µs</td><td>credit 流控内建、自适应路由、子网管理器防死锁，基本免调参</td><td>专网专设备，成本高；运维要会 SM 与子网管理</td></tr>
+          <tr><td>RoCEv2 无损以太网</td><td>100–400 Gb/s</td><td>1–2 µs</td><td>复用以太网设备与运维体系，成本低，可与存储网统一</td><td>必须全网调一致 PFC/ECN/DCQCN；配置漂移即静默劣化或 PFC 风暴</td></tr>
+          <tr><td>普通 TCP / VPC</td><td>10–100 Gb/s</td><td>数十 µs 起</td><td>管理面、对象存储、推理南北向流量够用</td><td>拿它跑训练：AllReduce 通信时间会超过计算时间</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>RoCEv2 的“无损”是怎么配出来的</h3>
+    <p>RoCEv2 把 RDMA 跑在 UDP/IP 上，但 RDMA 假设底层不丢包——丢一个包的重传代价极高。于是一套三件套的协作机制出现在交换机与网卡之间：</p>
+
+    <div class="grid3">
+      <div class="card"><h4>PFC（优先级流控）</h4><p>交换机缓冲将满时，按优先级向上游发 PAUSE 帧，逐跳反压。它是“兜底”：宁可停发也不丢包。</p></div>
+      <div class="card"><h4>ECN（显式拥塞通知）</h4><p>交换机队列超过阈值时给报文打 CE 标记（而不是丢包）；接收端网卡生成 CNP 报文回传发送端。</p></div>
+      <div class="card"><h4>DCQCN（拥塞控制）</h4><p>发送端收到 CNP 后主动降速、再缓慢恢复。目标是让源头减速，尽量不触发 PFC 这个重武器。</p></div>
+    </div>
+
+    <p style="margin-top:14px">三者的协作逻辑：ECN + DCQCN 负责“日常调速”，PFC 负责“最后防线”。理想状态是 DCQCN 把拥塞消灭在早期，PFC 计数长期接近零；如果 PFC 频繁触发，说明阈值或流量模式已经失衡。</p>
+
+    <div class="callout warn">
+      <span class="ic">▲</span>
+      <p><b>PFC 风暴是 RoCEv2 的头号事故：</b>某条链路被持续 pause，上游交换机缓冲随之堆满，再向上游继续 pause——逐跳反压演变成整条路径的 head-of-line blocking，吞吐塌方甚至全网假死。典型诱因：某个“慢消费者”（GPU 故障、进程 hang）、ECN 阈值配得过高导致从不触发、各交换机 buffer 水线不一致。定位手段：看交换机端口 tx/rx pause 计数的增速，先找到第一个被 pause 的节点。</p>
+    </div>
+
+    <div class="callout key">
+      <span class="ic">◆</span>
+      <p><b>选型口径：</b>追求稳定省心、预算充足选 IB；“已有以太网运维体系 + 成本敏感”选 RoCEv2，但必须把 PFC/ECN/DCQCN 当成核心配置纳入变更管理。两者的上层（NCCL、GPUDirect、NIXL）完全一致，切换路线不动应用。</p>
+    </div>
+  </section>
+
+  <section id="datapath">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">03</span>Data Path</p>
+      <h2>GPUDirect 与跨节点数据面</h2>
+      <p>传统路径是“网卡 → 主机内存 → 显存”两次拷贝、CPU 全程参与。训练与推理的三个关键组件都在做同一件事：把 CPU 和主机内存从数据路径上拿掉。</p>
+    </div>
+
+    <div class="grid3">
+      <div class="card">
+        <h4>GPUDirect RDMA</h4>
+        <p>网卡通过 PCIe P2P / DMA 直接读写显存，绕过主机内存的 bounce buffer，省两次拷贝与 CPU 中断。NCCL 的 IB/RoCE 传输默认依赖它；前提回到 01 节——GPU 与网卡在可 P2P 的拓扑上。</p>
+      </div>
+      <div class="card">
+        <h4>GPUDirect Storage（GDS）</h4>
+        <p>NVMe / 分布式块存储通过 cuFile 直达显存：数据加载与 checkpoint 读写不再占用 CPU 内存带宽。权重加载速度直接决定推理实例滚动发布与故障重建的耗时。</p>
+      </div>
+      <div class="card">
+        <h4>NIXL（统一传输层）</h4>
+        <p>NVIDIA 开源的传输抽象层（前身 UAL），把 RDMA/IB、RoCE、GDS、UCX 等后端统一成一套 API，供上层按“源/目标内存描述符”发起传输，不必绑定具体厂商接口。</p>
+      </div>
+    </div>
+
+    <h3>P/D 分离推理：KV Cache 走 RDMA 的链路</h3>
+    <p>Prefill/Decode 分离架构里，Prefill 实例算完一层层的 KV Cache 后，交给 Decode 实例继续吐 token。KV 不走权重重算，而是<b>经 NIXL 编排的 RDMA WRITE 直接从一块显存搬到另一块显存</b>：发送端注册显存区域，NIXL 选择 RDMA/GDS 后端发起传输，接收端零拷贝落位。截至 2026-12 的口径：vLLM 的 disaggregated prefill、Dynamo、LMCache 等推理栈均以 NIXL 作为默认 KV 传输组件之一（前沿组件，接口仍在快速演进，选型时要锁版本）。</p>
+    <p>为什么这条链路决定成败：一次迁移的数据量约为 <code>batch × seq_len × 层数 × 2 × kv_head × head_dim × dtype 字节</code>——70B 级模型的一条长上下文请求，KV 就是数百 MB。RDMA 带宽不够时 Decode 只能干等，P/D 分离的吞吐收益会被传输链路吃光。所以<b>推理集群同样要规划 RDMA</b>，而且要单独估算 KV 流量的带宽模型。</p>
+
+    <div class="callout key">
+      <span class="ic">◆</span>
+      <p><b>数据面的共同规律：</b>训练搬梯度（AllReduce）、存储搬权重与样本（GDS）、推理搬 KV（NIXL/RDMA）——量级不同、组件不同，但底层都是“绕过 CPU、直达显存”。把 01 节的拓扑对齐做好，这三个组件才能同时跑满。</p>
+    </div>
+  </section>
+
+  <section id="verify">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">04</span>Verify &amp; Debug</p>
+      <h2>最小基准验证与排障命令</h2>
+      <p>网络好不好不靠争论，靠一条固定的验证链：先确认拓扑与设备，再测单链路，最后测集合通信。任何一步不达标，先修它再往上走。</p>
+    </div>
+
+    <div class="code">
+      <div class="code-top"><span class="code-name">五步验证链：拓扑 → 设备 → 单链路 → 集合通信 → 选路</span><button class="copy" type="button">复制</button></div>
+      <pre><code># ① 机内拓扑：GPU 之间怎么连、NIC 挂在哪个 NUMA
+nvidia-smi topo -m
+# 关注 NV#（NVLink 直连）/ PIX·PXB（同 PCIe Switch）/ SYS（跨 NUMA，最差）
+
+# ② RDMA 设备与端口状态
+ibv_devinfo                 # HCA 是否枚举、端口是否 ACTIVE、链路速率
+rdma link                   # 内核 RDMA 视图：设备 / 端口 / 状态一览
+
+# ③ 单链路带宽：两台机器各起一个进程
+#   服务端：  ib_write_bw -d mlx5_0 -s 4194304 --report_gbits
+ib_write_bw -d mlx5_0 -s 4194304 --report_gbits &lt;server_ip&gt;
+
+# ④ 集合通信基线：nccl-tests
+all_reduce_perf -b 8 -e 256M -f 2 -g 8
+# 看 busbw：单机 8 卡应接近 NVLink 聚合带宽；多机应接近 RNIC 数 × 单口带宽
+
+# ⑤ 让 NCCL 交代它最终选了哪条路
+NCCL_DEBUG=INFO torchrun train.py 2&gt;&amp;1 | grep "NCCL INFO NET"
+# 关键环境变量：
+#   NCCL_SOCKET_IFNAME=eth0     # 控制面/建链走管理网卡，不要误走算力网
+#   NCCL_IB_HCA=mlx5_1,mlx5_2   # 只用指定的 RDMA 网卡，防止选到慢口
+#   NCCL_IB_DISABLE=1           # 应急对照：退回 TCP，验证问题是否出在网络</code></pre>
+    </div>
+
+    <div class="tw">
+      <table>
+        <thead><tr><th>故障</th><th>第一现场</th><th>排查路径</th></tr></thead>
+        <tbody>
+          <tr><td>busbw 远低于理论带宽</td><td><code>NCCL_DEBUG=INFO</code> 选路日志 + <code>ib_write_bw</code> 单链路</td><td>① NCCL 是否只用了部分 HCA（<code>NCCL_IB_HCA</code> 收敛）→ ② GPU 与 NIC 是否跨 NUMA（<code>nvidia-smi topo -m</code> 出现 SYS）→ ③ 交换机端口是否降速/误码 → ④ TP 是否被切到跨机（改并行策略）</td></tr>
+          <tr><td>训练间歇性 hang</td><td><code>dmesg</code>、网卡/交换机计数器随时间变化</td><td>① RoCE 是否漏配 PFC/ECN 导致丢包重传（看 retrans 计数）→ ② 链路 flap 或光模块故障 → ③ IB 侧子网管理器异常；先在两节点用 <code>ib_write_bw</code> 长跑复现，再隔离到具体链路</td></tr>
+          <tr><td>PFC pause 泛洪</td><td>交换机端口 tx/rx pause 计数陡增</td><td>① 找第一个被 pause 的口，定位“慢消费者”节点（GPU XID、进程 hang）→ ② 检查 ECN 阈值是否过高导致 DCQCN 从不触发 → ③ 核对各交换机 buffer 水线一致性 → ④ 隔离慢节点后观察 pause 是否归零</td></tr>
+          <tr><td>SR-IOV Pod 找不到 VF</td><td><code>kubectl exec</code> 看 <code>/sys/class/net</code> 与 RDMA 设备</td><td>① PF 是否已创建 VF（宿主 <code>lspci | grep VF</code>）→ ② SR-IOV Device Plugin 是否注册该资源 → ③ Multus 的 NetworkAttachmentDefinition 是否正确引用 → ④ VF 是否被宿主或其他 Pod 占用</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>把这条验证链写成集群验收的固定 runbook：<b>新节点上线跑 ①②③，新队列上线跑 ④，任何网络变更后重跑 ④⑤</b>。busbw 的历史曲线留着，出问题先对比“变更是从哪天开始劣化的”。</p>
+  </section>
+
+  <section id="qa">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">05</span>Must Know</p>
+      <h2>五个核心问题</h2>
+    </div>
+
+    <div class="steps">
+      <div class="step"><div><h3>为什么多机训练不能直接走普通 VPC？</h3><p>AllReduce 流量随卡数线性放大，一次同步要搬的梯度是 GB 级；VPC 带宽通常只有 10–25 Gbps 且无 RDMA，通信时间会超过计算时间。加上跨可用区的时延抖动，同步步会互相等待，扩展效率直接崩掉。</p></div></div>
+      <div class="step"><div><h3>RoCEv2 为什么经常比 IB 难运维？</h3><p>IB 的流控与死锁避免内建在协议和子网管理器里，基本免调参；RoCEv2 的“无损”要靠 PFC/ECN/DCQCN 三件套分布在网卡和每台交换机上，任何一处配置漂移都是静默劣化。它便宜，但把网络配置变成了需要变更管理的核心资产。</p></div></div>
+      <div class="step"><div><h3>K8s 里为什么需要 Multus + SR-IOV？</h3><p>Pod 默认只有 CNI 给的一个接口，既上不了管理+算力双平面，也拿不到线速 RDMA。Multus 给 Pod 附加第二个接口（SR-IOV Network），SR-IOV 把物理网卡切成 VF 直通容器，绕开内核转发路径，容器内才能看到裸的 RDMA 设备。</p></div></div>
+      <div class="step"><div><h3>TopologyManager 为何影响机内集合通信？</h3><p>GPU 与网卡若分属不同 NUMA 域，跨 UPI 的 PCIe 转发成为瓶颈，P2P 失效、GPUDirect 退化为经主机内存中转，带宽减半时延翻倍。TopologyManager 按 single-numa-node 把 GPU、NIC、CPU 对齐到同一侧，NVLink 与 P2P 才能同时打满。</p></div></div>
+      <div class="step"><div><h3>为什么推理 P/D 分离也要看 RDMA 带宽？</h3><p>分离开销 = KV Cache 的跨节点搬运量，长上下文下一条请求就是数百 MB。带宽不足时 Decode 实例在等 KV 而不是在算 token，TTFT 与吞吐同时恶化，分离架构的收益被传输链路吃光——所以推理集群的 RDMA 带宽要按 KV 流量模型单独估算。</p></div></div>
+    </div>
+
+    <div class="anchor">
+      <span class="tag">记住这句</span>
+      <p>网络的本质是<b>让多机在通信视角下变成一台机器</b>：机内靠 NVLink，机间靠 RDMA，双平面分离靠设计；而“像一台机器”的程度，用 busbw 曲线说话。</p>
+    </div>
+  </section>
+
+  <div class="next">
+    <a class="btn btn-g" href="platform.html">← 上一篇：平台底座</a>
+    <a class="btn btn-p" href="gitops.html">下一篇：GitOps 与 Argo CD →</a>
+  </div>
+
+  <footer class="foot">
+    <span>AI Infra Atlas · L6 高速互联与网络底座</span>
+    <span><a href="https://fadewalk.github.io/ai-infra-visual-course/" target="_blank" rel="noopener">配套课程：云原生 GPU 集群 ↗</a> · <a href="https://fadewalk.github.io/AI-fundamentals/" target="_blank" rel="noopener">配套手册：AI 基础知识库 ↗</a></span>
+  </footer>
+</main>
+
+<script src="assets/atlas.js"></script>
+<!-- Cloudflare Web Analytics -->
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "030d9a81ab874bf59a41b454ed78dd19"}'></script>
+<!-- End Cloudflare Web Analytics -->
+</body>
+</html>

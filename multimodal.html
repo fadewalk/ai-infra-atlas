@@ -28,6 +28,7 @@
       <a href="training.html">训练</a>
       <a href="inference.html">推理</a>
       <a href="platform.html">平台</a>
+      <a href="network.html">网络</a>
       <a href="gitops.html">GitOps</a>
       <a href="data.html">数据</a>
       <a href="parallel.html">并行</a>
@@ -59,7 +60,7 @@
     <a href="#video">② 视频生成成本</a>
     <a href="#storage">③ 存储与批处理</a>
     <a href="#engine">④ 引擎与调度</a>
-    <a href="#qa">⑤ 常问问答</a>
+    <a href="#qa">⑤ 核心问答</a>
   </div>
 
   <section id="path">
@@ -167,6 +168,25 @@
         </tbody>
       </table>
     </div>
+
+    <div class="code">
+      <div class="code-top"><span class="code-name">DiT 视频生成：耗时与显存拆解估算（数量级参考）</span><button class="copy" type="button">复制</button></div>
+      <pre><code># 以一条 5s / 720p / 50 步去噪的视频为例，三段流水线的计算比重
+# ① Text Encoder：1 次前向，端到端占比通常 &lt;5%；同 prompt 可缓存复用
+# ② DiT 去噪循环：50 步 × 全 token 的注意力+FFN，占总耗时 ~70–85%，主要优化对象
+#    latent tokens ≈ 有效帧数 × (H/16) × (W/16)
+#    例：5s@16fps = 80 帧，3D 时间压缩 4× → ~20 有效帧
+#        tokens ≈ 20 × (720/16) × (1280/16) ≈ 72k
+#        注意力开销随 tokens² 增长，显存峰值靠 FlashAttention 类实现压平
+# ③ VAE Decode：latent → 像素帧，占总耗时 ~10–20%；4K 级输出时显存峰值常出现在这段
+# 显存合计 ≈ DiT 权重 + 激活(随 tokens × 分辨率) + 条件缓存(文本/参考图) + VAE 工作区
+
+# 优化介入点（编号对准上面三段）
+② FlashAttention / 序列并行（context parallel）：tokens 越大收益越大，先做
+② TeaCache / 特征缓存跳步：跳过冗余去噪步，等效于直接砍 N，交互式场景首选
+③ VAE tiled 分块解码：高分辨率时降显存峰值，用时间换空间
+①③ 权重与 VAE 常驻 → 量化（FP8 / W4A8）降带宽提吞吐</code></pre>
+    </div>
   </section>
 
   <section id="storage">
@@ -211,7 +231,7 @@
   <section id="qa">
     <div class="sec-head">
       <p class="kicker"><span class="no">05</span>Must Know</p>
-      <h2>五个必答题</h2>
+      <h2>五个核心问题</h2>
     </div>
     <div class="steps">
       <div class="step"><div><h3>为什么视频生成比 LLM 推理更容易 OOM？</h3><p>视频 token 由时间×空间展开，分辨率和帧数一涨，token 数和注意力显存平方级/线性放大；再加上 DiT 多步去噪与高分辨率解码，显存峰值远高于同参数文本模型。</p></div></div>

@@ -28,6 +28,7 @@
       <a href="training.html">训练</a>
       <a href="inference.html">推理</a>
       <a href="platform.html">平台</a>
+      <a href="network.html">网络</a>
       <a href="gitops.html">GitOps</a>
       <a class="on" href="data.html">数据</a>
       <a href="parallel.html">并行</a>
@@ -59,7 +60,7 @@
     <a href="#budget">② Token 预算</a>
     <a href="#quality">③ 质量与版本</a>
     <a href="#debug">④ 加载排障</a>
-    <a href="#qa">⑤ 常问问答</a>
+    <a href="#qa">⑤ 核心问答</a>
   </div>
 
   <section id="flow">
@@ -196,12 +197,33 @@ global_batch_tokens = micro_batch × seq_len × grad_accum × DP
         </tbody>
       </table>
     </div>
+
+    <div class="code">
+      <div class="code-top"><span class="code-name">最小 DataLoader IO / CPU 瓶颈定位</span><button class="copy" type="button">复制</button></div>
+      <pre><code># 1. 把一个 step 拆成「等数据」和「算」两段（训练脚本里打点）
+t0 = time.perf_counter()
+batch = next(loader_it)                  # 纯数据等待：DataLoader 取 batch
+data_wait_s = time.perf_counter() - t0
+# step_time - data_wait_s ≈ 前向 + 反向 + 优化器
+# 判定：data_wait / step_time &gt; 10%，且 GPU util 周期性掉零 → 输入侧瓶颈，不是算力问题
+
+# 2. 逐项核对 DataLoader 三个开关
+#    num_workers      从 (CPU 核数 / GPU 卡数) 附近起调，观察 worker CPU 是否打满再增减
+#    prefetch_factor  每 worker 预取的 batch 数（默认 2），IO 抖动时先提到 4~8
+#    pin_memory       True 并配合 to(device, non_blocking=True)，减少 H2D 拷贝阻塞
+DataLoader(ds, batch_size=32, num_workers=8, prefetch_factor=4,
+           pin_memory=True, persistent_workers=True)
+
+# 3. 共享内存：多 worker 传 batch 走 /dev/shm，容器默认只有 64M，会卡死或 OOM
+df -h /dev/shm
+# K8s：挂 emptyDir + medium: Memory 调大 shm，别让 worker 卡在进程间传输上</code></pre>
+    </div>
   </section>
 
   <section id="qa">
     <div class="sec-head">
       <p class="kicker"><span class="no">05</span>Must Know</p>
-      <h2>五个必答题</h2>
+      <h2>五个核心问题</h2>
     </div>
     <div class="steps">
       <div class="step"><div><h3>为什么 GPU 利用率低，不一定是算力不够？</h3><p>先看是否周期性掉零：掉零多半在等数据（DataLoader/IO/解码），持续低且 SM active 低可能是通信或调度；用逐卡 DCGM + step 打点把时间拆成算/等/存/空闲。</p></div></div>
