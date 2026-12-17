@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Infra 掌握蓝图 · 六层能力与三个 Capstone | AI Infra Atlas</title>
+<meta name="description" content="AI Infra 六层能力矩阵：模型认知、单卡性能、分布式训练、推理服务、K8s 平台、生产治理，附三个端到端 Capstone 与验收清单。">
+<meta name="theme-color" content="#0b62c4">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://fadewalk.github.io/ai-infra-atlas/blueprint.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="AI Infra 掌握蓝图 · 六层能力与三个 Capstone | AI Infra Atlas">
+<meta property="og:description" content="AI Infra 六层能力矩阵：模型认知、单卡性能、分布式训练、推理服务、K8s 平台、生产治理，附三个端到端 Capstone 与验收清单。">
+<meta property="og:url" content="https://fadewalk.github.io/ai-infra-atlas/blueprint.html">
+<meta property="og:image" content="https://fadewalk.github.io/ai-infra-atlas/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="assets/atlas.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="index.html"><span class="brand-mark">AI</span><span>AI Infra Atlas<small>CLOUD NATIVE · GPU</small></span></a>
+    <nav class="nav">
+      <a href="index.html">地图</a>
+      <a href="gpu.html">算力</a>
+      <a href="scheduling.html">调度</a>
+      <a href="training.html">训练</a>
+      <a href="inference.html">推理</a>
+      <a href="platform.html">平台</a>
+      <a href="gitops.html">GitOps</a>
+      <a href="data.html">数据</a>
+      <a href="parallel.html">并行</a>
+      <a href="eval.html">评测</a>
+      <a href="agentops.html">Agent</a>
+      <a href="governance.html">治理</a>
+      <a href="multimodal.html">多模态</a>
+      <a class="on" href="blueprint.html">蓝图</a>
+      <a href="extend.html">KubeBuilder</a>
+      <a href="https://fadewalk.github.io/ai-infra-visual-course/" target="_blank" rel="noopener">课程 ↗</a>
+      <a href="https://fadewalk.github.io/AI-fundamentals/" target="_blank" rel="noopener">手册 ↗</a>
+    </nav>
+    <button class="theme-btn" id="themeBtn" type="button">◐</button>
+    <div class="pbar" id="pbar"></div>
+  </div>
+</header>
+
+<main class="page narrow">
+  <p class="crumb"><a href="index.html">ATLAS</a> / 掌握蓝图与 Capstone</p>
+
+  <div class="hero" style="padding:26px 0 6px">
+    <p class="eyebrow"><i></i>Blueprint · 从知识地图到能力闭环</p>
+    <h1>AI Infra 六层掌握蓝图：<br>每一层都要能画、能算、能排障</h1>
+    <p class="lead">Atlas 解决“知道有什么”，这张蓝图解决“学到什么程度算会”。六层能力从模型认知到生产治理，最后用三个端到端项目把所有专题串起来。</p>
+  </div>
+
+  <div class="anchor-strip">
+    <a href="#roadmap">① 六层路线</a>
+    <a href="#matrix">② 能力矩阵</a>
+    <a href="#caps">③ 三个 Capstone</a>
+    <a href="#check">④ 验收清单</a>
+    <a href="#qa">⑤ 常问问答</a>
+  </div>
+
+  <section id="roadmap">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">01</span>Roadmap</p>
+      <h2>六层能力路线：从能说到能做</h2>
+      <p>不要按组件背，要按“问题 → 链路 → 数字 → 故障”四件事走一遍。每一层都对应 Atlas 专题与课程页面，学完能立刻去做一道计算题或排障题。</p>
+    </div>
+    <figure class="figure">
+      <div class="fig-scroll">
+        <svg viewBox="0 0 960 410" role="img" aria-label="AI Infra 六层掌握蓝图：模型认知、单卡性能、分布式训练、推理服务、K8s 平台、生产治理，下面是三个端到端 Capstone 项目">
+          <defs>
+            <marker id="b-ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" style="fill:var(--blue)"/></marker>
+          </defs>
+          <text x="20" y="24" class="mono">BLUEPRINT / 六层能力 + 三个端到端项目：能画、能算、能排障</text>
+
+          <rect x="20" y="48" width="138" height="96" rx="10" class="bx-a"/>
+          <text x="34" y="74" class="t2">01 模型认知</text>
+          <text x="34" y="96" class="s">Transformer</text>
+          <text x="34" y="114" class="s">KV Cache · 量化</text>
+          <text x="34" y="132" class="mono">说清显存/算力</text>
+          <path d="M162 96 H182" class="flow" marker-end="url(#b-ar)"/>
+
+          <rect x="188" y="48" width="138" height="96" rx="10" class="bx-a"/>
+          <text x="202" y="74" class="t2">02 单卡性能</text>
+          <text x="202" y="96" class="s">GPU · CUDA</text>
+          <text x="202" y="114" class="s">Roofline · NCCL</text>
+          <text x="202" y="132" class="mono">手算显存/带宽</text>
+          <path d="M330 96 H350" class="flow" marker-end="url(#b-ar)"/>
+
+          <rect x="356" y="48" width="138" height="96" rx="10" class="bx-t"/>
+          <text x="370" y="74" class="t2">03 分布式训练</text>
+          <text x="370" y="96" class="s">DP/TP/PP/EP</text>
+          <text x="370" y="114" class="s">FSDP · 后训练</text>
+          <text x="370" y="132" class="mono">拆并行 / 算 MFU</text>
+          <path d="M498 96 H518" class="flow" marker-end="url(#b-ar)"/>
+
+          <rect x="524" y="48" width="138" height="96" rx="10" class="bx-t"/>
+          <text x="538" y="74" class="t2">04 推理服务</text>
+          <text x="538" y="96" class="s">vLLM/SGLang</text>
+          <text x="538" y="114" class="s">KV · P/D · 路由</text>
+          <text x="538" y="132" class="mono">估吞吐/延迟/成本</text>
+          <path d="M666 96 H686" class="flow" marker-end="url(#b-ar)"/>
+
+          <rect x="692" y="48" width="138" height="96" rx="10" class="bx-v"/>
+          <text x="706" y="74" class="t2">05 K8s 平台</text>
+          <text x="706" y="96" class="s">GPU · 调度</text>
+          <text x="706" y="114" class="s">存储/网络/GitOps</text>
+          <text x="706" y="132" class="mono">设计多租户平台</text>
+          <path d="M834 96 H852" class="flow" marker-end="url(#b-ar)"/>
+
+          <rect x="858" y="48" width="82" height="96" rx="10" class="bx-b"/>
+          <text x="870" y="74" class="t2">06 治理</text>
+          <text x="870" y="96" class="s">评测</text>
+          <text x="870" y="114" class="s">安全/FinOps</text>
+          <text x="870" y="132" class="mono">证据闭环</text>
+
+          <text x="20" y="190" class="t2">三个 Capstone：把知识串成能讲出来的项目</text>
+
+          <rect x="20" y="208" width="296" height="150" rx="10" class="bx-a"/>
+          <text x="36" y="236" class="t2">项目 A · 7B 模型从 0 到上线</text>
+          <text x="36" y="260" class="s">数据快照 → SFT/对齐 → 并行训练</text>
+          <text x="36" y="280" class="s">→ 离线评测门禁 → vLLM 部署</text>
+          <text x="36" y="300" class="s">→ 灰度/回滚 → SLO 与成本看板</text>
+          <text x="36" y="326" class="mono">交付：架构图 + 评测报告 + 容量表</text>
+          <text x="36" y="346" class="mono">验收：能解释每个数字的来源</text>
+
+          <rect x="332" y="208" width="296" height="150" rx="10" class="bx-t"/>
+          <text x="348" y="236" class="t2">项目 B · 多租户 GPU 平台</text>
+          <text x="348" y="260" class="s">Kueue 队列 + HAMi/DRA 切分</text>
+          <text x="348" y="280" class="s">+ KubeBuilder Operator + GitOps</text>
+          <text x="348" y="300" class="s">+ 权限/审计/配额/成本分摊</text>
+          <text x="348" y="326" class="mono">交付：平台架构图 + 故障演练记录</text>
+          <text x="348" y="346" class="mono">验收：卡住时能逐层定位与恢复</text>
+
+          <rect x="644" y="208" width="296" height="150" rx="10" class="bx-v"/>
+          <text x="660" y="236" class="t2">项目 C · 生产级 RAG / Agent</text>
+          <text x="660" y="260" class="s">Gateway + 模型池 + 检索 + MCP 沙箱</text>
+          <text x="660" y="280" class="s">+ tracing + 评测集 + 安全护栏</text>
+          <text x="660" y="300" class="s">+ 成本/配额/租户隔离</text>
+          <text x="660" y="326" class="mono">交付：trace 截图 + 评测对比 + 回滚预案</text>
+          <text x="660" y="346" class="mono">验收：坏例能定位、能回流、能回归</text>
+
+          <text x="20" y="392" class="mono" style="fill:var(--amber)">判断掌握的标准：能画链路、能算数量级、能说出一个反例、能给出一次排障顺序。</text>
+        </svg>
+      </div>
+      <figcaption><b>读图：</b>六层不是孤立的，推理服务会反推平台调度与网络，训练并行会反推数据供给与存储；三个 Capstone 分别代表“模型上线”“平台建设”“应用生产化”三条主线。</figcaption>
+    </figure>
+  </section>
+
+  <section id="matrix">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">02</span>Skill matrix</p>
+      <h2>六层能力矩阵：必须掌握与验收标准</h2>
+    </div>
+    <div class="tw">
+      <table>
+        <thead><tr><th>层级</th><th>必须掌握</th><th>能算 / 能画 / 能排</th><th>对应专题</th></tr></thead>
+        <tbody>
+          
+          <tr><td>01 模型认知</td><td>Transformer、Attention、KV Cache、Token、量化、评测指标</td><td>能算 7B/70B 推理显存；能画一次生成请求；能解释 TTFT/TPOT</td><td><a href="inference.html">推理</a> · <a href="eval.html">评测</a></td></tr>
+          <tr><td>02 单卡性能</td><td>GPU 架构、SM/HBM、CUDA/Triton、Roofline、NCCL、RDMA</td><td>能算显存带宽/算力瓶颈；能看 SM active 与 busbw 判断卡在哪</td><td><a href="gpu.html">算力</a> · <a href="platform.html">平台</a></td></tr>
+          <tr><td>03 分布式训练</td><td>DP/TP/PP/EP/CP、ZeRO/FSDP、Megatron、checkpoint、MFU、SFT/DPO/GRPO</td><td>能把 70B 训练拆成并行组合；能算显存与 MFU；能定位拖尾/气泡</td><td><a href="parallel.html">分布式训练</a> · <a href="training.html">训练</a></td></tr>
+          <tr><td>04 推理服务</td><td>vLLM/SGLang、Continuous Batching、KV 复用、P/D 分离、投机解码、Router/Gateway、SLO</td><td>能算 KV 容量与并发；能估 $/1M tokens；能定位首 token 慢/吐字慢</td><td><a href="inference.html">推理</a> · <a href="agentops.html">Agent</a></td></tr>
+          <tr><td>05 K8s 平台</td><td>Device Plugin/DRA、HAMi、Kueue/Volcano、网络/存储、Operator、GitOps/Rollouts</td><td>能画 GPU Pod 准入链路；能设计多租户队列与配额；能排 Pending/OOM/漂移</td><td><a href="scheduling.html">调度</a> · <a href="gitops.html">GitOps</a> · <a href="extend.html">KubeBuilder</a></td></tr>
+          <tr><td>06 生产治理</td><td>评测门禁、Tracing、安全隔离、供应链、FinOps、多模态成本</td><td>能设计评测闭环与回滚；能算清租户成本；能说出安全红线和审计证据</td><td><a href="eval.html">评测</a> · <a href="governance.html">治理</a> · <a href="multimodal.html">多模态</a></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="caps">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">03</span>Capstones</p>
+      <h2>三个端到端 Capstone：把 Atlas 串成作品</h2>
+      <p>每个项目都不要求你有真卡：可以用小模型 + 模拟指标 + Kind 集群完成设计与推演，但交付物必须包含链路图、数量级预算、故障演练和评测证据。</p>
+    </div>
+    <div class="steps">
+      <div class="step"><div><h3>Capstone A · 7B 模型从 0 到上线</h3><p><b>步骤：</b>数据快照与去重 → SFT/偏好对齐 → 并行训练方案与显存预算 → 离线评测（规则 + golden set + LLM-as-judge 校准）→ vLLM/SGLang 部署 → Argo Rollouts 金丝雀 → TTFT/TPOT/成本看板。<br><b>交付：</b>一张端到端架构图、一份评测报告、一张容量/成本表。<br><b>验收：</b>能回答“为什么切 TP/PP”“为什么这个评测集可信”“P99 变差时先查哪三处”。</p></div></div>
+      <div class="step"><div><h3>Capstone B · 多租户 GPU 平台</h3><p><b>步骤：</b>命名空间/RBAC/NetworkPolicy → Kueue 队列配额 → HAMi/DRA 切分 → KubeBuilder Operator 管理训练/推理任务 → GitOps 交付 → 权限审计与成本分摊看板 → 故障演练（卡死/漂移/配额争抢）。<br><b>交付：</b>平台架构图、配额与升级路径、故障演练记录。<br><b>验收：</b>能解释每个隔离层次、能算清一个租户的卡时与 $/token、能定位 Pending 的三类原因。</p></div></div>
+      <div class="step"><div><h3>Capstone C · 生产级 RAG / Agent 服务</h3><p><b>步骤：</b>LLM Gateway 路由 → 模型池 → 文档解析/切分/Embedding/向量库/Rerank → Agent Runtime + MCP 工具沙箱 → tracing（OpenTelemetry/Langfuse）→ 评测集与安全护栏 → 坏例回流。<br><b>交付：</b>一条完整 trace、离线/线上评测对比、安全与回滚预案。<br><b>验收：</b>答错能判定检索 or 生成问题；工具调用有隔离与审计；单任务成本与 P99 可观测。</p></div></div>
+    </div>
+  </section>
+
+  <section id="check">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">04</span>Checklist</p>
+      <h2>复盘验收清单：一条一条打勾</h2>
+    </div>
+    <div class="tw">
+      <table>
+        <thead><tr><th>验收项</th><th>标准</th></tr></thead>
+        <tbody>
+          
+          <tr><td>能画</td><td>白板上画出“数据→训练→权重→评测→网关→引擎→平台/Agent”的主线，并标出每层一个瓶颈</td></tr>
+          <tr><td>能算</td><td>任取 7B/70B 模型、固定 GPU 与序列长度，算出显存、吞吐、并发、每百万 token 成本的数量级</td></tr>
+          <tr><td>能排</td><td>给定“GPU 利用率低 / Pending / OutOfSync / 首 token 慢 / RAG 答错”任选两个场景，说出前三个检查项</td></tr>
+          <tr><td>能讲</td><td>用 3 分钟讲完一个 Capstone，能说出一个反例和一个取舍（为什么不用 X）</td></tr>
+          <tr><td>有证据</td><td>有截图、trace、评测对比或故障演练记录，而不是只有概念复述</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout key">
+      <span class="ic">◆</span>
+      <p><b>使用方式：</b>第一遍只看每层的“必须掌握”；第二遍挑一条主线做计算；第三遍做 Capstone。不需要一次学完六层，但每层都要留下一个能复盘的产物。</p>
+    </div>
+  </section>
+
+  <section id="qa">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">05</span>Must Know</p>
+      <h2>五个必答题</h2>
+    </div>
+    <div class="steps">
+      <div class="step"><div><h3>为什么先补数据、并行、评测？</h3><p>因为它们决定模型能不能训、能不能稳定上线、能不能持续变好；组件和调度是手段，数据→训练→评测→发布才是主链路。</p></div></div>
+      <div class="step"><div><h3>学习 AI Infra 最容易犯什么错？</h3><p>只背组件名和概念，不会算数量级、不会画链路、不会排障；到现场被问“为什么卡在这里”就答不上来。每个专题都要落到一个数字或一次排查。</p></div></div>
+      <div class="step"><div><h3>没有 GPU 能做 Capstone 吗？</h3><p>可以。用 Kind + 小模型 + 模拟指标完成设计、配置与推演；重点是链路、预算、评测与故障演练的可解释性，而不是跑出多大吞吐。</p></div></div>
+      <div class="step"><div><h3>三个 Capstone 怎么排优先级？</h3><p>先做 A（模型上线全链路），再做 B（多租户 GPU 平台），最后 C（Agent/RAG）；A 覆盖主链路，B 强化平台深度，C 补应用侧与可观测。</p></div></div>
+      <div class="step"><div><h3>怎么判断自己掌握了？</h3><p>能画、能算、能排、能讲、有证据：每层能说出一个真实取舍和一个反例，并留下评测/演练产物。</p></div></div>
+    </div>
+    <div class="anchor">
+      <span class="tag">记住这句</span>
+      <p>知识地图给你坐标，<b>蓝图给你验收标准，Capstone 给你证据</b>——三者合在一起，才算真的掌握 AI Infra。</p>
+    </div>
+  </section>
+
+  <div class="next">
+    <a class="btn btn-g" href="multimodal.html">← 上一层：多模态与视频生成</a>
+    <a class="btn btn-p" href="extend.html">KubeBuilder 扩展 →</a>
+  </div>
+
+  <footer class="foot">
+    <span>AI Infra Atlas · 掌握蓝图与 Capstone</span>
+    <span><a href="https://fadewalk.github.io/ai-infra-visual-course/" target="_blank" rel="noopener">配套课程：学习路线 ↗</a> · <a href="https://fadewalk.github.io/ai-infra-visual-course/plan.html" target="_blank" rel="noopener">四周实操计划 ↗</a></span>
+  </footer>
+</main>
+
+<script src="assets/atlas.js"></script>
+<!-- Cloudflare Web Analytics -->
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "030d9a81ab874bf59a41b454ed78dd19"}'></script>
+<!-- End Cloudflare Web Analytics -->
+</body>
+</html>

@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>分布式训练与后训练 · DP/TP/PP/EP/CP 与 GRPO | AI Infra Atlas</title>
+<meta name="description" content="分布式训练并行策略、显存与 MFU 计算、FSDP/Megatron/DeepSpeed 选型，以及 SFT/DPO/GRPO 后训练链路。">
+<meta name="theme-color" content="#0b62c4">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://fadewalk.github.io/ai-infra-atlas/parallel.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="分布式训练与后训练 · DP/TP/PP/EP/CP 与 GRPO | AI Infra Atlas">
+<meta property="og:description" content="分布式训练并行策略、显存与 MFU 计算、FSDP/Megatron/DeepSpeed 选型，以及 SFT/DPO/GRPO 后训练链路。">
+<meta property="og:url" content="https://fadewalk.github.io/ai-infra-atlas/parallel.html">
+<meta property="og:image" content="https://fadewalk.github.io/ai-infra-atlas/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="assets/atlas.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="index.html"><span class="brand-mark">AI</span><span>AI Infra Atlas<small>CLOUD NATIVE · GPU</small></span></a>
+    <nav class="nav">
+      <a href="index.html">地图</a>
+      <a href="gpu.html">算力</a>
+      <a href="scheduling.html">调度</a>
+      <a href="training.html">训练</a>
+      <a href="inference.html">推理</a>
+      <a href="platform.html">平台</a>
+      <a href="gitops.html">GitOps</a>
+      <a href="data.html">数据</a>
+      <a class="on" href="parallel.html">并行</a>
+      <a href="eval.html">评测</a>
+      <a href="agentops.html">Agent</a>
+      <a href="governance.html">治理</a>
+      <a href="multimodal.html">多模态</a>
+      <a href="blueprint.html">蓝图</a>
+      <a href="extend.html">KubeBuilder</a>
+      <a href="https://fadewalk.github.io/ai-infra-visual-course/" target="_blank" rel="noopener">课程 ↗</a>
+      <a href="https://fadewalk.github.io/AI-fundamentals/" target="_blank" rel="noopener">手册 ↗</a>
+    </nav>
+    <button class="theme-btn" id="themeBtn" type="button">◐</button>
+    <div class="pbar" id="pbar"></div>
+  </div>
+</header>
+
+<main class="page narrow">
+  <p class="crumb"><a href="index.html">ATLAS</a> / L10 · 分布式训练与后训练</p>
+
+  <div class="hero" style="padding:26px 0 6px">
+    <p class="eyebrow"><i></i>Layer 10 · Distributed Training &amp; Post-training</p>
+    <h1>一张卡放不下，<br>才需要分布式训练这张图</h1>
+    <p class="lead">DP / TP / PP / EP / CP 不是五个名词，而是五个切分维度：切数据、切矩阵、切层、切专家、切序列。切完还要算清显存、通信与故障域；后训练再把“训练器 + Rollout 引擎”拼成一条流水线。</p>
+  </div>
+
+  <div class="anchor-strip">
+    <a href="#parallel">① 五个维度</a>
+    <a href="#mfu">② 显存与 MFU</a>
+    <a href="#post">③ 后训练链路</a>
+    <a href="#compare">④ 框架选型</a>
+    <a href="#qa">⑤ 常问问答</a>
+  </div>
+
+  <section id="parallel">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">01</span>Parallelism</p>
+      <h2>五个切分维度：先决定切什么，再决定切多少</h2>
+      <p>分布式训练的第一原则不是“卡越多越好”，而是“哪块显存先爆、哪种通信最快”。</p>
+    </div>
+    <figure class="figure">
+      <div class="fig-scroll">
+        <svg viewBox="0 0 960 460" role="img" aria-label="分布式训练五个并行维度：DP 数据并行、TP 张量并行、PP 流水线并行、EP 专家并行、CP 上下文并行">
+          <defs>
+            <marker id="p-ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" style="fill:var(--blue)"/></marker>
+            <marker id="p-aa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" style="fill:var(--amber)"/></marker>
+          </defs>
+          <text x="20" y="24" class="mono">PARALLEL / 五个切分维度：切数据、切矩阵、切层、切专家、切序列</text>
+
+          <rect x="20" y="48" width="176" height="142" rx="10" class="bx-a"/>
+          <text x="36" y="76" class="t2">DP · 数据并行</text>
+          <text x="36" y="100" class="s">每卡一份完整模型</text>
+          <text x="36" y="120" class="s">切不同 batch 数据</text>
+          <text x="36" y="146" class="mono">通信：AllReduce</text>
+          <text x="36" y="166" class="mono">域：节点内 / 跨机</text>
+
+          <rect x="212" y="48" width="176" height="142" rx="10" class="bx-t"/>
+          <text x="228" y="76" class="t2">TP · 张量并行</text>
+          <text x="228" y="100" class="s">按矩阵行/列切层</text>
+          <text x="228" y="120" class="s">每卡只放部分权重</text>
+          <text x="228" y="146" class="mono">通信：AllReduce</text>
+          <text x="228" y="166" class="mono">域：机内 NVLink 优先</text>
+
+          <rect x="404" y="48" width="176" height="142" rx="10" class="bx-v"/>
+          <text x="420" y="76" class="t2">PP · 流水线并行</text>
+          <text x="420" y="100" class="s">按层切成多个 stage</text>
+          <text x="420" y="120" class="s">micro-batch 填流水线</text>
+          <text x="420" y="146" class="mono">通信：Stage 间激活</text>
+          <text x="420" y="166" class="mono">代价：气泡（bubble）</text>
+
+          <rect x="596" y="48" width="176" height="142" rx="10" class="bx-b"/>
+          <text x="612" y="76" class="t2">EP · 专家并行</text>
+          <text x="612" y="100" class="s">MoE 专家分布到各卡</text>
+          <text x="612" y="120" class="s">token 按路由发往专家</text>
+          <text x="612" y="146" class="mono">通信：All-to-All</text>
+          <text x="612" y="166" class="mono">重点：负载均衡</text>
+
+          <rect x="788" y="48" width="152" height="142" rx="10" class="bx"/>
+          <text x="804" y="76" class="t2">CP · 上下文并行</text>
+          <text x="804" y="100" class="s">长序列切段到各卡</text>
+          <text x="804" y="120" class="s">Ring / 分块注意力</text>
+          <text x="804" y="146" class="mono">通信：KV / 激活交换</text>
+          <text x="804" y="166" class="mono">场景：长上下文训练</text>
+
+          <text x="20" y="224" class="t2">真实训练通常是组合：DP × TP × PP × EP × CP</text>
+          <text x="20" y="248" class="s">例：64 卡训练 70B / MoE → 跨机 DP=4 × 单机 TP=8，或 PP=4 × TP=4 × DP=4；有 MoE 再加 EP。</text>
+
+          <rect x="20" y="268" width="920" height="128" rx="12" class="z"/>
+          <text x="36" y="292" class="mono">显存与通信的取舍：先切显存最大的那块，再让通信落在最快的域</text>
+          <rect x="40" y="308" width="200" height="66" rx="9" class="bx"/>
+          <text x="56" y="332" class="t2">权重 / 梯度 / 优化器状态</text>
+          <text x="56" y="353" class="s">FSDP / ZeRO 分片；TP 也切权重</text>
+          <rect x="260" y="308" width="200" height="66" rx="9" class="bx"/>
+          <text x="276" y="332" class="t2">激活显存</text>
+          <text x="276" y="353" class="s">梯度检查点、PP 切层、CP 切序列</text>
+          <rect x="480" y="308" width="200" height="66" rx="9" class="bx"/>
+          <text x="496" y="332" class="t2">通信压力</text>
+          <text x="496" y="353" class="s">TP机内；PP/DP跨机；EP 看路由</text>
+          <rect x="700" y="308" width="220" height="66" rx="9" class="bx"/>
+          <text x="716" y="332" class="t2">故障域</text>
+          <text x="716" y="353" class="s">卡多故障多；ckpt + 秒级重调度</text>
+
+          <text x="20" y="430" class="mono" style="fill:var(--amber)">经验规则：TP 不超过单机 NVLink 域；PP 用 micro-batch 塞气泡；DP 扩吞吐；EP 看路由均衡；CP 只在长序列时开启。</text>
+        </svg>
+      </div>
+      <figcaption><b>读图：</b>TP 切矩阵、PP 切层、DP 切数据、EP 切专家、CP 切序列。工程上最常见的组合是“机内 TP + 节点间 DP”，大模型再加 PP；MoE 模型才需要认真考虑 EP 的 All-to-All。</figcaption>
+    </figure>
+  </section>
+
+  <section id="mfu">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">02</span>Memory &amp; MFU</p>
+      <h2>显存账与 MFU：训练性能的两个硬指标</h2>
+    </div>
+    <div class="code">
+      <div class="code-top"><span class="code-name">显存与吞吐怎么估</span><button class="copy" type="button">复制</button></div>
+      <pre><code>训练状态显存 ≈ 参数量 × (权重 bytes + 梯度 bytes + 优化器状态 bytes)
+# Adam 混合精度常见口径：约 16 B/参数；7B ≈ 112 GB；70B ≈ 1.1 TB
+激活显存 ≈ batch × seq_len × hidden × layers × 系数（用梯度检查点可大幅降低）
+
+单步计算量 ≈ 6 × 参数量 × 有效 token 数   （因果 LM 经验近似）
+MFU = 实际达成 FLOPs/s ÷ 峰值 FLOPs/s
+     = 6 × N × tokens/s ÷ peak_FLOPS
+
+# 例：7B 模型单步处理 2M token，耗时 10s：
+# 6 × 7e9 × 2e6 / 10 ≈ 8.4e15 FLOPs/s；H100 密集 FP16 约 1e15 级/卡 → 多卡效率要按卡数折算</code></pre>
+    </div>
+    <div class="tw">
+      <table>
+        <thead><tr><th>并行</th><th>切什么</th><th>主要通信</th><th>显存收益</th><th>典型位置</th></tr></thead>
+        <tbody>
+          
+          <tr><td>DP / FSDP</td><td>数据 + 优化器状态分片</td><td>AllReduce / ReduceScatter + AllGather</td><td>中（FSDP 可切权重/梯度/优化器）</td><td>跨节点扩吞吐</td></tr>
+          <tr><td>TP</td><td>层内矩阵（行/列）</td><td>AllReduce / AllGather（高频）</td><td>高（切权重）</td><td>单机 NVLink 域内</td></tr>
+          <tr><td>PP</td><td>按层切 stage</td><td>Stage 间激活传递（低频）</td><td>高（切层）</td><td>跨机，配 micro-batch 填气泡</td></tr>
+          <tr><td>EP</td><td>MoE 专家</td><td>All-to-All（路由流量大）</td><td>高（专家分散）</td><td>MoE，需看负载均衡</td></tr>
+          <tr><td>CP / SP</td><td>序列长度</td><td>Ring / 分块注意力交换 KV</td><td>中（切激活）</td><td>长上下文训练</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="post">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">03</span>Post-training</p>
+      <h2>后训练链路：训练器和 Rollout 引擎要各司其职</h2>
+      <p>SFT 之后的对齐阶段，重点是偏好数据、奖励/优势估计和采样吞吐。GRPO/PPO 的瓶颈经常不在 trainer，而在 rollout 采样和权重同步。</p>
+    </div>
+    <figure class="figure">
+      <div class="fig-scroll">
+        <svg viewBox="0 0 960 360" role="img" aria-label="后训练链路：SFT 数据训练基座模型，偏好数据做 DPO 或训练 Reward Model 与 Rollout 做 GRPO/PPO，更新训练器并同步权重到推理引擎，最后评测与发布">
+          <defs>
+            <marker id="q-ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" style="fill:var(--blue)"/></marker>
+            <marker id="q-aa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" style="fill:var(--amber)"/></marker>
+          </defs>
+          <text x="20" y="24" class="mono">POST-TRAINING / 从 SFT 到偏好对齐：训练器 + Rollout 双引擎</text>
+
+          <rect x="20" y="52" width="160" height="72" rx="10" class="bx-a"/>
+          <text x="36" y="80" class="t2">基座模型</text>
+          <text x="36" y="102" class="s">预训练权重</text>
+          <path d="M186 88 H216" class="flow" marker-end="url(#q-ar)"/>
+
+          <rect x="222" y="52" width="170" height="72" rx="10" class="bx-t"/>
+          <text x="238" y="80" class="t2">SFT 监督微调</text>
+          <text x="238" y="102" class="s">指令 · 对话 · 格式</text>
+          <path d="M398 88 H428" class="flow" marker-end="url(#q-ar)"/>
+
+          <rect x="434" y="52" width="184" height="72" rx="10" class="bx-v"/>
+          <text x="450" y="80" class="t2">偏好 / 奖励数据</text>
+          <text x="450" y="102" class="s">chosen / rejected · 规则</text>
+          <path d="M624 88 H654" class="flow" marker-end="url(#q-ar)"/>
+
+          <rect x="660" y="52" width="280" height="72" rx="10" class="bx-b"/>
+          <text x="676" y="80" class="t2">RL 后训练：GRPO / PPO</text>
+          <text x="676" y="102" class="s">Rollout 采样 → Reward → 优势估计 → 更新</text>
+
+          <path d="M800 130 V176" class="flow" marker-end="url(#q-ar)"/>
+          <text x="810" y="158" class="mono" style="fill:var(--blue)">trainer ↔ rollout</text>
+
+          <rect x="620" y="184" width="320" height="80" rx="10" class="bx"/>
+          <text x="636" y="212" class="t2">双引擎协作</text>
+          <text x="636" y="234" class="s">Rollout 推理引擎（vLLM/SGLang）批量采样</text>
+          <text x="636" y="252" class="s">Trainer 计算 logprob / reward / loss，周期性同步权重</text>
+
+          <path d="M614 224 H566" class="flow" marker-end="url(#q-ar)"/>
+          <rect x="360" y="184" width="198" height="80" rx="10" class="bx-t"/>
+          <text x="376" y="212" class="t2">评测与回归</text>
+          <text x="376" y="234" class="s">准确率 · 格式 · 安全</text>
+          <text x="376" y="252" class="mono">不许只看训练 reward</text>
+
+          <path d="M354 224 H306" class="flow" marker-end="url(#q-ar)"/>
+          <rect x="100" y="184" width="200" height="80" rx="10" class="bx-a"/>
+          <text x="116" y="212" class="t2">模型 Registry / 发布</text>
+          <text x="116" y="234" class="s">权重 · tokenizer · 版本</text>
+          <text x="116" y="252" class="mono">对应 GitOps 灰度</text>
+
+          <path d="M200 270 V316 Q200 330 216 330 H818 Q834 330 834 314 V280" class="back" marker-end="url(#q-aa)"/>
+          <text x="300" y="350" class="mono" style="fill:var(--amber)">评测退化 / 奖励作弊 → 回滚 prompt、数据、KL 约束或学习率</text>
+        </svg>
+      </div>
+      <figcaption><b>读图：</b>后训练不是“再训一下”，而是一个闭环系统：Rollout 引擎生产轨迹，Trainer 算 loss 更新权重，周期性把新权重同步回推理引擎；评测/安全回归决定能不能进 Registry。</figcaption>
+    </figure>
+    <div class="tw">
+      <table>
+        <thead><tr><th>方法</th><th>要几个模型</th><th>核心机制</th><th>Infra 关注点</th></tr></thead>
+        <tbody>
+          
+          <tr><td>SFT</td><td>基座 + 数据</td><td>监督 token 交叉熵</td><td>数据质量、packing、loss mask、显存</td></tr>
+          <tr><td>DPO</td><td>策略 + 参考（可共享/卸载）</td><td>偏好对直接优化，不需 Reward Model</td><td>参考模型显存、β 控制、偏好数据质量</td></tr>
+          <tr><td>PPO</td><td>策略 + Value + Reward + 参考</td><td>在线 rollout + 优势估计 + KL 约束</td><td>4 模型显存、rollout/trainer 编排、权重同步</td></tr>
+          <tr><td>GRPO</td><td>策略 + 参考 + 奖励函数</td><td>同一 prompt 多次采样，组内标准化作优势</td><td>采样吞吐、分组大小、奖励可验证性</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="compare">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">04</span>Frameworks</p>
+      <h2>框架怎么选：别把所有问题交给一个按钮</h2>
+    </div>
+    <div class="tw">
+      <table>
+        <thead><tr><th>框架 / 组合</th><th>强项</th><th>适合</th><th>注意</th></tr></thead>
+        <tbody>
+          
+          <tr><td>PyTorch DDP</td><td>最简单、成熟</td><td>单机多卡 / 小模型数据并行</td><td>模型必须能完整放进一张卡</td></tr>
+          <tr><td>FSDP / DeepSpeed ZeRO</td><td>参数/梯度/优化器状态分片，配置灵活</td><td>大模型全参 / 微调</td><td>通信量随分片增加；ZeRO-3 跨机要评估带宽</td></tr>
+          <tr><td>Megatron-LM</td><td>TP/PP/EP/CP 工程化强，性能上限高</td><td>大规模预训练 / MoE</td><td>改造成本高，版本与 kernel 生态要跟</td></tr>
+          <tr><td>Ray Train / KubeRay</td><td>分布式作业编排、弹性与多机调度</td><td>多机实验、超参搜索、异构任务</td><td>与 K8s 集成时注意队列、网络与故障恢复</td></tr>
+          <tr><td>verl / OpenRLHF / TRL</td><td>RLHF / GRPO / PPO 后训练编排</td><td>对齐、推理增强、Agent RL</td><td>rollout 采样成本常高于 trainer；必须监控长度与 KL</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="qa">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">05</span>Must Know</p>
+      <h2>五个必答题</h2>
+    </div>
+    <div class="steps">
+      <div class="step"><div><h3>DP、TP、PP 各切什么？分别什么时候用？</h3><p>DP 切数据、每卡一份模型，用来扩吞吐；TP 切层内矩阵、每卡一部分权重，用来解决单卡放不下，通信最频繁放机内；PP 按层切 stage，跨机通信少但有流水线气泡。</p></div></div>
+      <div class="step"><div><h3>为什么 TP 尽量不跨机？</h3><p>TP 每层前向/反向都要 AllReduce/AllGather，通信频次高、延迟敏感；NVLink 域内带宽远高于跨机 IB/RoCE，跨机 TP 会迅速把计算拖成等通信。</p></div></div>
+      <div class="step"><div><h3>ZeRO/FSDP 和 TP 的区别？</h3><p>FSDP/ZeRO 切的是数据并行的状态（参数、梯度、优化器状态），通过 AllGather/ReduceScatter 在需要时聚合；TP 切的是层内矩阵计算，每次矩阵乘都要通信，二者可叠加。</p></div></div>
+      <div class="step"><div><h3>GRPO 为什么比 PPO 更省？</h3><p>GRPO 用同一 prompt 的多次采样做组内相对优势，不需要独立的 Value 模型（少了 critic），降低显存和训练复杂度；代价是采样吞吐要求和奖励设计更关键。</p></div></div>
+      <div class="step"><div><h3>MFU 只有 30%，你怎么排查？</h3><p>按时间拆：等数据（DataLoader/IO）、等通信（NCCL/拓扑/跨机带宽）、流水线气泡（PP micro-batch 不够）、算子慢（SM active高但 MFU低）；先看逐卡指标，再用 profiler 验证。</p></div></div>
+    </div>
+    <div class="anchor">
+      <span class="tag">记住这句</span>
+      <p>分布式训练不是“把任务扔给更多卡”，而是<b>把显存切到放得下、把通信留在最快的域、把故障恢复做到分钟级</b>。</p>
+    </div>
+  </section>
+
+  <div class="next">
+    <a class="btn btn-g" href="data.html">← 上一层：数据供给链</a>
+    <a class="btn btn-p" href="eval.html">评测与发布闭环 →</a>
+  </div>
+
+  <footer class="foot">
+    <span>AI Infra Atlas · L10 分布式训练与后训练</span>
+    <span><a href="https://fadewalk.github.io/ai-infra-visual-course/" target="_blank" rel="noopener">配套课程：分布式训练并行 ↗</a> · <a href="https://fadewalk.github.io/AI-fundamentals/" target="_blank" rel="noopener">手册 ↗</a></span>
+  </footer>
+</main>
+
+<script src="assets/atlas.js"></script>
+<!-- Cloudflare Web Analytics -->
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "030d9a81ab874bf59a41b454ed78dd19"}'></script>
+<!-- End Cloudflare Web Analytics -->
+</body>
+</html>

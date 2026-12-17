@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>多模态与视频生成基础设施 · 成本、存储与调度 | AI Infra Atlas</title>
+<meta name="description" content="多模态推理链路、视频 DiT 三块成本（缓存跳步/量化/并行）、VLM/语音瓶颈、对象存储/CDN 与异步任务。">
+<meta name="theme-color" content="#0b62c4">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://fadewalk.github.io/ai-infra-atlas/multimodal.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="多模态与视频生成基础设施 · 成本、存储与调度 | AI Infra Atlas">
+<meta property="og:description" content="多模态推理链路、视频 DiT 三块成本（缓存跳步/量化/并行）、VLM/语音瓶颈、对象存储/CDN 与异步任务。">
+<meta property="og:url" content="https://fadewalk.github.io/ai-infra-atlas/multimodal.html">
+<meta property="og:image" content="https://fadewalk.github.io/ai-infra-atlas/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="assets/atlas.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="index.html"><span class="brand-mark">AI</span><span>AI Infra Atlas<small>CLOUD NATIVE · GPU</small></span></a>
+    <nav class="nav">
+      <a href="index.html">地图</a>
+      <a href="gpu.html">算力</a>
+      <a href="scheduling.html">调度</a>
+      <a href="training.html">训练</a>
+      <a href="inference.html">推理</a>
+      <a href="platform.html">平台</a>
+      <a href="gitops.html">GitOps</a>
+      <a href="data.html">数据</a>
+      <a href="parallel.html">并行</a>
+      <a href="eval.html">评测</a>
+      <a href="agentops.html">Agent</a>
+      <a href="governance.html">治理</a>
+      <a class="on" href="multimodal.html">多模态</a>
+      <a href="blueprint.html">蓝图</a>
+      <a href="extend.html">KubeBuilder</a>
+      <a href="https://fadewalk.github.io/ai-infra-visual-course/" target="_blank" rel="noopener">课程 ↗</a>
+      <a href="https://fadewalk.github.io/AI-fundamentals/" target="_blank" rel="noopener">手册 ↗</a>
+    </nav>
+    <button class="theme-btn" id="themeBtn" type="button">◐</button>
+    <div class="pbar" id="pbar"></div>
+  </div>
+</header>
+
+<main class="page narrow">
+  <p class="crumb"><a href="index.html">ATLAS</a> / L14 · 多模态与视频生成基础设施</p>
+
+  <div class="hero" style="padding:26px 0 6px">
+    <p class="eyebrow"><i></i>Layer 14 · Multimodal &amp; Generative Media</p>
+    <h1>图像/视频/语音，<br>把 Infra 成本换个算法</h1>
+    <p class="lead">LLM 推理主要受显存带宽与 KV Cache 约束；视频扩散模型则被 token 数、去噪步数、显存和输出 I/O 同时拉扯。多模态基础设施要按模态拆瓶颈，而不是只复用一个 vLLM。</p>
+  </div>
+
+  <div class="anchor-strip">
+    <a href="#path">① 多模态链路</a>
+    <a href="#video">② 视频生成成本</a>
+    <a href="#storage">③ 存储与批处理</a>
+    <a href="#engine">④ 引擎与调度</a>
+    <a href="#qa">⑤ 常问问答</a>
+  </div>
+
+  <section id="path">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">01</span>Pipeline</p>
+      <h2>多模态请求比文本多出哪些环节</h2>
+    </div>
+    <figure class="figure">
+      <div class="fig-scroll">
+        <svg viewBox="0 0 960 460" role="img" aria-label="多模态与视频生成基础设施：请求进入条件编码、DiT 去噪循环、VAE 解码与后处理，输出到对象存储与 CDN；底部是批处理调度与多模态分支">
+          <defs>
+            <marker id="m-ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" style="fill:var(--blue)"/></marker>
+            <marker id="m-aa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" style="fill:var(--amber)"/></marker>
+          </defs>
+          <text x="20" y="24" class="mono">MULTIMODAL / 视频与多模态：算力、显存与 I/O 都被放大</text>
+
+          <rect x="20" y="52" width="160" height="76" rx="10" class="bx"/>
+          <text x="36" y="80" class="t2">请求 / 编辑任务</text>
+          <text x="36" y="102" class="s">prompt · 参考图/视频</text>
+          <text x="36" y="120" class="mono">分辨率 · 时长 · 帧率</text>
+          <path d="M186 90 H216" class="flow" marker-end="url(#m-ar)"/>
+
+          <rect x="222" y="52" width="186" height="76" rx="10" class="bx-a"/>
+          <text x="238" y="80" class="t2">条件编码</text>
+          <text x="238" y="102" class="s">文本 / 图像 / 音频编码</text>
+          <text x="238" y="120" class="mono">多模态 token 序列</text>
+          <path d="M414 90 H444" class="flow" marker-end="url(#m-ar)"/>
+
+          <rect x="450" y="52" width="252" height="76" rx="10" class="bx-v"/>
+          <text x="466" y="80" class="t2">DiT / UNet 去噪循环</text>
+          <text x="466" y="102" class="s">N 步迭代 · CFG · 注意力</text>
+          <text x="466" y="120" class="mono">缓存跳步 · 量化 · 并行切分</text>
+          <path d="M708 90 H738" class="flow" marker-end="url(#m-ar)"/>
+
+          <rect x="744" y="52" width="196" height="76" rx="10" class="bx-t"/>
+          <text x="760" y="80" class="t2">VAE 解码 / 后处理</text>
+          <text x="760" y="102" class="s">latent → 像素帧</text>
+          <text x="760" y="120" class="mono">超分 · 编码 · 音频合成</text>
+
+          <path d="M842 134 V182" class="flow" marker-end="url(#m-ar)"/>
+          <rect x="744" y="190" width="196" height="70" rx="10" class="bx"/>
+          <text x="760" y="218" class="t2">对象存储 → CDN</text>
+          <text x="760" y="240" class="s">大文件分片 · 签名 URL</text>
+
+          <rect x="20" y="190" width="360" height="70" rx="10" class="bx-b"/>
+          <text x="36" y="218" class="t2">批处理与异步任务</text>
+          <text x="36" y="240" class="s">离线批量生成 · 队列 · 长任务进度查询</text>
+
+          <rect x="410" y="190" width="290" height="70" rx="10" class="bx-a"/>
+          <text x="426" y="218" class="t2">多模态分支</text>
+          <text x="426" y="240" class="s">VLM（看图问答）· ASR/TTS · Embedding</text>
+
+          <path d="M576 190 V132" class="flow" marker-end="url(#m-ar)"/>
+
+          <text x="20" y="294" class="t2">视频生成的三块成本，别只盯“步数”</text>
+          <rect x="20" y="310" width="290" height="86" rx="10" class="bx"/>
+          <text x="36" y="336" class="t2">① 缓存跳步</text>
+          <text x="36" y="358" class="s">特征缓存/自校准跳过冗余步</text>
+          <text x="36" y="378" class="mono">收益：减少 N 步计算；风险：细节漂移</text>
+          <rect x="330" y="310" width="290" height="86" rx="10" class="bx"/>
+          <text x="346" y="336" class="t2">② 量化</text>
+          <text x="346" y="358" class="s">W4A6 / FP8 降带宽与显存</text>
+          <text x="346" y="378" class="mono">收益：显存/吞吐；风险：画质与算子支持</text>
+          <rect x="640" y="310" width="300" height="86" rx="10" class="bx"/>
+          <text x="656" y="336" class="t2">③ 并行切分</text>
+          <text x="656" y="358" class="s">序列/时间步/空间并行切分</text>
+          <text x="656" y="378" class="mono">多卡分摊；代价是通信与卡数</text>
+
+          <text x="20" y="434" class="mono" style="fill:var(--amber)">视频 token 数随分辨率和帧数暴涨；先算 token 和显存，再谈优化，别拿语言模型的直觉套视频。</text>
+        </svg>
+      </div>
+      <figcaption><b>读图：</b>视频生成不是“一次模型调用”，而是条件编码、多步去噪、VAE 解码与后处理/存储的流水线；延迟和成本主要花在 DiT 去噪循环，但存储/CDN 与异步任务决定产品体验。</figcaption>
+    </figure>
+    <div class="tw">
+      <table>
+        <thead><tr><th>模态</th><th>典型模型/引擎</th><th>主要瓶颈</th><th>优先优化</th></tr></thead>
+        <tbody>
+          
+          <tr><td>文本 LLM</td><td>vLLM / SGLang / TensorRT-LLM</td><td>显存带宽、KV Cache、Decode 延迟</td><td>batch、KV 复用、量化、P/D 分离</td></tr>
+          <tr><td>图像/视频生成</td><td>DiT / UNet、diffusers / 自研引擎</td><td>去噪步数、显存、token 数、并行通信</td><td>缓存跳步、量化、并行、批处理</td></tr>
+          <tr><td>视觉语言 VLM</td><td>VLM + 推理引擎</td><td>视觉编码器、长视觉 token、显存</td><td>视觉 token 压缩、分辨率自适应、batching</td></tr>
+          <tr><td>语音 ASR/TTS</td><td>流式推理引擎</td><td>实时延迟、音频切片、并发连接</td><td>流式 pipeline、并发限流、边缘部署</td></tr>
+          <tr><td>Embedding / Rerank</td><td>向量模型服务</td><td>吞吐、显存、批大小</td><td>动态 batch、量化、缓存热门文本</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="video">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">02</span>Video cost</p>
+      <h2>视频生成：先算 token，再谈优化</h2>
+      <p>视频被切成 3D token（时间 × 空间），token 数随分辨率、帧数、帧率快速膨胀。去噪每一步都在这些 token 上跑注意力，所以“少一步”和“少一个数量级 token”是两种不同收益。</p>
+    </div>
+    <div class="tw">
+      <table>
+        <thead><tr><th>优化手段</th><th>省什么</th><th>代价 / 风险</th><th>适用</th></tr></thead>
+        <tbody>
+          
+          <tr><td>缓存跳步</td><td>减少去噪步数/计算量</td><td>细节与运动一致性可能退化</td><td>生成/编辑的交互式低延迟场景</td></tr>
+          <tr><td>量化</td><td>降低权重/激活带宽与显存</td><td>画质损失、算子兼容性、需校准</td><td>显存不够或要提 batch</td></tr>
+          <tr><td>并行切分</td><td>降低单请求延迟</td><td>多卡通信、卡数增加、利用率下降</td><td>高价值/低延迟任务，非廉价批处理</td></tr>
+          <tr><td>离线批处理</td><td>提高 GPU 利用率、摊薄成本</td><td>非实时，需队列与产物存储</td><td>内容生产、数据集生成</td></tr>
+          <tr><td>分辨率/时长分级</td><td>直接降低 token 数</td><td>需产品接受清晰度/时长</td><td>预览与最终稿分级生成</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="storage">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">03</span>Storage &amp; batch</p>
+      <h2>存储、CDN 与异步任务：视频产品的另一半</h2>
+    </div>
+    <div class="tw">
+      <table>
+        <thead><tr><th>环节</th><th>要做什么</th><th>建议</th></tr></thead>
+        <tbody>
+          
+          <tr><td>任务队列</td><td>提交、进度查询、取消、重试</td><td>异步任务 API + 状态机；长任务用 webhook/轮询</td></tr>
+          <tr><td>产物存储</td><td>大文件分片、生命周期、版本</td><td>对象存储 + 临时目录清理；按租户前缀隔离</td></tr>
+          <tr><td>分发</td><td>签名 URL、CDN、转码</td><td>CDN 缓存成品；按需转码多清晰度</td></tr>
+          <tr><td>成本控制</td><td>按秒/按步计费、配额</td><td>记录模型、步数、分辨率、卡时，按任务计量</td></tr>
+          <tr><td>安全</td><td>参考图/视频版权、内容审核</td><td>上传即审核；产物水印/来源记录</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="engine">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">04</span>Engine &amp; scheduling</p>
+      <h2>引擎选型与调度：别拿 LLM 引擎硬套视频</h2>
+    </div>
+    <div class="tw">
+      <table>
+        <thead><tr><th>任务</th><th>常用选择</th><th>调度要点</th></tr></thead>
+        <tbody>
+          
+          <tr><td>在线图像生成</td><td>diffusers + 推理服务封装 / 专用推理引擎</td><td>按 GPU 显存与步数切队列；控制单卡 batch</td></tr>
+          <tr><td>视频生成</td><td>自研/专用 DiT 推理引擎 + 并行框架</td><td>长时任务队列、checkpoint、超时与取消</td></tr>
+          <tr><td>VLM 服务</td><td>vLLM / SGLang（支持多模态输入）</td><td>图片预处理独立 CPU 池，避免阻塞 GPU</td></tr>
+          <tr><td>批处理生成</td><td>Ray / Argo / Kueue 批作业</td><td>离线低优先级队列，利用空闲卡；产物直写对象存储</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="qa">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">05</span>Must Know</p>
+      <h2>五个必答题</h2>
+    </div>
+    <div class="steps">
+      <div class="step"><div><h3>为什么视频生成比 LLM 推理更容易 OOM？</h3><p>视频 token 由时间×空间展开，分辨率和帧数一涨，token 数和注意力显存平方级/线性放大；再加上 DiT 多步去噪与高分辨率解码，显存峰值远高于同参数文本模型。</p></div></div>
+      <div class="step"><div><h3>视频生成的三块主要优化是什么？</h3><p>缓存跳步减少去噪计算、量化降低权重/激活带宽与显存、并行切分降低单请求延迟；分别换的是计算量、显存/带宽和延迟，代价是画质、兼容性与通信成本。</p></div></div>
+      <div class="step"><div><h3>VLM 推理的瓶颈通常在哪？</h3><p>视觉编码器与大量视觉 token 带来的 prefill 压力和显存占用；常见优化是控制输入分辨率、压缩视觉 token、把图像预处理放 CPU 并做批处理。</p></div></div>
+      <div class="step"><div><h3>为什么视频服务需要异步任务与对象存储？</h3><p>生成耗时远超 HTTP 超时，必须任务化（提交/轮询/回调）并持久化状态；产物是大文件，需要分片上传、签名 URL、CDN 与生命周期管理。</p></div></div>
+      <div class="step"><div><h3>多模态平台怎么做成本核算？</h3><p>按任务维度记录模型、步数、分辨率、时长、GPU 秒和存储/CDN 流量；分别看单图/单视频成本与 GPU 利用率，不能只用统一的 token 单价。</p></div></div>
+    </div>
+    <div class="anchor">
+      <span class="tag">记住这句</span>
+      <p>多模态 Infra 的核心是<b>先算清楚“这一步要多少 token、多少显存、多少存储”</b>，再决定用缓存、量化、并行还是批处理去换。</p>
+    </div>
+  </section>
+
+  <div class="next">
+    <a class="btn btn-g" href="governance.html">← 上一层：多租户、安全与 FinOps</a>
+    <a class="btn btn-p" href="blueprint.html">AI Infra 掌握蓝图 →</a>
+  </div>
+
+  <footer class="foot">
+    <span>AI Infra Atlas · L14 多模态与视频生成</span>
+    <span><a href="https://fadewalk.github.io/ai-infra-visual-course/12_video_generation/01_video_map.html" target="_blank" rel="noopener">配套课程：视频是怎么生成的 ↗</a></span>
+  </footer>
+</main>
+
+<script src="assets/atlas.js"></script>
+<!-- Cloudflare Web Analytics -->
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "030d9a81ab874bf59a41b454ed78dd19"}'></script>
+<!-- End Cloudflare Web Analytics -->
+</body>
+</html>
