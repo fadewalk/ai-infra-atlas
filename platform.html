@@ -28,6 +28,7 @@
       <a href="training.html">训练</a>
       <a href="inference.html">推理</a>
       <a class="on" href="platform.html">平台</a>
+      <a href="network.html">网络</a>
       <a href="gitops.html">GitOps</a>
       <a href="data.html">数据</a>
       <a href="parallel.html">并行</a>
@@ -60,7 +61,7 @@
     <a href="#net">③ 高速网络</a>
     <a href="#obs">④ 观测指标</a>
     <a href="#cost">⑤ 成本口径</a>
-    <a href="#qa">⑥ 常问问答</a>
+    <a href="#qa">⑥ 核心问答</a>
   </div>
 
   <section id="where">
@@ -157,11 +158,11 @@
       </table>
     </div>
 
-    <p>多网卡是标配：管理网走 Calico/Cilium，高速网走 SR-IOV + Multus。麻烦在于“训练进程怎么知道用哪张”。答案是环境变量：<code>NCCL_SOCKET_IFNAME</code> 指定控制面网卡，<code>NCCL_IB_HCA</code> 指定 RDMA 设备，<code>NCCL_DEBUG=INFO</code> 打印它最终选了哪条路。</p>
+    <p>多网卡是标配：管理网走 Calico/Cilium，高速网走 SR-IOV + Multus；训练进程靠 <code>NCCL_SOCKET_IFNAME</code>/<code>NCCL_IB_HCA</code> 选路，<code>NCCL_DEBUG=INFO</code> 打印最终选择。同一 leaf 交换机下的机器跨机带宽远高于跨 spine，调度器按拓扑打分（Volcano/KAI 的 topology-aware）后，大作业性能差异可达 30%——这正是“卡一样多、跑出来差一截”的常见答案。</p>
 
     <div class="callout key">
       <span class="ic">◆</span>
-      <p><b>拓扑这件事，值得单独记：</b>同一个 leaf 交换机下的机器，跨机带宽远高于跨 spine。调度器如果能按拓扑打分（Volcano/KAI 的 topology-aware），大作业的性能会明显不同。这也是“为什么卡一样多，跑出来差 30%”的常见答案。</p>
+      <p><b>深入拓扑、RoCEv2 无损配置（PFC/ECN）与 <code>nccl-tests</code> 基准验证见 → <a href="network.html">高速网络专题</a>。</b>本节只保留总览口径：先分清四种网各管哪段流量，再按并行策略对号入座。</p>
     </div>
   </section>
 
@@ -183,6 +184,16 @@
       </table>
     </div>
     <p>排查顺序建议固定成一条链：<b>节点是否有 XID → Pod 是否真拿到卡 → 显存与带宽是否打满 → 数据与网络是否拖后腿</b>。把它写成 runbook，比每次靠人现场发挥可靠得多。</p>
+
+    <h3>硬件巡检与故障自愈闭环</h3>
+    <p>指标只是发现问题的第一步，成熟平台要把“发现 → 标记 → 隔离 → 重建”做成自动闭环，坏节点才不会反复吃掉训练任务：</p>
+    <div class="steps">
+      <div class="step"><div><h3>① 发现</h3><p>DCGM exporter 持续采集 <code>DCGM_FI_DEV_XID_ERRORS</code>（XID 79 掉卡、48 双比特 ECC 等）；巡检侧用 <code>dcgmi diag -r 1</code> 做快速体检；内核态异常（OOM、文件系统只读）交给 Node Problem Detector（NPD）监控。</p></div></div>
+      <div class="step"><div><h3>② 标记</h3><p>NPD 或自研 daemon 把异常写成 NodeCondition，并给节点打 Taint（如 <code>nvidia.com/gpu-unhealthy=true:NoSchedule</code>），节点进入 Unschedulable——坏卡不再接新活。</p></div></div>
+      <div class="step"><div><h3>③ 隔离</h3><p>告警触发自动 Cordon/Drain：驱逐受影响的 Pod，让训练作业整体退出重排，而不是带着坏卡硬跑到中途崩。人工修复、复测 <code>dcgmi diag</code> 通过后再 Uncordon 放回。</p></div></div>
+      <div class="step"><div><h3>④ 重建</h3><p>JobSet 检测到 Pod 消失后重建同名 Pod，Kueue 的 Workload 重新入队、重调度到健康节点，启动脚本从最近 checkpoint 续训——闭环回到训练循环。</p></div></div>
+    </div>
+    <p>最小工具抓手就两组：<b>巡检用 <code>dcgmi</code></b>（诊断与指标采集），<b>定位用 <code>PyTorch Profiler</code> / <code>Nsight Systems</code></b>——在时间轴上区分“计算空泡”（GPU 空闲，等数据或等存盘）与“通信等待”（NCCL kernel 独占时间段），两者的优化方向完全相反。</p>
   </section>
 
   <section id="cost">
@@ -206,7 +217,7 @@
   <section id="qa">
     <div class="sec-head">
       <p class="kicker"><span class="no">06</span>Must Know</p>
-      <h2>五个必答题</h2>
+      <h2>五个核心问题</h2>
     </div>
     <div class="steps">
       <div class="step"><div><h3>训练 GPU 利用率只有 50%，你怎么定位？</h3><p>先按“等数据 / 等通信 / 存盘 / 真空闲”四类打点，再看 DCGM 的带宽与显存指标。不要先怀疑框架，八成是数据管道或 NCCL 拓扑。</p></div></div>
@@ -224,7 +235,7 @@
 
   <div class="next">
     <a class="btn btn-g" href="inference.html">← 上一层：推理服务</a>
-    <a class="btn btn-p" href="extend.html">扩展：用 KubeBuilder 写 Operator →</a>
+    <a class="btn btn-p" href="network.html">L6 · 高速互联与网络底座 →</a>
   </div>
 
   <footer class="foot">

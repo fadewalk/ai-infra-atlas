@@ -28,6 +28,7 @@
       <a href="training.html">训练</a>
       <a href="inference.html">推理</a>
       <a href="platform.html">平台</a>
+      <a href="network.html">网络</a>
       <a href="gitops.html">GitOps</a>
       <a href="data.html">数据</a>
       <a href="parallel.html">并行</a>
@@ -59,7 +60,7 @@
     <a href="#matrix">② 能力矩阵</a>
     <a href="#caps">③ 三个 Capstone</a>
     <a href="#check">④ 验收清单</a>
-    <a href="#qa">⑤ 常问问答</a>
+    <a href="#qa">⑤ 核心问答</a>
   </div>
 
   <section id="roadmap">
@@ -117,7 +118,7 @@
           <text x="870" y="114" class="s">安全/FinOps</text>
           <text x="870" y="132" class="mono">证据闭环</text>
 
-          <text x="20" y="190" class="t2">三个 Capstone：把知识串成能讲出来的项目</text>
+          <text x="20" y="190" class="t2">三个 Capstone：把分散知识串成可复现的实验</text>
 
           <rect x="20" y="208" width="296" height="150" rx="10" class="bx-a"/>
           <text x="36" y="236" class="t2">项目 A · 7B 模型从 0 到上线</text>
@@ -174,7 +175,7 @@
   <section id="caps">
     <div class="sec-head">
       <p class="kicker"><span class="no">03</span>Capstones</p>
-      <h2>三个端到端 Capstone：把 Atlas 串成作品</h2>
+      <h2>三个端到端 Capstone：把 Atlas 串成可复现的实验</h2>
       <p>每个项目都不要求你有真卡：可以用小模型 + 模拟指标 + Kind 集群完成设计与推演，但交付物必须包含链路图、数量级预算、故障演练和评测证据。</p>
     </div>
     <div class="steps">
@@ -197,7 +198,7 @@
           <tr><td>能画</td><td>白板上画出“数据→训练→权重→评测→网关→引擎→平台/Agent”的主线，并标出每层一个瓶颈</td></tr>
           <tr><td>能算</td><td>任取 7B/70B 模型、固定 GPU 与序列长度，算出显存、吞吐、并发、每百万 token 成本的数量级</td></tr>
           <tr><td>能排</td><td>给定“GPU 利用率低 / Pending / OutOfSync / 首 token 慢 / RAG 答错”任选两个场景，说出前三个检查项</td></tr>
-          <tr><td>能讲</td><td>用 3 分钟讲完一个 Capstone，能说出一个反例和一个取舍（为什么不用 X）</td></tr>
+          <tr><td>能讲</td><td>完整复盘一个 Capstone 的全链路，能说出一个反例和一个取舍（为什么不用 X）</td></tr>
           <tr><td>有证据</td><td>有截图、trace、评测对比或故障演练记录，而不是只有概念复述</td></tr>
         </tbody>
       </table>
@@ -211,11 +212,11 @@
   <section id="qa">
     <div class="sec-head">
       <p class="kicker"><span class="no">05</span>Must Know</p>
-      <h2>五个必答题</h2>
+      <h2>五个核心问题</h2>
     </div>
     <div class="steps">
       <div class="step"><div><h3>为什么先补数据、并行、评测？</h3><p>因为它们决定模型能不能训、能不能稳定上线、能不能持续变好；组件和调度是手段，数据→训练→评测→发布才是主链路。</p></div></div>
-      <div class="step"><div><h3>学习 AI Infra 最容易犯什么错？</h3><p>只背组件名和概念，不会算数量级、不会画链路、不会排障；到现场被问“为什么卡在这里”就答不上来。每个专题都要落到一个数字或一次排查。</p></div></div>
+      <div class="step"><div><h3>学习 AI Infra 最容易犯什么错？</h3><p>只背组件名和概念，不会算数量级、不会画链路、不会排障；真到排查“为什么卡在这里”就说不出因果。每个专题都要落到一个数字或一次排查。</p></div></div>
       <div class="step"><div><h3>没有 GPU 能做 Capstone 吗？</h3><p>可以。用 Kind + 小模型 + 模拟指标完成设计、配置与推演；重点是链路、预算、评测与故障演练的可解释性，而不是跑出多大吞吐。</p></div></div>
       <div class="step"><div><h3>三个 Capstone 怎么排优先级？</h3><p>先做 A（模型上线全链路），再做 B（多租户 GPU 平台），最后 C（Agent/RAG）；A 覆盖主链路，B 强化平台深度，C 补应用侧与可观测。</p></div></div>
       <div class="step"><div><h3>怎么判断自己掌握了？</h3><p>能画、能算、能排、能讲、有证据：每层能说出一个真实取舍和一个反例，并留下评测/演练产物。</p></div></div>

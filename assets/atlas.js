@@ -70,7 +70,7 @@
       L3: { name: '训练编排', desc: '把 N 个 Pod 编排成一个可恢复的训练作业。', topic: 'training.html', topicLabel: '一个 TrainJob 的完整生命周期' },
       L4: { name: '推理服务', desc: '把权重变成能扛流量的在线服务，控制延迟与成本。', topic: 'inference.html', topicLabel: '一个请求穿过推理栈的 7 跳' },
       L5: { name: '数据与存储', desc: '让 GPU 不因为等数据而空转：存储、缓存、版本与血缘。', topic: 'data.html', topicLabel: '数据与训练供给链' },
-      L6: { name: '高速网络', desc: '让多机多卡、存储与推理 KV 看起来像一台机器。', topic: 'platform.html', topicLabel: '数据、网络、观测三层底座' },
+      L6: { name: '高速网络', desc: '让多机多卡、存储与推理 KV 看起来像一台机器。', topic: 'network.html', topicLabel: '高速互联与 RDMA 网络底座' },
       L7: { name: '平台与观测 + GitOps', desc: '发布、指标、日志、成本与回滚：平台的控制面与观测面。', topic: 'platform.html', topicLabel: '平台与观测', extra: 'gitops.html', extraLabel: 'GitOps 与 Argo CD' }
     };
     var LAYER_ORDER = ['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7'];
@@ -140,7 +140,7 @@
       var meta = LAYER_META[d.layer] || LAYER_META.L1;
       dBody.innerHTML =
         '<div class="meta"><span class="pill b">' + d.layer + ' · ' + meta.name + '</span>' +
-        (d.hot ? '<span class="pill gn">常问</span>' : '') +
+        (d.hot ? '<span class="pill gn">高频</span>' : '') +
         '<span class="pill">' + d.org + '</span>' +
         (d.tags || []).map(function (t) { return '<span class="pill">' + t + '</span>'; }).join('') +
         '</div>' +
@@ -184,7 +184,7 @@
       el.setAttribute('data-id', d.id);
       el.setAttribute('data-tags', (d.tags || []).join(' '));
       el.setAttribute('data-rel', d.rel || 'oss');
-      if (d.hot) { el.setAttribute('data-hot', '1'); el.title = '重点组件（常问）'; }
+      if (d.hot) { el.setAttribute('data-hot', '1'); el.title = '重点组件（高频）'; }
       el.innerHTML = '<span class="st"></span><span class="nm">' + d.name + '</span>';
       el.addEventListener('click', function () { openDrawer(d); });
       return el;
@@ -313,7 +313,7 @@
     setScene('all');
     selectLayer('L5');
 
-    /* 常问清单：按层分组渲染，点击同样打开抽屉 */
+    /* 高频组件清单：按层分组渲染，点击同样打开抽屉 */
     var hotBox = document.getElementById('hotList');
     if (hotBox) {
       var hotData = data.filter(function (d) { return d.hot; });

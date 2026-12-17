@@ -28,6 +28,7 @@
       <a class="on" href="training.html">训练</a>
       <a href="inference.html">推理</a>
       <a href="platform.html">平台</a>
+      <a href="network.html">网络</a>
       <a href="gitops.html">GitOps</a>
       <a href="data.html">数据</a>
       <a href="parallel.html">并行</a>
@@ -60,7 +61,7 @@
     <a href="#parallel">③ 并行策略</a>
     <a href="#ckpt">④ 断点续训</a>
     <a href="#pit">⑤ 生产坑</a>
-    <a href="#qa">⑥ 常问问答</a>
+    <a href="#qa">⑥ 核心问答</a>
   </div>
 
   <section id="life">
@@ -246,12 +247,33 @@ spec:
       <div class="card"><h3>数据加载把 GPU 饿死</h3><p>GPU 利用率在 40% 上下锯齿波动，多半是 DataLoader 的 worker 数不够或存储 IOPS 打满。先测单卡吞吐，再谈扩卡。</p></div>
       <div class="card"><h3>节点故障后 rank 错位</h3><p>Pod 重建后 IP 变了，但 rank 是启动参数写死的。必须靠稳定 DNS + 重新注入 rank，不能靠 IP 传递。</p></div>
     </div>
+
+    <h3>上线前 5 分钟：多卡通信与弹性容错自检</h3>
+    <div class="code">
+      <div class="code-top"><span class="code-name">最小通信冒烟 + 容错演练</span><button class="copy" type="button">复制</button></div>
+      <pre><code># 1. rank 会合与拓扑：开 NCCL 日志，确认所有 rank 会合成功、通信走对了网卡
+NCCL_DEBUG=INFO NCCL_DEBUG_SUBSYS=INIT,TUNING \
+torchrun --nnodes=2 --nproc-per-node=8 \
+  --rdzv-backend=c10d --rdzv-endpoint=rank-0.jobset.svc:29500 \
+  --rdzv-id=smoke-test comm_check.py   # 脚本里做一次 all_reduce 即可
+# 关键日志：NCCL INFO Connected all rings（会合成功）；
+# 若传输层出现 NET/Socket 而不是 NET/IB，说明 HCA 选择或权限有问题
+
+# 2. 容错演练：手动 kill 一个 worker 进程
+#    torchrun 弹性模式（c10d rendezvous）会检测成员变化并重组 rank；
+#    验证启动脚本能探测最新完整 checkpoint 并正确 resume
+
+# 3. Spot 抢占重连的工程做法（与被驱逐同构）：
+#    - checkpoint 异步化：先快写本地 NVMe，再后台上传对象存储，训练不等 IO
+#    - 监听 SIGTERM / 配 PreStop 钩子：收到驱逐通知先落一次状态再退出
+#    - resume 幂等：按“最新完整目录”探测，原子 rename 生效后才认，绝不覆盖旧 checkpoint</code></pre>
+    </div>
   </section>
 
   <section id="qa">
     <div class="sec-head">
       <p class="kicker"><span class="no">06</span>Must Know</p>
-      <h2>五个必答题</h2>
+      <h2>五个核心问题</h2>
     </div>
     <div class="steps">
       <div class="step"><div><h3>TrainJob 和 JobSet 是什么关系？</h3><p>上下层：TrainJob 面向算法同学，描述训练意图；控制器把它翻译成 JobSet；JobSet 面向 K8s，负责多组 Pod 的创建、依赖与状态聚合。类比：Deployment 与 ReplicaSet。</p></div></div>

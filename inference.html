@@ -28,6 +28,7 @@
       <a href="training.html">训练</a>
       <a class="on" href="inference.html">推理</a>
       <a href="platform.html">平台</a>
+      <a href="network.html">网络</a>
       <a href="gitops.html">GitOps</a>
       <a href="data.html">数据</a>
       <a href="parallel.html">并行</a>
@@ -60,7 +61,7 @@
     <a href="#cap">③ 容量怎么算</a>
     <a href="#pd">④ P/D 分离</a>
     <a href="#pit">⑤ 生产坑</a>
-    <a href="#qa">⑥ 常问问答</a>
+    <a href="#qa">⑥ 核心问答</a>
   </div>
 
   <section id="path">
@@ -172,6 +173,11 @@
       <span class="ic">◆</span>
       <p><b>第 3 跳为什么是分水岭：</b>普通 Service 用 round-robin，会把同一段 system prompt 的请求打散到不同 Pod，前缀缓存命中率直接归零。EPP 的作用就是“看懂请求内容再选 Pod”。</p>
     </div>
+
+    <div class="anchor">
+      <span class="tag">版本口径</span>
+      <p>本页涉及的 <b>Gateway API Inference Extension</b>（InferencePool / EPP）、<b>llm-d</b>（K8s 原生分布式推理编排）、<b>Mooncake</b>（KV Cache 传输与池化层）、<b>NVIDIA Dynamo</b>（分布式推理 Serving 框架）均为快速演进组件，生态接口按 <b>2026-12 主流演进版本</b>梳理；生产部署前必须逐一核对这些项目上游的 CRD / API 版本与发布说明，不要照抄本页字段名。</p>
+    </div>
   </section>
 
   <section id="engine">
@@ -236,6 +242,24 @@ KV/token = 2 * layers * kv_heads * head_dim * dtype_bytes
       <span class="ic">▲</span>
       <p><b>别只看吞吐：</b>把批大小拉到 256，tokens/s 会很好看，但 TPOT 从 30ms 涨到 120ms，用户体验崩了。生产上应该盯 <b>goodput</b>：在 TTFT &lt; 800ms、TPOT &lt; 50ms 的前提下，每秒能服务多少 Token。</p>
     </div>
+
+    <div class="code">
+      <div class="code-top"><span class="code-name">最小推理压测与指标抓取（vLLM 口径）</span><button class="copy" type="button">复制</button></div>
+      <pre><code># 1. 压测：vllm bench serve（vLLM 自带 serving 基准工具）
+vllm bench serve \
+  --host 127.0.0.1 --port 8000 \
+  --model /models/llama-3-8b-instruct \
+  --dataset-name sharegpt --dataset-path sharegpt.json \
+  --num-prompts 500 --request-rate 8
+# 输出重点看：TTFT 均值/P99、TPOT 与 ITL、总吞吐 tokens/s、成功/失败请求数
+# 方法：request-rate 从 1 开始翻倍，找到 TTFT/TPOT 仍满足 SLO 的最大速率，即 goodput
+
+# 2. 指标抓取：排队深度与 KV Cache 使用率（Prometheus 文本格式）
+curl -s http://127.0.0.1:8000/metrics | grep -E 'vllm:(num_requests_(running|waiting)|gpu_cache_usage|prefix_cache)'
+# vllm:num_requests_waiting  持续上涨 → 排队/容量不足，TTFT 会被拖长
+# vllm:gpu_cache_usage       逼近 1 → KV 显存将满，会触发抢占/拒绝，先降并发或扩 KV
+# vllm:prefix_cache*         命中率低 → 前缀复用没生效，先查路由是否打散了请求</code></pre>
+    </div>
   </section>
 
   <section id="pd">
@@ -263,13 +287,29 @@ KV/token = 2 * layers * kv_heads * head_dim * dtype_bytes
       <div class="card"><h3>按 QPS 定副本数</h3><p>LLM 是显存受限：一个副本能接多少并发，取决于上下文长度，不取决于 QPS。按“并发 × 上下文”估算，再留 30% 余量。</p></div>
       <div class="card"><h3>没有限流</h3><p>一个 32k 的请求进来，会把队列里所有短请求拖死（队头阻塞）。必须按 token 数做配额，长请求走单独队列。</p></div>
       <div class="card"><h3>健康检查只看端口</h3><p>进程活着但模型还在加载、KV 已满，流量照样打进来。就绪探针要检查“模型已加载 + 可分配 KV 块”。</p></div>
+      <div class="card"><h3>扩容一个副本要 10 分钟</h3><p>镜像逐层拉完、权重再从远端下载一遍，弹性扩缩容完全跟不上流量脉冲。冷启动要当一级指标治理，而不是部署完才想起。</p></div>
     </div>
+
+    <h3>镜像与权重冷启动：30 秒 vs 10 分钟的差别在这三层</h3>
+    <p>同一个 vLLM 服务，“裸 OCI 镜像 + 每副本远端下载权重”是 10 分钟级冷启动；把镜像、分发、权重三段各自加速后可以进 30 秒级，弹性扩缩容才有意义。</p>
+    <div class="tw">
+      <table>
+        <thead><tr><th>环节</th><th>慢路径（10 分钟级）</th><th>快路径（30 秒级）</th><th>关键组件</th></tr></thead>
+        <tbody>
+          <tr><td>容器镜像</td><td>逐层全量拉取，CUDA/依赖层动辄几十 GB</td><td>按需懒加载：启动只读真正用到的块</td><td>Nydus / eStargz（OCI 兼容）</td></tr>
+          <tr><td>镜像分发</td><td>一次扩 20 副本把 Registry 打爆</td><td>集群内 P2P 分发，副本互为下载源</td><td>Dragonfly</td></tr>
+          <tr><td>模型权重</td><td>每个副本从对象存储重新下载几十至几百 GB</td><td>节点本地 NVMe 预热缓存，落盘一次后续副本直接命中</td><td>模型预热 Job / 节点级 ModelCache</td></tr>
+          <tr><td>权重装入显存</td><td>pickle 反序列化 + 逐 tensor 拷贝</td><td>mmap 零拷贝直读，页缓存被同节点多副本共享</td><td>safetensors 格式</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="margin-top:12px">落地顺序建议：先把权重从镜像和远端下载里拆出来、落本地 NVMe（收益最大的一段），再统一改用 safetensors mmap 加载，最后用 Nydus + Dragonfly 治理镜像层；配合“模型已加载”语义的就绪探针，副本一 Ready 就能接流量。</p>
   </section>
 
   <section id="qa">
     <div class="sec-head">
       <p class="kicker"><span class="no">06</span>Must Know</p>
-      <h2>六个必答题</h2>
+      <h2>六个核心问题</h2>
     </div>
     <div class="steps">
       <div class="step"><div><h3>为什么推理是 memory-bound？</h3><p>自回归解码每生成一个 Token，都要把全部权重和这段序列的 KV 从显存读一遍，但只做一次矩阵向量乘。算力用不满，带宽先满。</p></div></div>

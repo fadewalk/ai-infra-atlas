@@ -28,6 +28,7 @@
       <a href="training.html">训练</a>
       <a href="inference.html">推理</a>
       <a href="platform.html">平台</a>
+      <a href="network.html">网络</a>
       <a href="gitops.html">GitOps</a>
       <a href="data.html">数据</a>
       <a class="on" href="parallel.html">并行</a>
@@ -59,7 +60,7 @@
     <a href="#mfu">② 显存与 MFU</a>
     <a href="#post">③ 后训练链路</a>
     <a href="#compare">④ 框架选型</a>
-    <a href="#qa">⑤ 常问问答</a>
+    <a href="#qa">⑤ 核心问答</a>
   </div>
 
   <section id="parallel">
@@ -152,8 +153,13 @@
 MFU = 实际达成 FLOPs/s ÷ 峰值 FLOPs/s
      = 6 × N × tokens/s ÷ peak_FLOPS
 
-# 例：7B 模型单步处理 2M token，耗时 10s：
-# 6 × 7e9 × 2e6 / 10 ≈ 8.4e15 FLOPs/s；H100 密集 FP16 约 1e15 级/卡 → 多卡效率要按卡数折算</code></pre>
+# 例：32 张 H100(SXM) 集群训练 7B 模型，单步 2M token、耗时 10s：
+#   单步 FLOPs = 6 × 7e9 × 2e6 = 8.4e16
+#   实际吞吐   = 8.4e16 ÷ 10s = 8.4e15 FLOPs/s（全集群，折合 262.5 TFLOPS/卡）
+#   峰值吞吐   = 32 × 9.89e14 = 3.16e16 FLOPs/s
+#   MFU       = 8.4e15 ÷ 3.16e16 ≈ 26.5%
+# 注：H100(SXM) 的 BF16/FP16 Tensor Core 稠密峰值约 989 TFLOPS/卡（9.89e14 FLOPs/s）；
+#     必须乘以实际卡数再与实际吞吐对比，MFU 才有可比性——口径不写清卡数，是最常见的歧义来源</code></pre>
     </div>
     <div class="tw">
       <table>
@@ -167,6 +173,13 @@ MFU = 实际达成 FLOPs/s ÷ 峰值 FLOPs/s
           <tr><td>CP / SP</td><td>序列长度</td><td>Ring / 分块注意力交换 KV</td><td>中（切激活）</td><td>长上下文训练</td></tr>
         </tbody>
       </table>
+    </div>
+
+    <h3>怎么判断通信有没有被计算掩盖（overlap）</h3>
+    <div class="steps">
+      <div class="step"><div><h3>时间轴并排看</h3><p>用 <code>PyTorch Profiler</code> 导出 Chrome trace（或 <code>Nsight Systems</code> 时间轴）：NCCL kernel（ncclAllReduce 等）应当与 forward/backward kernel 在不同 stream 行上并行出现。若出现“整段只有通信、计算列空白”的暴露块，说明通信没有被掩盖。</p></div></div>
+      <div class="step"><div><h3>看空泡与掉队者</h3><p>Nsight Systems 里量 GPU idle gap：步与步之间的长空隙多半是暴露的同步等待；再对比各 rank 的 AllReduce 起始时间——最早的 rank 在等最慢的（straggler），说明是负载不均而不是带宽不够。</p></div></div>
+      <div class="step"><div><h3>算暴露占比定优化方向</h3><p>把通信 kernel 总时长拆成“与计算重叠 / 独占”两份，独占部分 ÷ step 时间就是可优化上限。重叠占比高 → 优化转向计算侧；独占占比高 → 先调并行策略与拓扑（TP 收回机内、梯度分桶压缩），而不是急着加带宽。</p></div></div>
     </div>
   </section>
 
@@ -267,7 +280,7 @@ MFU = 实际达成 FLOPs/s ÷ 峰值 FLOPs/s
   <section id="qa">
     <div class="sec-head">
       <p class="kicker"><span class="no">05</span>Must Know</p>
-      <h2>五个必答题</h2>
+      <h2>五个核心问题</h2>
     </div>
     <div class="steps">
       <div class="step"><div><h3>DP、TP、PP 各切什么？分别什么时候用？</h3><p>DP 切数据、每卡一份模型，用来扩吞吐；TP 切层内矩阵、每卡一部分权重，用来解决单卡放不下，通信最频繁放机内；PP 按层切 stage，跨机通信少但有流水线气泡。</p></div></div>

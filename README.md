@@ -1,6 +1,6 @@
 # AI Infra Atlas
 
-一张从 **GPU 到 Token** 的云原生 AI 基础设施地图（含 GitOps 交付层）。把 K8s 上跑模型训练与推理会用到的 **69 个组件**按七层归位，每层回答一个问题，并配 14 篇专题（架构图、选型表、常问问答）与 AI Infra 掌握蓝图。每个组件的抽屉里都给出「本站专题（看懂）→ 交互课程（学懂）→ AI-Fundamentals 手册（查准）」三层入口。
+一张从 **GPU 到 Token** 的云原生 AI 基础设施地图（含 GitOps 交付层）。把 K8s 上跑模型训练与推理会用到的 **69 个组件**按七层归位，每层回答一个问题，并配 15 篇专题（架构图、选型表、核心问答）与 AI Infra 掌握蓝图。每个组件的抽屉里都给出「本站专题（看懂）→ 交互课程（学懂）→ AI-Fundamentals 手册（查准）」三层入口。
 
 线上地址：<https://fadewalk.github.io/ai-infra-atlas/>
 
@@ -13,28 +13,29 @@
 - vLLM 吞吐很好看，为什么用户还是说慢？
 - 训练跑三天，GPU 利用率只有 45%，该从哪查？
 
-这些问题横跨算力、调度、训练、推理、存储、网络、观测七层。所以这里先给坐标系（地图），再给纵深（14 篇专题覆盖数据供给、并行训练、评测闭环、Agent/RAG、多租户治理与多模态），最后才是单个组件（KubeBuilder）与端到端 Capstone 蓝图。
+这些问题横跨算力、调度、训练、推理、存储、网络、观测七层。所以这里先给坐标系（地图），再给纵深（15 篇专题覆盖高速网络、数据供给、并行训练、评测闭环、Agent/RAG、多租户治理与多模态），最后才是单个组件（KubeBuilder）与端到端 Capstone 蓝图。
 
 ## 三层知识站怎么配合
 
 | 站点 | 定位 | 体量 | 什么时候去 |
 | --- | --- | --- | --- |
-| **AI Infra Atlas**（本仓库） | 地图 / 罗盘 | 14 篇专题 · 69 组件 | 建立坐标系、做选型判断、常问速览 |
-| [ai-infra-visual-course](https://fadewalk.github.io/ai-infra-visual-course/) | 交互课程 / 教材 | 14 课 · 67 个可视化页 · 计算器与题库 · 3 条 Capstone | 想真正学懂某个机制，动手算、动手点 |
+| **AI Infra Atlas**（本仓库） | 地图 / 罗盘 | 15 篇专题 · 69 组件 | 建立坐标系、做选型判断、高频速览 |
+| [ai-infra-visual-course](https://fadewalk.github.io/ai-infra-visual-course/) | 交互课程 / 教材 | 14 课 · 67 个可视化页 · 计算器与自测练习 · 3 条 Capstone | 想真正学懂某个机制，动手算、动手点 |
 | [AI-Fundamentals](https://fadewalk.github.io/AI-fundamentals/) | 手册 / 字典 | 948 篇中文文档 · 800+ 架构图 | 查准确出处、源码细节、生产参数 |
 
-三者不重复：Atlas 只负责“定位、关系、取舍”。组件抽屉里的「交互课程」覆盖 34 个组件；「AI-Fundamentals 手册」已直链全部 69 个组件的对应专章（其中 37 篇为 2026-12 新增）。首页用浅绿色卡片标出其中 39 个「常问」重点组件，并提供筛选与按层分组的清单。
+三者不重复：Atlas 只负责“定位、关系、取舍”。组件抽屉里的「交互课程」覆盖 34 个组件；「AI-Fundamentals 手册」已直链全部 69 个组件的对应专章（其中 37 篇为 2026-12 新增）。首页用浅绿色卡片标出其中 39 个「高频」重点组件，并提供筛选与按层分组的清单。
 
 ## 页面结构
 
 | 页面 | 内容 | 核心图 |
 | --- | --- | --- |
-| `index.html` | 可交互生产架构图（三条流、四种场景切换、点图层联动组件面板，69 个组件可点开抽屉，浅绿色卡片标出「常问」重点）、常问清单、端到端主线、三个判断、学习路径 | 三层生产架构图（数据/模型流 + 资源/控制流 + 网络底座）+ 数据→训练→权重→网关→引擎 主线图 |
+| `index.html` | 可交互生产架构图（三条流、四种场景切换、点图层联动组件面板，69 个组件可点开抽屉，浅绿色卡片标出「高频」重点）、高频组件清单、端到端主线、三个判断、学习路径 | 三层生产架构图（数据/模型流 + 资源/控制流 + 网络底座）+ 数据→训练→权重→网关→引擎 主线图 |
 | `gpu.html` | Device Plugin 与 DRA 两条准入链路、四种共享方式、GPU 排障顺序 | 双路线准入图 |
 | `scheduling.html` | 三道闸门（准入 / gang / 绑定）、四调度器分工、配额借用写法 | 闸门与回退路径图 |
 | `training.html` | TrainJob → JobSet → rank 会合 → AllReduce → checkpoint → 续训 | 训练生命周期闭环图 |
 | `inference.html` | 请求的 7 跳、引擎选型、容量估算、P/D 分离判断 | 推理请求路径图 |
 | `platform.html` | GPU 时间去哪了、存储三问、三种网络、五个指标、成本口径 | GPU 时间分布图 |
+| `network.html` | L6 高速互联：机内 NVLink/NVSwitch 与机间 Leaf-Spine 两级拓扑、IB 与 RoCEv2（PFC/ECN/DCQCN）取舍、GPUDirect/GDS/NIXL 数据面、busbw 压测与 PFC 风暴排障 | 两级互联拓扑图 + 协议取舍图 |
 | `gitops.html` | CI 只写 Git 的交付链路、Argo CD 对账与 Self-Heal、Argo Rollouts 金丝雀与 AnalysisRun、Argo CD / Flux / Rollouts 选型 | 交付链路图 + 对账回路图 + 渐进发布图 |
 | `data.html` | 数据供给链：清洗去重、去污染、Tokenizer、版本血缘、DataLoader 与 Token 预算 | 数据供给与回流闭环图 |
 | `parallel.html` | 分布式训练：DP/TP/PP/EP/CP 五切分、显存账、MFU、框架与后训练双引擎 | 五维切分与通信图 |
@@ -76,7 +77,7 @@ python3 -m http.server 8080
  doc:'https://fadewalk.github.io/AI-fundamentals/docs/…/', docText:'手册专章标题'}
 ```
 
-`layer` 取 `L1`–`L7`（决定抽屉里的“本站专题”自动指向哪一页）；`tags` 取 `train` / `serve` / `sched` / `data` / `infra`；`rel` 取 `cncf` / `k8s` / `vendor` / `oss` / `infra`；重点组件加 `hot:true`（首页地图用浅绿色卡片标出，并进入常问清单）。`link`（交互课程）与 `doc`（AI-Fundamentals 手册）都可选；两者都没有时，抽屉会给出本站专题 + 手册检索提示。
+`layer` 取 `L1`–`L7`（决定抽屉里的“本站专题”自动指向哪一页）；`tags` 取 `train` / `serve` / `sched` / `data` / `infra`；`rel` 取 `cncf` / `k8s` / `vendor` / `oss` / `infra`；重点组件加 `hot:true`（首页地图用浅绿色卡片标出，并进入高频组件清单）。`link`（交互课程）与 `doc`（AI-Fundamentals 手册）都可选；两者都没有时，抽屉会给出本站专题 + 手册检索提示。
 
 ## 技术说明
 

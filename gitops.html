@@ -28,6 +28,7 @@
       <a href="training.html">训练</a>
       <a href="inference.html">推理</a>
       <a href="platform.html">平台</a>
+      <a href="network.html">网络</a>
       <a class="on" href="gitops.html">GitOps</a>
       <a href="data.html">数据</a>
       <a href="parallel.html">并行</a>
@@ -59,7 +60,7 @@
     <a href="#reconcile">② 对账回路</a>
     <a href="#rollout">③ 渐进发布</a>
     <a href="#compare">④ 选型对比</a>
-    <a href="#qa">⑤ 常问问答</a>
+    <a href="#qa">⑤ 核心问答</a>
   </div>
 
   <section id="delivery">
@@ -273,6 +274,68 @@
       </div>
       <figcaption><b>配合关系：</b>Argo CD 负责把 Git 里的 <code>Rollout</code> 同步到集群并展示 Health；Argo Rollouts 控制器负责放量与回滚。两个控制器各管一段，不互相替代。</figcaption>
     </figure>
+
+    <p>把上面两张图落到最小可用的 YAML：<b>Application 管对账（忽略 HPA 漂移的副本数），AnalysisTemplate 管发布判定（TTFT P99 与 5xx 错误率超标即自动回滚）</b>。</p>
+    <div class="code">
+      <div class="code-top"><span class="code-name">argocd-application + analysis-template.yaml</span><button class="copy" type="button">复制</button></div>
+      <pre><code># ① Argo CD Application：开自愈，但忽略 HPA 在管的副本数漂移
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: llm-serving
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://git.example.com/platform/llm-serving.git
+    targetRevision: main
+    path: overlays/prod
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: llm-serving
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }   # Git 变更自动应用 + 漂移自动拉回
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      jsonPointers: ["/spec/replicas"]           # 副本数交给 HPA，不参与对账
+    - group: argoproj.io
+      kind: Rollout
+      jsonPointers: ["/spec/replicas"]
+---
+# ② AnalysisTemplate：金丝雀暂停点查 Prometheus，超标自动回滚
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: llm-ttft-5xx
+  namespace: llm-serving
+spec:
+  metrics:
+    - name: ttft-p99                              # TTFT P99 &lt; 0.8s 才允许晋级
+      interval: 1m
+      count: 5
+      failureLimit: 1                             # 连续 1 次失败 → Abort 并回滚
+      successCondition: result[0] &lt; 0.8
+      provider:
+        prometheus:
+          address: http://prometheus.monitoring:9090
+          query: |
+            histogram_quantile(0.99,
+              sum(rate(vllm:time_to_first_token_seconds_bucket{pod=~"llm-canary-.*"}[2m])) by (le))
+    - name: http-5xx-rate                         # 金丝雀 Pod 5xx 比例 &lt; 1%
+      interval: 1m
+      count: 5
+      failureLimit: 1
+      successCondition: result[0] &lt; 0.01
+      provider:
+        prometheus:
+          address: http://prometheus.monitoring:9090
+          query: |
+            sum(rate(http_requests_total{pod=~"llm-canary-.*",code=~"5.."}[2m]))
+            / clamp_min(sum(rate(http_requests_total{pod=~"llm-canary-.*"}[2m])), 1e-9)
+# 在 Rollout 的 steps 暂停点（如 setCanaryScale 10% 后）通过
+# analysis.templates[].templateRef.name 引用本模板；指标口径与暂停时长需提前压测校准</code></pre>
+    </div>
   </section>
 
   <section id="compare">
@@ -314,7 +377,7 @@
   <section id="qa">
     <div class="sec-head">
       <p class="kicker"><span class="no">05</span>Must Know</p>
-      <h2>五个必答题</h2>
+      <h2>五个核心问题</h2>
     </div>
     <div class="steps">
       <div class="step"><div><h3>GitOps 和 CI/CD 是什么关系？</h3><p>CI 负责构建、测试、推镜像、更新 Git 清单；CD 由集群内 GitOps 控制器持续拉取对账。CI 不持有生产集群 kubeconfig，部署凭据与制品仓库解耦。</p></div></div>
@@ -331,8 +394,8 @@
   </section>
 
   <div class="next">
-    <a class="btn btn-g" href="platform.html">← 上一层：平台底座</a>
-    <a class="btn btn-p" href="extend.html">扩展：用 KubeBuilder 写 Operator →</a>
+    <a class="btn btn-g" href="network.html">← 上一篇：L6 · 高速互联与网络底座</a>
+    <a class="btn btn-p" href="data.html">下一篇：数据供给链 →</a>
   </div>
 
   <footer class="foot">

@@ -28,6 +28,7 @@
       <a href="training.html">训练</a>
       <a href="inference.html">推理</a>
       <a href="platform.html">平台</a>
+      <a href="network.html">网络</a>
       <a href="gitops.html">GitOps</a>
       <a href="data.html">数据</a>
       <a href="parallel.html">并行</a>
@@ -59,7 +60,7 @@
     <a href="#rag">② RAG 基础设施</a>
     <a href="#runtime">③ Agent 运行时</a>
     <a href="#obs">④ 观测与评测</a>
-    <a href="#qa">⑤ 常问问答</a>
+    <a href="#qa">⑤ 核心问答</a>
   </div>
 
   <section id="path">
@@ -182,6 +183,36 @@
       <span class="ic">◆</span>
       <p><b>Agent 的安全边界在工具，不在 prompt：</b>“不要执行危险命令”这种提示词不是权限控制。真正隔离靠沙箱、最小权限凭据、出网白名单和审计。</p>
     </div>
+
+    <div class="code">
+      <div class="code-top"><span class="code-name">Agent 任务预算限流 + 工具沙箱最小权限（示意）</span><button class="copy" type="button">复制</button></div>
+      <pre><code># 单次任务的预算与限流：让“失控循环”最多烧掉一个预算包
+task_limits:
+  max_steps: 24                  # 规划循环上限，超出强制收尾并标记任务失败
+  token_budget: 200000           # 单任务输入+输出 token 总量，超限熔断
+  tool_timeout_s: 30             # 单次工具调用超时（重试另计次数）
+  wall_clock_s: 600              # 整任务墙钟上限，兜底防挂死
+  concurrency_per_tenant: 4      # 租户级并发上限，防资源独占
+
+# 工具沙箱：容器最小权限 + 出网白名单（示意，字段按实际运行时裁剪）
+sandbox:
+  runtime: container             # 强隔离场景换 microVM（Firecracker / gVisor）
+  resources: { cpu: "2", memory: 2Gi, pids: 256 }
+  securityContext:
+    runAsNonRoot: true
+    readOnlyRootFilesystem: true
+    allowPrivilegeEscalation: false
+    capabilities: { drop: ["ALL"] }
+    seccompProfile: { type: RuntimeDefault }   # 默认系统调用集，再按工具实际需要收紧
+  network:
+    default: deny                # 先全禁，再显式放行
+    egress:
+      - { host: api.internal, port: 443 }
+      - { host: pypi.mirror.internal, port: 443 }
+  mounts:
+    - { path: /workspace, kind: emptyDir, sizeLimit: 2Gi }   # 可写区只有工作目录
+    - { path: /secrets, kind: per-tool, readOnly: true }     # 凭据按工具最小化注入</code></pre>
+    </div>
   </section>
 
   <section id="obs">
@@ -208,7 +239,7 @@
   <section id="qa">
     <div class="sec-head">
       <p class="kicker"><span class="no">05</span>Must Know</p>
-      <h2>五个必答题</h2>
+      <h2>五个核心问题</h2>
     </div>
     <div class="steps">
       <div class="step"><div><h3>Agent 系统和普通 LLM API 的 Infra 差异是什么？</h3><p>普通 LLM 是一次请求-响应；Agent 多了多步循环、状态存储、工具/检索调用、隔离沙箱与全链路 tracing。容量评估也要从“单请求 token”变成“任务步数 × token × 工具耗时”。</p></div></div>
