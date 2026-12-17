@@ -7,7 +7,7 @@
   --bg:#f5f8fc;--panel:#ffffff;--panel-2:#eef3fa;--ink:#0c1725;--ink-2:#33475e;--muted:#5d7089;
   --line:#dbe4ef;--line-2:#c3d1e2;
   --blue:#0b62c4;--blue-soft:#e8f0fc;--violet:#6d3ad6;--violet-soft:#f0eafd;
-  --teal:#0b7d70;--teal-soft:#e2f5f1;--amber:#a25a06;--amber-soft:#fdf1e0;
+  --teal:#0b7d70;--teal-soft:#e2f5f1;--amber:#a25a06;--amber-soft:#fdf1e0;--green:#2e7d32;--green-soft:#e8f5e9;
   --red:#b42318;--red-soft:#fdeceb;
   --code-bg:#0b1420;--code-ink:#d8e4f2;
   --shadow:0 18px 40px rgba(12,23,37,.09);--shadow-sm:0 4px 14px rgba(12,23,37,.06);
@@ -18,7 +18,7 @@
   --bg:#0a1220;--panel:#111b2a;--panel-2:#162233;--ink:#e8eef8;--ink-2:#c2cfe1;--muted:#8b9cb3;
   --line:#1f2d40;--line-2:#2c3d53;
   --blue:#74a9ff;--blue-soft:#17263d;--violet:#b295ff;--violet-soft:#241c3c;
-  --teal:#5ed3c2;--teal-soft:#102e2b;--amber:#e0a458;--amber-soft:#2e2213;
+  --teal:#5ed3c2;--teal-soft:#102e2b;--amber:#e0a458;--amber-soft:#2e2213;--green:#82d494;--green-soft:#14281a;
   --red:#ff9b90;--red-soft:#2e1a18;
   --code-bg:#060c15;--code-ink:#d8e4f2;
   --shadow:0 18px 40px rgba(0,0,0,.5);--shadow-sm:0 4px 14px rgba(0,0,0,.35);
@@ -106,6 +106,7 @@ a.card:hover{text-decoration:none;border-color:var(--blue);transform:translateY(
 .pill.v{background:var(--violet-soft);color:var(--violet);border-color:transparent}
 .pill.t{background:var(--teal-soft);color:var(--teal);border-color:transparent}
 .pill.a{background:var(--amber-soft);color:var(--amber);border-color:transparent}
+.pill.gn{background:var(--green-soft);color:var(--green);border-color:transparent}
 .pill.g{background:var(--teal-soft);color:var(--teal);border-color:transparent}
 
 /* ---------- 提示块 ---------- */
@@ -125,9 +126,9 @@ a.card:hover{text-decoration:none;border-color:var(--blue);transform:translateY(
 .fbtn{border:1px solid var(--line);background:var(--panel);color:var(--muted);padding:6px 12px;border-radius:999px;font-size:12.5px;font-weight:700;cursor:pointer;font-family:var(--font-sans)}
 .fbtn:hover{border-color:var(--blue);color:var(--blue)}
 .fbtn.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
-.fbtn.hot{color:var(--amber);border-color:color-mix(in srgb,var(--amber) 42%,var(--line))}
-.fbtn.hot:hover{border-color:var(--amber);color:var(--amber)}
-.fbtn.hot.on{background:var(--amber);border-color:var(--amber);color:var(--bg)}
+.fbtn.hot{color:var(--green);border-color:color-mix(in srgb,var(--green) 42%,var(--line))}
+.fbtn.hot:hover{border-color:var(--green);color:var(--green)}
+.fbtn.hot.on{background:var(--green);border-color:var(--green);color:var(--bg)}
 .map-tools .hint{margin-left:auto;font-size:11.5px;color:var(--muted);font-family:var(--font-mono)}
 .strata{display:grid;gap:10px}
 .stratum{display:grid;grid-template-columns:186px minmax(0,1fr);gap:16px;padding:14px 16px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-sm);transition:.18s}
@@ -141,8 +142,8 @@ a.card:hover{text-decoration:none;border-color:var(--blue);transform:translateY(
 .chip.hide{display:none}
 .chip .st{width:6px;height:6px;border-radius:50%;flex:none;background:var(--line-2)}
 .chip .nm{min-width:0}
-.chip[data-hot="1"]{background:linear-gradient(180deg,var(--amber-soft),color-mix(in srgb,var(--amber-soft) 72%,var(--panel)));border-color:color-mix(in srgb,var(--amber) 28%,var(--line));color:var(--ink);box-shadow:inset 3px 0 0 color-mix(in srgb,var(--amber) 72%,transparent)}
-.chip[data-hot="1"]:hover{border-color:var(--amber);color:var(--amber);box-shadow:inset 3px 0 0 var(--amber),0 2px 8px color-mix(in srgb,var(--amber) 18%,transparent)}
+.chip[data-hot="1"]{background:linear-gradient(180deg,var(--green-soft),color-mix(in srgb,var(--green-soft) 76%,var(--panel)));border-color:color-mix(in srgb,var(--green) 28%,var(--line));color:var(--ink);box-shadow:inset 3px 0 0 color-mix(in srgb,var(--green) 72%,transparent)}
+.chip[data-hot="1"]:hover{border-color:var(--green);color:var(--green);box-shadow:inset 3px 0 0 var(--green),0 2px 8px color-mix(in srgb,var(--green) 18%,transparent)}
 .chip[data-rel="cncf"] .st{background:var(--teal)}
 .chip[data-rel="k8s"] .st{background:var(--blue)}
 .chip[data-rel="vendor"] .st{background:var(--violet)}
@@ -151,11 +152,11 @@ a.card:hover{text-decoration:none;border-color:var(--blue);transform:translateY(
 .legend-dot{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;font-size:11px;color:var(--muted)}
 .legend-dot span{display:inline-flex;align-items:center;gap:5px}
 .legend-dot i{width:6px;height:6px;border-radius:50%;display:inline-block}
-.legend-hot{width:13px;height:13px;border-radius:4px;display:inline-block;background:linear-gradient(180deg,var(--amber-soft),color-mix(in srgb,var(--amber-soft) 72%,var(--panel)));border:1px solid color-mix(in srgb,var(--amber) 32%,var(--line));box-shadow:inset 2px 0 0 var(--amber)}
+.legend-hot{width:13px;height:13px;border-radius:4px;display:inline-block;background:linear-gradient(180deg,var(--green-soft),color-mix(in srgb,var(--green-soft) 76%,var(--panel)));border:1px solid color-mix(in srgb,var(--green) 32%,var(--line));box-shadow:inset 2px 0 0 var(--green)}
 .hotlist{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:6px}
 .hot-group{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 13px;box-shadow:var(--shadow-sm)}
 .hot-layer{display:flex;align-items:center;gap:7px;margin:0 0 9px;font-size:11.5px;font-weight:800;color:var(--ink-2)}
-.hot-layer span{font-family:var(--font-mono);font-size:10px;padding:1px 6px;border-radius:5px;background:var(--amber-soft);color:var(--amber)}
+.hot-layer span{font-family:var(--font-mono);font-size:10px;padding:1px 6px;border-radius:5px;background:var(--green-soft);color:var(--green)}
 .hot-item{display:inline-flex;align-items:center;margin:0 5px 5px 0;padding:3px 8px;border:1px solid var(--line);border-radius:7px;background:var(--panel-2);font-family:var(--font-sans);font-size:12px;font-weight:650;color:var(--ink-2);cursor:pointer;line-height:1.5}
 .hot-item:hover{border-color:var(--blue);color:var(--blue);background:var(--blue-soft)}
 

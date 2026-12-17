@@ -137,7 +137,7 @@
       var layerName = (document.querySelector('[data-layer="' + d.layer + '"] h3') || {}).textContent || '';
       dBody.innerHTML =
         '<div class="meta"><span class="pill b">' + layerName + '</span>' +
-        (d.hot ? '<span class="pill a">常问</span>' : '') +
+        (d.hot ? '<span class="pill gn">常问</span>' : '') +
         '<span class="pill">' + d.org + '</span>' +
         (d.tags || []).map(function (t) { return '<span class="pill">' + t + '</span>'; }).join('') +
         '</div>' +

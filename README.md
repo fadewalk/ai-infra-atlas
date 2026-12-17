@@ -23,13 +23,13 @@
 | [ai-infra-visual-course](https://fadewalk.github.io/ai-infra-visual-course/) | 交互课程 / 教材 | 14 课 · 59 个可视化页 · 计算器与题库 | 想真正学懂某个机制，动手算、动手点 |
 | [AI-Fundamentals](https://fadewalk.github.io/AI-fundamentals/) | 手册 / 字典 | 948 篇中文文档 · 800+ 架构图 | 查准确出处、源码细节、生产参数 |
 
-三者不重复：Atlas 只负责“定位、关系、取舍”。组件抽屉里的「交互课程」覆盖 34 个组件；「AI-Fundamentals 手册」已直链全部 69 个组件的对应专章（其中 37 篇为 2026-12 新增）。首页用金色卡片标出其中 39 个「常问」重点组件，并提供筛选与按层分组的清单。
+三者不重复：Atlas 只负责“定位、关系、取舍”。组件抽屉里的「交互课程」覆盖 34 个组件；「AI-Fundamentals 手册」已直链全部 69 个组件的对应专章（其中 37 篇为 2026-12 新增）。首页用浅绿色卡片标出其中 39 个「常问」重点组件，并提供筛选与按层分组的清单。
 
 ## 页面结构
 
 | 页面 | 内容 | 核心图 |
 | --- | --- | --- |
-| `index.html` | 七层生态地图（69 个组件，可筛选、可点开、金色卡片标出「常问」重点）、常问清单、端到端主线、三个判断、学习路径 | 数据→训练→权重→网关→引擎 主线图 |
+| `index.html` | 七层生态地图（69 个组件，可筛选、可点开、浅绿色卡片标出「常问」重点）、常问清单、端到端主线、三个判断、学习路径 | 数据→训练→权重→网关→引擎 主线图 |
 | `gpu.html` | Device Plugin 与 DRA 两条准入链路、四种共享方式、GPU 排障顺序 | 双路线准入图 |
 | `scheduling.html` | 三道闸门（准入 / gang / 绑定）、四调度器分工、配额借用写法 | 闸门与回退路径图 |
 | `training.html` | TrainJob → JobSet → rank 会合 → AllReduce → checkpoint → 续训 | 训练生命周期闭环图 |
@@ -68,7 +68,7 @@ python3 -m http.server 8080
  doc:'https://fadewalk.github.io/AI-fundamentals/docs/…/', docText:'手册专章标题'}
 ```
 
-`layer` 取 `L1`–`L7`（决定抽屉里的“本站专题”自动指向哪一页）；`tags` 取 `train` / `serve` / `sched` / `data` / `infra`；`rel` 取 `cncf` / `k8s` / `vendor` / `oss` / `infra`；重点组件加 `hot:true`（首页地图用金色卡片标出，并进入常问清单）。`link`（交互课程）与 `doc`（AI-Fundamentals 手册）都可选；两者都没有时，抽屉会给出本站专题 + 手册检索提示。
+`layer` 取 `L1`–`L7`（决定抽屉里的“本站专题”自动指向哪一页）；`tags` 取 `train` / `serve` / `sched` / `data` / `infra`；`rel` 取 `cncf` / `k8s` / `vendor` / `oss` / `infra`；重点组件加 `hot:true`（首页地图用浅绿色卡片标出，并进入常问清单）。`link`（交互课程）与 `doc`（AI-Fundamentals 手册）都可选；两者都没有时，抽屉会给出本站专题 + 手册检索提示。
 
 ## 技术说明
 
