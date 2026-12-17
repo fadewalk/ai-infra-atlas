@@ -77,8 +77,8 @@
         el.setAttribute('data-id', d.id);
         el.setAttribute('data-tags', (d.tags || []).join(' '));
         el.setAttribute('data-rel', d.rel || 'oss');
-        if (d.hot) el.setAttribute('data-hot', '1');
-        el.innerHTML = '<span class="st"></span><span class="nm">' + d.name + '</span>' + (d.hot ? '<span class="hot">常问</span>' : '');
+        if (d.hot) { el.setAttribute('data-hot', '1'); el.title = '重点组件（常问）'; }
+        el.innerHTML = '<span class="st"></span><span class="nm">' + d.name + '</span>';
         el.addEventListener('click', function () { openDrawer(d); });
         box.appendChild(el);
       });
