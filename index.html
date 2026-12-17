@@ -10,7 +10,7 @@
 <link rel="canonical" href="https://fadewalk.github.io/ai-infra-atlas/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="AI Infra Atlas · 从 GPU 到 Token 的云原生 AI 基础设施地图">
-<meta property="og:description" content="69 个组件、7 层生态地图、6 篇专题：一张图看懂 K8s 上的 GPU、调度、训练、推理与平台底座。">
+<meta property="og:description" content="69 个组件、7 层生态地图、7 篇专题：一张图看懂 K8s 上的 GPU、调度、训练、推理、平台底座与 GitOps 交付。">
 <meta property="og:url" content="https://fadewalk.github.io/ai-infra-atlas/">
 <meta property="og:image" content="https://fadewalk.github.io/ai-infra-atlas/assets/og.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -31,6 +31,7 @@
       <a href="training.html">训练</a>
       <a href="inference.html">推理</a>
       <a href="platform.html">平台</a>
+      <a href="gitops.html">GitOps</a>
       <a href="extend.html">KubeBuilder</a>
       <a href="https://fadewalk.github.io/ai-infra-visual-course/" target="_blank" rel="noopener">课程 ↗</a>
       <a href="https://fadewalk.github.io/AI-fundamentals/" target="_blank" rel="noopener">手册 ↗</a>
@@ -76,7 +77,7 @@
     <div class="stats">
       <div class="stat"><b>7</b><span>分层 · 每层一个问题</span></div>
       <div class="stat"><b>69</b><span>组件 · 可点开看定位</span></div>
-      <div class="stat"><b>6</b><span>专题 · 架构图 + 选型表</span></div>
+      <div class="stat"><b>7</b><span>专题 · 架构图 + 选型表</span></div>
       <div class="stat"><b>1</b><span>条主线 · 数据到 Token</span></div>
       <div class="stat"><b>39</b><span>常问 · 必须掌握</span></div>
     </div>
@@ -302,7 +303,7 @@
   <section id="topics">
     <div class="sec-head">
       <p class="kicker"><span class="no">05</span>Deep Dives</p>
-      <h2>六个专题，按层往下钻</h2>
+      <h2>七个专题，按层往下钻</h2>
       <p>每篇都是同一套结构：一张主图 → 关键链路 → 选型表 → 生产坑 → 常问问答。看完能画出来，才算真的会。</p>
     </div>
 
@@ -337,7 +338,13 @@
         <p>训练慢十倍，八成不是模型问题。存储吞吐、RDMA 拓扑、GPU 指标三件事，决定平台是“能用”还是“好用”。</p>
         <p style="margin:0"><span class="pill">Fluid/3FS</span> <span class="pill">RDMA</span> <span class="pill a">DCGM</span></p>
       </a>
-      <a class="card" href="extend.html">
+      <a class="card" href="gitops.html">
+        <p class="n">L8 · 交付</p>
+        <h3>Git 是期望状态，集群只是它的投影</h3>
+        <p>三张流程图看懂 CI 只写 Git、Argo CD 持续对账与 Self-Heal，以及 Rollouts 金丝雀与 AnalysisRun 自动回滚。</p>
+        <p style="margin:0"><span class="pill b">Argo CD</span> <span class="pill">Flux</span> <span class="pill t">Rollouts</span></p>
+      </a>
+      <a class="card" href="extend.html" style="grid-column:1/-1">
         <p class="n">EXT · 扩展</p>
         <h3>用 KubeBuilder 写一个自己的 Operator</h3>
         <p>能看懂平台还不够，能扩出来才算。从 CRD 设计到 Reconcile 五步，配可点的交互模拟器与 26 道自测题。</p>
@@ -356,7 +363,7 @@
         <thead><tr><th>阶段</th><th>做什么</th><th>产出（能说出口的东西）</th></tr></thead>
         <tbody>
           <tr><td>第 1 遍 · 30 分钟</td><td>只看本页地图与主线图，把七层名字与顺序记住</td><td>能在白板上画出“数据→训练→权重→网关→引擎”，并说出每层一个问题</td></tr>
-          <tr><td>第 2 遍 · 2 小时</td><td>读六个专题的“选型表”，跳过公式</td><td>每层能给出两个候选与一句取舍理由</td></tr>
+          <tr><td>第 2 遍 · 2 小时</td><td>读七个专题的“选型表”，跳过公式</td><td>每层能给出两个候选与一句取舍理由</td></tr>
           <tr><td>第 3 遍 · 半天</td><td>挑训练或推理一篇，跟着图把链路讲一遍（录音）</td><td>3 分钟讲完一条完整链路，不卡壳、不跳步</td></tr>
           <tr><td>复盘前 · 20 分钟</td><td>只看“三个判断”与各篇的坑表</td><td>被追问时有反例可举：为什么不用 X、什么时候会翻车</td></tr>
         </tbody>

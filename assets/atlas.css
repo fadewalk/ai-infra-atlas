@@ -194,6 +194,8 @@ svg text{font-family:var(--font-sans)}
 .bx{fill:var(--d-bg);stroke:var(--d-line);stroke-width:1.4}
 .bx-a{fill:var(--d-bg-a);stroke:color-mix(in srgb,var(--blue) 38%,transparent);stroke-width:1.5}
 .bx-b{fill:var(--d-bg-b);stroke:color-mix(in srgb,var(--amber) 40%,transparent);stroke-width:1.5}
+.bx-t{fill:var(--teal-soft);stroke:color-mix(in srgb,var(--teal) 40%,transparent);stroke-width:1.5}
+.bx-v{fill:var(--violet-soft);stroke:color-mix(in srgb,var(--violet) 40%,transparent);stroke-width:1.5}
 .z{fill:none;stroke:var(--d-line);stroke-width:1.2;stroke-dasharray:6 5}
 .t{fill:var(--d-ink);font-size:14px;font-weight:750}
 .t2{fill:var(--d-ink);font-size:12.5px;font-weight:700}

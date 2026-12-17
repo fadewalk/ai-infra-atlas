@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GitOps 交付 · Argo CD / Flux / Rollouts | AI Infra Atlas</title>
+<meta name="description" content="三张流程图看懂 GitOps：CI 只写 Git、集群内持续对账、漂移自愈，以及 Argo Rollouts 金丝雀与 AnalysisRun 自动回滚。">
+<meta name="theme-color" content="#0b62c4">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://fadewalk.github.io/ai-infra-atlas/gitops.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="GitOps 交付 · Argo CD / Flux / Rollouts | AI Infra Atlas">
+<meta property="og:description" content="三张流程图看懂 GitOps：CI 只写 Git、集群内持续对账、漂移自愈，以及 Argo Rollouts 金丝雀与 AnalysisRun 自动回滚。">
+<meta property="og:url" content="https://fadewalk.github.io/ai-infra-atlas/gitops.html">
+<meta property="og:image" content="https://fadewalk.github.io/ai-infra-atlas/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="assets/atlas.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="index.html"><span class="brand-mark">AI</span><span>AI Infra Atlas<small>CLOUD NATIVE · GPU</small></span></a>
+    <nav class="nav">
+      <a href="index.html">地图</a>
+      <a href="gpu.html">算力</a>
+      <a href="scheduling.html">调度</a>
+      <a href="training.html">训练</a>
+      <a href="inference.html">推理</a>
+      <a href="platform.html">平台</a>
+      <a class="on" href="gitops.html">GitOps</a>
+      <a href="extend.html">KubeBuilder</a>
+      <a href="https://fadewalk.github.io/ai-infra-visual-course/" target="_blank" rel="noopener">课程 ↗</a>
+      <a href="https://fadewalk.github.io/AI-fundamentals/" target="_blank" rel="noopener">手册 ↗</a>
+    </nav>
+    <button class="theme-btn" id="themeBtn" type="button">◐</button>
+    <div class="pbar" id="pbar"></div>
+  </div>
+</header>
+
+<main class="page narrow">
+  <p class="crumb"><a href="index.html">ATLAS</a> / L8 · 交付与对账</p>
+
+  <div class="hero" style="padding:26px 0 6px">
+    <p class="eyebrow"><i></i>Layer 08 · GitOps Delivery</p>
+    <h1>Git 是期望状态，<br>集群只是它的投影</h1>
+    <p class="lead">AI 平台组件多、GPU 任务贵、回滚要快。GitOps 把“怎么部署”收进 Git 历史，让集群里的控制器持续把实际状态拉回期望状态。这一页用三张流程图讲清交付链路、对账回路与渐进发布。</p>
+  </div>
+
+  <div class="anchor-strip">
+    <a href="#delivery">① 交付链路</a>
+    <a href="#reconcile">② 对账回路</a>
+    <a href="#rollout">③ 渐进发布</a>
+    <a href="#compare">④ 选型对比</a>
+    <a href="#qa">⑤ 常问问答</a>
+  </div>
+
+  <section id="delivery">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">01</span>Delivery flow</p>
+      <h2>CI 只写 Git，部署发生在集群里</h2>
+      <p>传统 CD 是 CI 拿着 kubeconfig 往集群推；GitOps 把方向反过来：CI 只负责构建与更新清单，集群内的 Agent 主动拉取并应用。</p>
+    </div>
+
+    <figure class="figure">
+      <div class="fig-scroll">
+        <svg viewBox="0 0 960 500" role="img" aria-label="GitOps 交付链路：开发者提交 PR，CI 构建镜像并推送镜像仓库、更新 Git 清单；集群内 Argo CD 或 Flux 拉取渲染，与实时状态对比后 Sync 到 GPU 工作负载，Health 回传，漂移时 Self-Heal">
+          <defs>
+            <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" style="fill:var(--blue)"/></marker>
+            <marker id="ar-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" style="fill:var(--amber)"/></marker>
+          </defs>
+
+          <text x="20" y="24" class="mono">DELIVERY / GitOps 交付链路</text>
+
+          <rect x="20" y="40" width="920" height="112" rx="12" class="z"/>
+          <text x="36" y="63" class="mono">CI 层 · 构建与测试（不需要生产集群 kubeconfig）</text>
+
+          <rect x="40" y="76" width="180" height="58" rx="9" class="bx"/>
+          <text x="130" y="101" text-anchor="middle" class="t2">开发者 PR / 配置</text>
+          <text x="130" y="121" text-anchor="middle" class="s">改代码、改清单</text>
+          <path d="M226 105 H262" class="flow" marker-end="url(#ar)"/>
+
+          <rect x="268" y="76" width="190" height="58" rx="9" class="bx"/>
+          <text x="363" y="101" text-anchor="middle" class="t2">CI 构建镜像 + 测试</text>
+          <text x="363" y="121" text-anchor="middle" class="s">lint · unit · 安全扫描</text>
+          <path d="M464 105 H500" class="flow" marker-end="url(#ar)"/>
+
+          <rect x="506" y="76" width="200" height="58" rx="9" class="bx-a"/>
+          <text x="606" y="101" text-anchor="middle" class="t2">推送镜像 + 更新 Git</text>
+          <text x="606" y="121" text-anchor="middle" class="s">镜像 digest 写入清单</text>
+          <path d="M712 105 H748" class="flow" marker-end="url(#ar)"/>
+
+          <rect x="754" y="76" width="168" height="58" rx="9" class="bx"/>
+          <text x="838" y="101" text-anchor="middle" class="t2">镜像仓库</text>
+          <text x="838" y="121" text-anchor="middle" class="s">GHCR · Harbor · ECR</text>
+
+          <rect x="320" y="184" width="320" height="68" rx="10" class="bx-a"/>
+          <text x="480" y="210" text-anchor="middle" class="t2">Git 仓库 · 唯一事实源</text>
+          <text x="480" y="234" text-anchor="middle" class="s">期望状态 Desired · PR 审阅 · 历史即审计</text>
+
+          <path d="M606 134 V178" class="flow" marker-end="url(#ar)"/>
+          <text x="616" y="160" class="mono" style="fill:var(--blue)">commit / PR</text>
+
+          <path d="M320 218 H190 Q175 218 175 233 V322" class="flow" marker-end="url(#ar)"/>
+          <text x="36" y="272" class="mono" style="fill:var(--blue)">集群内 Agent 拉取 + 渲染</text>
+
+          <rect x="20" y="290" width="920" height="184" rx="12" class="z"/>
+          <text x="650" y="313" class="mono">Kubernetes 集群 · 实际状态 Live State</text>
+
+          <rect x="50" y="330" width="250" height="78" rx="10" class="bx-a"/>
+          <text x="66" y="356" class="t2">Argo CD / Flux 控制器</text>
+          <text x="66" y="378" class="s">拉取 → 渲染 → diff → sync</text>
+          <text x="66" y="397" class="mono">repo-server · controller · UI</text>
+
+          <path d="M304 369 H384" class="flow" marker-end="url(#ar)"/>
+          <text x="344" y="360" text-anchor="middle" class="mono" style="fill:var(--blue)">Sync</text>
+
+          <rect x="390" y="330" width="280" height="78" rx="10" class="bx-t"/>
+          <text x="406" y="356" class="t2">GPU 工作负载</text>
+          <text x="406" y="378" class="s">Operator · vLLM / KServe</text>
+          <text x="406" y="397" class="mono">TrainJob · Ray · InferencePool</text>
+
+          <rect x="720" y="330" width="190" height="78" rx="10" class="bx"/>
+          <text x="736" y="356" class="t2">可审计</text>
+          <text x="736" y="378" class="s">每次 Sync 对应一个</text>
+          <text x="736" y="397" class="mono">Git commit + operationState</text>
+
+          <path d="M525 408 C525 450 175 450 175 412" class="back" marker-end="url(#ar-a)"/>
+          <text x="350" y="461" text-anchor="middle" class="mono" style="fill:var(--amber)">Health 状态回传 · 漂移时 Self-Heal 拉回期望状态</text>
+        </svg>
+      </div>
+      <figcaption><b>读图：</b>CI 的终点是 Git commit，不是 <code>kubectl apply</code>。生产集群凭据只留在集群内 Controller 手里，所以 CI 被攻破也拿不到生产集群。</figcaption>
+    </figure>
+
+    <div class="callout key">
+      <span class="ic">◆</span>
+      <p><b>必须掌握：</b>CI 负责“构建与验证”，CD 阶段交给 GitOps 控制器。Push 模式是 CI 主动推集群，Pull 模式是集群内 Agent 主动拉 Git——GitOps 的核心就是 Pull + 持续对账。</p>
+    </div>
+  </section>
+
+  <section id="reconcile">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">02</span>Reconciliation loop</p>
+      <h2>对账回路：期望状态和实际状态差了就拉回来</h2>
+      <p>Argo CD 的 <code>application-controller</code> 持续比较 Desired（Git 渲染结果）与 Live（集群实时状态）。有差异标记 <code>OutOfSync</code>，应用后做 Health 检查；集群被人手动改了，Self-Heal 会把它拉回 Git 的样子。</p>
+    </div>
+
+    <figure class="figure">
+      <div class="fig-scroll">
+        <svg viewBox="0 0 960 380" role="img" aria-label="Argo CD 对账回路：Git 期望状态渲染后与集群实时状态对比，OutOfSync 时 Sync 或等待人工 Sync，Cluster 状态回传，Health 评估写入 Status 与告警，漂移触发 Self-Heal">
+          <defs>
+            <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" style="fill:var(--blue)"/></marker>
+            <marker id="ar2-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" style="fill:var(--amber)"/></marker>
+          </defs>
+
+          <text x="20" y="24" class="mono">RECONCILE LOOP / 一次 Sync 与 Self-Heal</text>
+
+          <rect x="40" y="64" width="230" height="82" rx="10" class="bx-a"/>
+          <text x="56" y="92" class="t2">Git 期望状态 Desired</text>
+          <text x="56" y="115" class="s">Helm / Kustomize 渲染结果</text>
+          <text x="56" y="134" class="mono">PR 合并即变更入口</text>
+
+          <path d="M276 105 H324" class="flow" marker-end="url(#ar2)"/>
+          <text x="300" y="94" text-anchor="middle" class="mono" style="fill:var(--blue)">渲染</text>
+
+          <rect x="330" y="64" width="260" height="82" rx="10" class="bx-v"/>
+          <text x="346" y="92" class="t2">Argo CD 对比 diff</text>
+          <text x="346" y="115" class="s">Desired vs Live · OutOfSync 才动作</text>
+          <text x="346" y="134" class="mono">periodic resync + webhook 触发</text>
+
+          <path d="M596 105 H684" class="flow" marker-end="url(#ar2)"/>
+          <text x="640" y="94" text-anchor="middle" class="mono" style="fill:var(--blue)">OutOfSync</text>
+
+          <rect x="690" y="64" width="220" height="82" rx="10" class="bx-a"/>
+          <text x="706" y="92" class="t2">Sync / Apply</text>
+          <text x="706" y="115" class="s">Sync Wave 顺序 · Hooks</text>
+          <text x="706" y="134" class="mono">手动 Sync 或 automated</text>
+
+          <path d="M800 152 V220" class="flow" marker-end="url(#ar2)"/>
+          <text x="810" y="192" class="mono" style="fill:var(--blue)">apply</text>
+
+          <rect x="690" y="226" width="220" height="82" rx="10" class="bx-t"/>
+          <text x="706" y="254" class="t2">Kubernetes Live</text>
+          <text x="706" y="277" class="s">Pod / Rollout / Service</text>
+          <text x="706" y="296" class="mono">真实集群状态</text>
+
+          <path d="M684 267 H596" class="flow" marker-end="url(#ar2)"/>
+          <text x="640" y="256" text-anchor="middle" class="mono" style="fill:var(--blue)">Watch</text>
+
+          <rect x="330" y="226" width="260" height="82" rx="10" class="bx"/>
+          <text x="346" y="254" class="t2">Health 评估</text>
+          <text x="346" y="277" class="s">Synced · Healthy / Progressing / Degraded</text>
+          <text x="346" y="296" class="mono">状态写回 Application CR</text>
+
+          <path d="M324 267 H278" class="flow" marker-end="url(#ar2)"/>
+          <text x="300" y="256" text-anchor="middle" class="mono" style="fill:var(--blue)">Status</text>
+
+          <rect x="40" y="226" width="230" height="82" rx="10" class="bx"/>
+          <text x="56" y="254" class="t2">审计与告警</text>
+          <text x="56" y="277" class="s">operationState · Events · 通知</text>
+          <text x="56" y="296" class="mono">谁在什么时候 Sync 了哪版</text>
+
+          <path d="M735 226 V192 Q735 178 721 178 H566 Q552 178 552 164 V154" class="back" marker-end="url(#ar2-a)"/>
+          <text x="568" y="202" class="mono" style="fill:var(--amber)">漂移 → OutOfSync → 自愈</text>
+
+          <text x="20" y="356" class="s">默认周期性对账约 3 分钟；开启 Self-Heal 后，手动改副本数 / 删资源会被自动拉回 Git 期望状态。</text>
+          <text x="20" y="374" class="mono" style="fill:var(--amber)">Auto-Sync 管“Git 变了自动部署”，Self-Heal 管“集群漂了自动拉回”。</text>
+        </svg>
+      </div>
+      <figcaption><b>两个开关别混淆：</b>Auto-Sync 解决 Git 变更自动应用；Self-Heal 解决集群漂移自动恢复。生产环境常开 Auto-Sync + Self-Heal，但 <code>ignoreDifferences</code> 要配好，别把 HPA 改的副本数又改回去。</figcaption>
+    </figure>
+  </section>
+
+  <section id="rollout">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">03</span>Progressive delivery</p>
+      <h2>模型发布：金丝雀放量，指标不达标自动回滚</h2>
+      <p>GPU 推理发布代价高、冷启动慢，全量替换风险大。Argo Rollouts 用 <code>Rollout</code> 替代 Deployment，按步骤放量，每一步用 <code>AnalysisRun</code> 查 Prometheus 指标决定晋级还是回滚。</p>
+    </div>
+
+    <figure class="figure">
+      <div class="fig-scroll">
+        <svg viewBox="0 0 960 280" role="img" aria-label="Argo Rollouts 渐进发布流程：Git 更新镜像 digest，Argo CD 同步 Rollout，Rollouts 控制器按 10% 暂停、50% 暂停、100% 放量，AnalysisRun 查询 Prometheus 指标，达标晋级，不达标自动回滚">
+          <defs>
+            <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" style="fill:var(--blue)"/></marker>
+            <marker id="ar3-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" style="fill:var(--amber)"/></marker>
+          </defs>
+
+          <text x="20" y="24" class="mono">CANARY / Argo Rollouts + AnalysisRun</text>
+
+          <rect x="20" y="62" width="170" height="72" rx="10" class="bx-a"/>
+          <text x="105" y="89" text-anchor="middle" class="t2">Git 更新 digest</text>
+          <text x="105" y="112" text-anchor="middle" class="s">镜像版本进入清单</text>
+          <path d="M196 98 H222" class="flow" marker-end="url(#ar3)"/>
+
+          <rect x="228" y="62" width="180" height="72" rx="10" class="bx-a"/>
+          <text x="318" y="89" text-anchor="middle" class="t2">Argo CD Sync</text>
+          <text x="318" y="112" text-anchor="middle" class="s">同步 Rollout 对象</text>
+          <path d="M414 98 H440" class="flow" marker-end="url(#ar3)"/>
+
+          <rect x="446" y="62" width="220" height="72" rx="10" class="bx-t"/>
+          <text x="556" y="89" text-anchor="middle" class="t2">Rollouts 控制器</text>
+          <text x="556" y="112" text-anchor="middle" class="s">10% → pause → 50% → pause → 100%</text>
+          <path d="M672 98 H698" class="flow" marker-end="url(#ar3)"/>
+
+          <rect x="704" y="62" width="236" height="72" rx="10" class="bx-v"/>
+          <text x="822" y="89" text-anchor="middle" class="t2">AnalysisRun 查指标</text>
+          <text x="822" y="112" text-anchor="middle" class="s">成功率 · P99 延迟 · 错误率</text>
+
+          <path d="M790 134 V168" class="flow" marker-end="url(#ar3)"/>
+          <path d="M854 134 V168" class="back" marker-end="url(#ar3-a)"/>
+
+          <rect x="704" y="174" width="140" height="58" rx="10" class="bx-t"/>
+          <text x="774" y="199" text-anchor="middle" class="t2">达标 → 晋级</text>
+          <text x="774" y="218" text-anchor="middle" class="s">继续下一步 / 100%</text>
+
+          <rect x="856" y="174" width="84" height="58" rx="10" class="bx-b"/>
+          <text x="898" y="199" text-anchor="middle" class="t2">不达标</text>
+          <text x="898" y="218" text-anchor="middle" class="s">自动回滚</text>
+
+          <text x="20" y="190" class="t2">GPU 发布要算的另一笔账</text>
+          <text x="20" y="214" class="s">金丝雀阶段新旧模型同时占卡 → 需要预留双倍（或至少 +1 副本）GPU 资源。</text>
+          <text x="20" y="238" class="s">模型冷启动慢，暂停点要设 pause.duration，别让 AnalysisRun 在流量没进来前就下结论。</text>
+          <text x="20" y="262" class="mono" style="fill:var(--amber)">没有指标分析的滚动更新，只是“慢一点的赌博”。</text>
+        </svg>
+      </div>
+      <figcaption><b>配合关系：</b>Argo CD 负责把 Git 里的 <code>Rollout</code> 同步到集群并展示 Health；Argo Rollouts 控制器负责放量与回滚。两个控制器各管一段，不互相替代。</figcaption>
+    </figure>
+  </section>
+
+  <section id="compare">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">04</span>Compare</p>
+      <h2>三个组件怎么选</h2>
+      <p>先分清“谁做持续对账、谁做渐进发布”，再看社区生态与团队已有栈。</p>
+    </div>
+    <div class="tw">
+      <table>
+        <thead><tr><th>组件</th><th>角色</th><th>工作方式</th><th>适合场景</th><th>关键坑</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>Argo CD</td>
+            <td>GitOps 持续交付控制器</td>
+            <td>应用 CR 描述 Git 仓库、路径、目标集群；Controller 拉取渲染后 diff + sync，自带 UI 与 RBAC</td>
+            <td>多集群、多租户平台；需要可视化差异与审计；AI 平台组件统一交付</td>
+            <td>HPA 改 replicas、mutating webhook 注入字段会造成持续 OutOfSync，需要 <code>ignoreDifferences</code></td>
+          </tr>
+          <tr>
+            <td>Flux CD</td>
+            <td>GitOps 工具集（模块化）</td>
+            <td>GitRepository + Kustomization / HelmRelease 等 CRD 组合，原生支持 Helm 版本状态与镜像自动更新</td>
+            <td>已有 Helm 为主的发布流；希望纯 CRD、轻量无中心 UI；多租户拆分清晰</td>
+            <td>组件多、排障要沿 Source → Kustomization → HelmRelease 链路看；上手概念更分散</td>
+          </tr>
+          <tr>
+            <td>Argo Rollouts</td>
+            <td>渐进发布控制器</td>
+            <td>用 Rollout CRD 替代 Deployment，支持金丝雀 / 蓝绿、暂停、AnalysisRun 指标分析与自动回滚</td>
+            <td>模型推理、核心服务需要按指标自动放量与回滚</td>
+            <td>金丝雀阶段需要额外 GPU 副本；指标口径与暂停时长必须提前压测</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="qa">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">05</span>Must Know</p>
+      <h2>五个必答题</h2>
+    </div>
+    <div class="steps">
+      <div class="step"><div><h3>GitOps 和 CI/CD 是什么关系？</h3><p>CI 负责构建、测试、推镜像、更新 Git 清单；CD 由集群内 GitOps 控制器持续拉取对账。CI 不持有生产集群 kubeconfig，部署凭据与制品仓库解耦。</p></div></div>
+      <div class="step"><div><h3>Auto-Sync 和 Self-Heal 有什么区别？</h3><p>Auto-Sync 是“Git 期望状态变了，自动执行 Sync”；Self-Heal 是“集群实际状态漂移了，自动拉回 Git 期望状态”。两者可以独立开启。</p></div></div>
+      <div class="step"><div><h3>Argo CD 一直 OutOfSync，但业务正常，怎么查？</h3><p>先看 App Details 的 diff：常见是 HPA 改了 replicas、webhook 注入 sidecar、默认字段补全。确认是预期差异后配 <code>ignoreDifferences</code>，不要直接关掉对账。</p></div></div>
+      <div class="step"><div><h3>Argo CD 和 Helm 是什么关系？</h3><p>Argo CD 调 Helm 渲染出 YAML 再 apply，并不保存 Helm release secret；所以 <code>helm list</code> 看不到它。需要 Helm 原生状态管理时，评估 Flux 的 HelmRelease。</p></div></div>
+      <div class="step"><div><h3>为什么 GPU 推理发布要用 Rollouts？</h3><p>模型更新成本高、冷启动慢；金丝雀先接小流量，用成功率 / P99 指标判断，异常自动回滚。代价是发布期间要预留额外 GPU 副本，且分析窗口要覆盖冷启动。</p></div></div>
+    </div>
+
+    <div class="anchor">
+      <span class="tag">记住这句</span>
+      <p>GitOps 的本质不是“用 Git 管 YAML”，而是<b>把部署变成一个持续收敛的控制回路</b>：Git 存期望、控制器做 diff、指标决定放量、漂移自动拉回。</p>
+    </div>
+  </section>
+
+  <div class="next">
+    <a class="btn btn-g" href="platform.html">← 上一层：平台底座</a>
+    <a class="btn btn-p" href="extend.html">扩展：用 KubeBuilder 写 Operator →</a>
+  </div>
+
+  <footer class="foot">
+    <span>AI Infra Atlas · L8 GitOps 交付</span>
+    <span><a href="https://fadewalk.github.io/ai-infra-visual-course/04_cloud_native_ai_platform/06_gitops_argocd/" target="_blank" rel="noopener">配套课程：GitOps 与 Argo CD 交互课 ↗</a> · <a href="https://fadewalk.github.io/AI-fundamentals/docs/04_cloud_native_ai_platform/k8s/15_gitops_argocd/" target="_blank" rel="noopener">配套手册：GitOps / Argo CD 专章 ↗</a></span>
+  </footer>
+</main>
+
+<script src="assets/atlas.js"></script>
+<!-- Cloudflare Web Analytics -->
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "030d9a81ab874bf59a41b454ed78dd19"}'></script>
+<!-- End Cloudflare Web Analytics -->
+</body>
+</html>

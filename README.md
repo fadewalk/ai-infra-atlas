@@ -19,7 +19,7 @@
 
 | 站点 | 定位 | 体量 | 什么时候去 |
 | --- | --- | --- | --- |
-| **AI Infra Atlas**（本仓库） | 地图 / 罗盘 | 7 页 · 69 组件 · 6 张主图 | 建立坐标系、做选型判断、常问速览 |
+| **AI Infra Atlas**（本仓库） | 地图 / 罗盘 | 8 页 · 69 组件 · 7 张主图 | 建立坐标系、做选型判断、常问速览 |
 | [ai-infra-visual-course](https://fadewalk.github.io/ai-infra-visual-course/) | 交互课程 / 教材 | 14 课 · 59 个可视化页 · 计算器与题库 | 想真正学懂某个机制，动手算、动手点 |
 | [AI-Fundamentals](https://fadewalk.github.io/AI-fundamentals/) | 手册 / 字典 | 948 篇中文文档 · 800+ 架构图 | 查准确出处、源码细节、生产参数 |
 
@@ -35,8 +35,9 @@
 | `training.html` | TrainJob → JobSet → rank 会合 → AllReduce → checkpoint → 续训 | 训练生命周期闭环图 |
 | `inference.html` | 请求的 7 跳、引擎选型、容量估算、P/D 分离判断 | 推理请求路径图 |
 | `platform.html` | GPU 时间去哪了、存储三问、三种网络、五个指标、成本口径 | GPU 时间分布图 |
+| `gitops.html` | CI 只写 Git 的交付链路、Argo CD 对账与 Self-Heal、Argo Rollouts 金丝雀与 AnalysisRun、Argo CD / Flux / Rollouts 选型 | 交付链路图 + 对账回路图 + 渐进发布图 |
 | `extend.html` | 用 KubeBuilder 写 Operator（原《KubeBuilder 实战速通》全文） | 4 张手绘 SVG + 交互模拟器 |
-| `404.html` | 自定义 404 页，引导回六个页面入口 | — |
+| `404.html` | 自定义 404 页，引导回七个页面入口 | — |
 | `assets/` | 共享样式 `atlas.css`、脚本 `atlas.js`、站点图标 `favicon.svg`、分享封面 `og.png` | — |
 | `robots.txt` / `sitemap.xml` | 搜索引擎收录入口 | — |
 
