@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI Infra Atlas · 从 GPU 到 Token 的云原生 AI 基础设施地图</title>
-<meta name="description" content="一张地图看懂 K8s 上的 AI Infra：GPU 接入与共享、队列与调度、训练编排、推理服务、数据存储、高速网络、平台可观测、GitOps、数据供给、分布式训练、评测闭环、Agent/RAG、多租户治理与多模态，69 个组件按七层归位，配 14 篇专题与掌握蓝图。">
+<meta name="description" content="一张会流动的 K8s AI Infra 生产架构图看懂：GPU 接入与共享、队列与调度、训练编排、推理服务、数据存储、高速网络、平台可观测、GitOps、数据供给、分布式训练、评测闭环、Agent/RAG、多租户治理与多模态，69 个组件按七层归位，配 14 篇专题与掌握蓝图。">
 <meta name="theme-color" content="#0b62c4">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="canonical" href="https://fadewalk.github.io/ai-infra-atlas/">
@@ -93,8 +93,8 @@
   <section id="map">
     <div class="sec-head">
       <p class="kicker"><span class="no">01</span>Landscape</p>
-      <h2>生态地图：七层，一层一个问题</h2>
-      <p>自上而下是“离用户越来越近”，自下而上是“离硅片越来越近”。点任意组件看它在链路里的位置，抽屉里直接给出“专题 → 课程 → 手册”三个入口；用下面的筛选只看你关心的场景。</p>
+      <h2>生态地图：一张会流动的生产架构图</h2>
+      <p>不再把 69 个组件平铺成静态格子，而是按真实生产链路排成三层：上面是数据与模型流（L5 → L3 → 评测门禁 → L4），中间是资源与控制流（L2 → L1，L7 横切观测与发布），底部是高速网络底座（L6）。切换场景看每条流经过谁，点任意图层查看该层组件。</p>
     </div>
 
     <div class="map-tools">
@@ -105,66 +105,222 @@
       <button class="fbtn" type="button" data-filter="sched">调度</button>
       <button class="fbtn" type="button" data-filter="data">数据</button>
       <button class="fbtn" type="button" data-filter="infra">底座</button>
-      <span class="hint">点组件 → 定位 + 专题 / 课程 / 手册入口</span>
+      <span class="hint">筛选组件 → 图谱同步高亮匹配图层</span>
     </div>
 
-    <div class="strata" id="strata">
-      <div class="stratum" data-layer="L1">
-        <div class="stratum-head">
-          <span class="ln">L1</span>
-          <h3>算力与设备</h3>
-          <p>GPU 怎么被 K8s 看见、切开、隔离</p>
+    <div class="flowmap" id="flowmap" data-scene="all">
+      <div class="flowmap-bar">
+        <div class="scene-tabs" role="tablist" aria-label="生产场景">
+          <button class="scene-btn on" type="button" role="tab" aria-selected="true" data-scene="all">全景</button>
+          <button class="scene-btn" type="button" role="tab" aria-selected="false" data-scene="train">训练 · 数据到权重</button>
+          <button class="scene-btn" type="button" role="tab" aria-selected="false" data-scene="infer">推理 · 权重到 Token</button>
+          <button class="scene-btn" type="button" role="tab" aria-selected="false" data-scene="platform">平台 · 资源与控制</button>
         </div>
-        <div class="chips" data-chips="L1"></div>
+        <span class="flow-hint"><span class="desk-hint">动效 = 实际流向 · 点图层切换下方组件</span><span class="mob-hint">左右滑动看全图 · 点任意图层切换下方组件</span></span>
       </div>
-      <div class="stratum" data-layer="L2">
-        <div class="stratum-head">
-          <span class="ln">L2</span>
-          <h3>队列与调度</h3>
-          <p>谁能拿到卡、什么时候拿</p>
+      <div class="flowmap-scroll">
+        <svg class="flowmap-svg" viewBox="0 0 1100 720" role="img" aria-label="AI Infra 生产架构图：数据与模型流经过数据存储、训练编排、评测门禁、推理服务；资源与控制流经过队列调度、算力设备与平台观测；高速网络作为连接底座支撑全部数据面">
+          <defs>
+            <marker id="arr-b" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="mk mk-b"/></marker>
+            <marker id="arr-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="mk mk-a"/></marker>
+            <marker id="arr-t" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="mk mk-t"/></marker>
+            <marker id="arr-v" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="mk mk-v"/></marker>
+            <marker id="arr-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="mk mk-m"/></marker>
+          </defs>
+
+          <!-- 三个平面底色 -->
+          <rect x="20" y="28" width="1060" height="292" rx="14" class="plane-bg"/>
+          <rect x="20" y="328" width="1060" height="206" rx="14" class="plane-bg"/>
+          <rect x="20" y="542" width="1060" height="162" rx="14" class="plane-bg"/>
+
+          <text x="34" y="48" class="plane-label">01 · 业务与数据流 · DATA &amp; MODEL LIFECYCLE</text>
+          <text x="34" y="348" class="plane-label">02 · 资源与控制流 · RESOURCE &amp; CONTROL PLANE</text>
+          <text x="34" y="562" class="plane-label">03 · 连接底座 · NETWORK FABRIC</text>
+
+          <!-- 外部入口 / 出口 -->
+          <g class="ext scene-train">
+            <rect x="40" y="56" width="220" height="28" rx="14" class="ext-box"/>
+            <text x="150" y="75" text-anchor="middle" class="ext-t">数据源 / 文档 / 业务库</text>
+          </g>
+          <g class="ext scene-infer">
+            <rect x="832" y="56" width="190" height="28" rx="14" class="ext-box"/>
+            <text x="927" y="75" text-anchor="middle" class="ext-t">用户 / 应用 / Agent</text>
+          </g>
+
+          <!-- 主链路箭头 -->
+          <path id="p-src" d="M150 84 V102" class="fp flow-data scene-train" marker-end="url(#arr-b)"/>
+          <path id="p-l5-l3" d="M260 198 H318" class="fp flow-data scene-train" data-ends="L5 L3" marker-end="url(#arr-b)"/>
+          <path id="p-l3-gate" d="M540 198 H588" class="fp flow-data scene-train" data-ends="L3" marker-end="url(#arr-b)"/>
+          <path id="p-gate-l4" d="M740 198 H793" class="fp flow-data scene-infer" data-ends="L3 L4" marker-end="url(#arr-b)"/>
+          <path id="p-req" d="M890 84 V102" class="fp flow-data scene-infer" data-ends="L4" marker-end="url(#arr-b)"/>
+          <path id="p-token" d="M980 104 V86" class="fp flow-data scene-infer" data-ends="L4" marker-end="url(#arr-b)"/>
+
+          <text x="289" y="188" text-anchor="middle" class="fl">样本 / Token</text>
+          <text x="564" y="188" text-anchor="middle" class="fl">权重 / 指标</text>
+          <text x="766" y="188" text-anchor="middle" class="fl">通过门禁</text>
+          <text x="884" y="99" text-anchor="end" class="fl">请求</text>
+          <text x="987" y="99" class="fl">Token</text>
+
+          <!-- 资源调度链路 -->
+          <path id="p-l2-l1" d="M265 442 H323" class="fp flow-ctrl scene-platform" data-ends="L2 L1" marker-end="url(#arr-a)"/>
+          <path id="p-l1-l3" d="M430 362 V294" class="fp flow-ctrl scene-train" data-ends="L1 L3" marker-end="url(#arr-a)"/>
+          <path id="p-l1-l4" d="M575 362 V322 H870 V294" class="fp flow-ctrl scene-infer" data-ends="L1 L4" marker-end="url(#arr-a)"/>
+          <path id="p-l7-l4" d="M960 362 V294" class="fp flow-obs scene-infer scene-platform" data-ends="L7 L4" marker-end="url(#arr-v)"/>
+          <path id="p-l7-l1" d="M760 442 H607" class="fp flow-obs scene-platform" data-ends="L7 L1" marker-end="url(#arr-v)"/>
+          <text x="294" y="432" text-anchor="middle" class="fl">准入 / 配额</text>
+          <text x="438" y="332" class="fl">分配 GPU</text>
+          <text x="700" y="314" text-anchor="middle" class="fl">给推理实例</text>
+          <text x="968" y="330" class="fl">发布 / 回滚</text>
+          <text x="684" y="432" text-anchor="middle" class="fl">指标 / 审计</text>
+
+          <!-- 网络底座箭头 -->
+          <path id="p-l6-l5" d="M280 570 V318 H235 V294" class="fp flow-net scene-train" data-ends="L6 L5" marker-end="url(#arr-t)"/>
+          <path id="p-l6-l1" d="M465 570 V524" class="fp flow-net scene-train scene-infer scene-platform" data-ends="L6 L1" marker-end="url(#arr-t)"/>
+          <path id="p-l6-l7" d="M900 570 V524" class="fp flow-net scene-platform" data-ends="L6 L7" marker-end="url(#arr-t)"/>
+
+          <!-- L5 数据与存储 -->
+          <g class="fn acc-teal scene-train scene-infer" data-layer="L5" tabindex="0" role="button" aria-label="L5 数据与存储，点击查看该层组件">
+            <rect x="40" y="104" width="220" height="188" rx="12" class="fn-box"/>
+            <rect x="56" y="120" width="34" height="20" rx="5" class="fb"/><text x="73" y="134" text-anchor="middle" class="fb-t">L5</text>
+            <text x="100" y="135" class="fn-title">数据与存储</text>
+            <text x="56" y="158" class="fn-sub">原料从哪来、放哪、怎么喂</text>
+            <line x1="56" y1="171" x2="244" y2="171" class="fn-sep"/>
+            <text x="56" y="194" class="fn-item">对象存储 · JuiceFS · 3FS</text>
+            <text x="56" y="215" class="fn-item">Fluid · 缓存加速 · 协议</text>
+            <text x="56" y="236" class="fn-item">Model Registry · 版本血缘</text>
+            <text x="56" y="274" class="fn-meta" data-layer-count="L5">8 个组件 · 点击查看</text>
+          </g>
+
+          <!-- L3 训练编排 -->
+          <g class="fn acc-blue scene-train" data-layer="L3" tabindex="0" role="button" aria-label="L3 训练编排，点击查看该层组件">
+            <rect x="320" y="104" width="220" height="188" rx="12" class="fn-box"/>
+            <rect x="336" y="120" width="34" height="20" rx="5" class="fb"/><text x="353" y="134" text-anchor="middle" class="fb-t">L3</text>
+            <text x="380" y="135" class="fn-title">训练编排</text>
+            <text x="336" y="158" class="fn-sub">把 N 个 Pod 变成可恢复作业</text>
+            <line x1="336" y1="171" x2="524" y2="171" class="fn-sep"/>
+            <text x="336" y="194" class="fn-item">TrainJob · JobSet · MPI</text>
+            <text x="336" y="215" class="fn-item">Kubeflow · Ray · Katib</text>
+            <text x="336" y="236" class="fn-item">Checkpoint · 断点续训</text>
+            <text x="336" y="274" class="fn-meta" data-layer-count="L3">11 个组件 · 点击查看</text>
+          </g>
+
+          <!-- 门禁 / Registry -->
+          <a href="eval.html" class="gate-link" aria-label="打开评测与发布闭环专题">
+            <g class="gate scene-train scene-infer">
+              <rect x="590" y="136" width="150" height="118" rx="12" class="gate-box"/>
+              <text x="606" y="159" class="gate-k">交付门禁</text>
+              <text x="724" y="159" text-anchor="end" class="gate-arrow">↗</text>
+              <text x="606" y="184" class="gate-t">评测 + Registry</text>
+              <text x="606" y="206" class="gate-s">Eval harness</text>
+              <text x="606" y="225" class="gate-s">质量 · 安全 · 版本</text>
+              <text x="606" y="244" class="gate-s">不可变 · 可回滚</text>
+            </g>
+          </a>
+
+          <!-- L4 推理服务 -->
+          <g class="fn acc-amber scene-infer" data-layer="L4" tabindex="0" role="button" aria-label="L4 推理服务，点击查看该层组件">
+            <rect x="795" y="104" width="265" height="188" rx="12" class="fn-box"/>
+            <rect x="811" y="120" width="34" height="20" rx="5" class="fb"/><text x="828" y="134" text-anchor="middle" class="fb-t">L4</text>
+            <text x="855" y="135" class="fn-title">推理服务</text>
+            <text x="811" y="158" class="fn-sub">把权重变成能扛流量的在线服务</text>
+            <line x1="811" y1="171" x2="1044" y2="171" class="fn-sep"/>
+            <text x="811" y="194" class="fn-item">Gateway · EPP · InferencePool</text>
+            <text x="811" y="215" class="fn-item">vLLM · SGLang · TensorRT-LLM</text>
+            <text x="811" y="236" class="fn-item">KV Cache · 批处理 · 灰度</text>
+            <text x="811" y="274" class="fn-meta" data-layer-count="L4">12 个组件 · 点击查看</text>
+          </g>
+
+          <!-- L2 队列与调度 -->
+          <g class="fn acc-violet scene-platform" data-layer="L2" tabindex="0" role="button" aria-label="L2 队列与调度，点击查看该层组件">
+            <rect x="40" y="362" width="225" height="160" rx="12" class="fn-box"/>
+            <rect x="56" y="378" width="34" height="20" rx="5" class="fb"/><text x="73" y="392" text-anchor="middle" class="fb-t">L2</text>
+            <text x="100" y="393" class="fn-title">队列与调度</text>
+            <text x="56" y="416" class="fn-sub">谁先拿卡、等多久、是否成组</text>
+            <line x1="56" y1="429" x2="249" y2="429" class="fn-sep"/>
+            <text x="56" y="452" class="fn-item">Kueue · Volcano · KAI</text>
+            <text x="56" y="473" class="fn-item">配额 · 优先级 · 抢占</text>
+            <text x="56" y="494" class="fn-item">Gang · 拓扑感知</text>
+            <text x="56" y="512" class="fn-meta" data-layer-count="L2">9 个组件 · 点击查看</text>
+          </g>
+
+          <!-- L1 算力与设备 -->
+          <g class="fn acc-blue scene-train scene-infer scene-platform" data-layer="L1" tabindex="0" role="button" aria-label="L1 算力与设备，点击查看该层组件">
+            <rect x="325" y="362" width="280" height="160" rx="12" class="fn-box"/>
+            <rect x="341" y="378" width="34" height="20" rx="5" class="fb"/><text x="358" y="392" text-anchor="middle" class="fb-t">L1</text>
+            <text x="385" y="393" class="fn-title">算力与设备</text>
+            <text x="341" y="416" class="fn-sub">GPU 怎么被发现、切开、分配</text>
+            <line x1="341" y1="429" x2="589" y2="429" class="fn-sep"/>
+            <text x="341" y="452" class="fn-item">Device Plugin · DRA · NFD</text>
+            <text x="341" y="473" class="fn-item">MIG · MPS · HAMi 切分</text>
+            <text x="341" y="494" class="fn-item">GPU Operator · DCGM · 弹性</text>
+            <text x="341" y="512" class="fn-meta" data-layer-count="L1">10 个组件 · 点击查看</text>
+          </g>
+
+          <!-- L7 平台与观测 -->
+          <g class="fn acc-green scene-platform scene-infer" data-layer="L7" tabindex="0" role="button" aria-label="L7 平台与观测，点击查看该层组件">
+            <rect x="760" y="362" width="300" height="160" rx="12" class="fn-box"/>
+            <rect x="776" y="378" width="34" height="20" rx="5" class="fb"/><text x="793" y="392" text-anchor="middle" class="fb-t">L7</text>
+            <text x="820" y="393" class="fn-title">平台与观测 + GitOps</text>
+            <text x="776" y="416" class="fn-sub">发布、指标、成本与回滚闭环</text>
+            <line x1="776" y1="429" x2="1044" y2="429" class="fn-sep"/>
+            <text x="776" y="452" class="fn-item">Prometheus · OTel · Grafana</text>
+            <text x="776" y="473" class="fn-item">DCGM · Langfuse · 成本分摊</text>
+            <text x="776" y="494" class="fn-item">Argo CD · Rollouts · Flux</text>
+            <text x="776" y="512" class="fn-meta" data-layer-count="L7">13 个组件 · 点击查看</text>
+          </g>
+
+          <!-- L6 高速网络 -->
+          <g class="fn fn-band acc-teal scene-train scene-infer scene-platform" data-layer="L6" tabindex="0" role="button" aria-label="L6 高速网络，点击查看该层组件">
+            <rect x="40" y="588" width="1020" height="88" rx="12" class="fn-box"/>
+            <rect x="56" y="604" width="34" height="20" rx="5" class="fb"/><text x="73" y="618" text-anchor="middle" class="fb-t">L6</text>
+            <text x="100" y="619" class="fn-title">高速网络</text>
+            <text x="184" y="619" class="fn-sub">把多机多卡、存储与推理 KV 连接成一台机器</text>
+            <text x="56" y="646" class="fn-item">NVLink / NVSwitch ｜ InfiniBand / RoCE ｜ RDMA / GPUDirect ｜ NCCL / AllReduce ｜ NIXL / KV Transfer</text>
+            <text x="56" y="666" class="fn-meta">向上支撑：L5 数据读写 · L1 多机互联 · L3 AllReduce · L4 KV 传输 · L7 指标采集</text>
+            <text x="1044" y="619" text-anchor="end" class="fn-meta" data-layer-count="L6">6 个组件 · 点击查看</text>
+          </g>
+
+          <text x="34" y="691" class="mono-note">实线 = 业务 / 数据流　虚线 = 资源 / 控制流　点线 = 观测 / 发布反馈　｜　所有箭头最终都落到 GPU 与网络这两层物理约束上</text>
+
+          <!-- 流动粒子：随场景切换显示 -->
+          <circle r="4" class="pkt pkt-b scene-train"><animateMotion dur="2.4s" repeatCount="indefinite"><mpath href="#p-src"/></animateMotion></circle>
+          <circle r="4" class="pkt pkt-b scene-train"><animateMotion dur="2.4s" repeatCount="indefinite"><mpath href="#p-l5-l3"/></animateMotion></circle>
+          <circle r="4" class="pkt pkt-b scene-train"><animateMotion dur="2.4s" begin="0.8s" repeatCount="indefinite"><mpath href="#p-l3-gate"/></animateMotion></circle>
+          <circle r="4" class="pkt pkt-b scene-infer"><animateMotion dur="2.4s" repeatCount="indefinite"><mpath href="#p-gate-l4"/></animateMotion></circle>
+          <circle r="4" class="pkt pkt-b scene-infer"><animateMotion dur="2.4s" begin="0.6s" repeatCount="indefinite"><mpath href="#p-req"/></animateMotion></circle>
+          <circle r="4" class="pkt pkt-b scene-infer"><animateMotion dur="2.4s" begin="1.2s" repeatCount="indefinite"><mpath href="#p-token"/></animateMotion></circle>
+          <circle r="4" class="pkt pkt-a scene-platform"><animateMotion dur="2.6s" repeatCount="indefinite"><mpath href="#p-l2-l1"/></animateMotion></circle>
+          <circle r="4" class="pkt pkt-a scene-train"><animateMotion dur="2.6s" begin="0.5s" repeatCount="indefinite"><mpath href="#p-l1-l3"/></animateMotion></circle>
+          <circle r="4" class="pkt pkt-a scene-infer"><animateMotion dur="2.6s" begin="0.9s" repeatCount="indefinite"><mpath href="#p-l1-l4"/></animateMotion></circle>
+          <circle r="4" class="pkt pkt-v scene-infer scene-platform"><animateMotion dur="2.6s" repeatCount="indefinite"><mpath href="#p-l7-l4"/></animateMotion></circle>
+          <circle r="5" class="pkt pkt-t scene-train"><animateMotion dur="3.2s" repeatCount="indefinite"><mpath href="#p-l6-l5"/></animateMotion></circle>
+          <circle r="5" class="pkt pkt-t scene-train scene-infer scene-platform"><animateMotion dur="3.2s" begin="0.8s" repeatCount="indefinite"><mpath href="#p-l6-l1"/></animateMotion></circle>
+        </svg>
+      </div>
+      <div class="flowmap-read">
+        <div class="read-main">
+          <span class="read-tag">当前视角</span>
+          <h3 id="sceneTitle">全景：三条流叠在一张图上</h3>
+          <p id="sceneDesc">先看上面一条：数据从 L5 进入 L3 训练，经评测门禁后交给 L4 推理，最后以 Token 返回业务。再看下面：L2 决定谁能拿卡、L1 把 GPU 切出来、L6 负责互联、L7 负责观测与发布回滚。</p>
         </div>
-        <div class="chips" data-chips="L2"></div>
+        <div class="scene-steps" id="sceneSteps"></div>
       </div>
-      <div class="stratum" data-layer="L3">
-        <div class="stratum-head">
-          <span class="ln">L3</span>
-          <h3>训练编排</h3>
-          <p>把 N 个 Pod 变成一个作业，失败能续</p>
+    </div>
+
+    <div class="layer-dock" id="layerDock">
+      <div class="dock-head">
+        <div>
+          <p class="dock-kicker">LAYER DETAIL · 当前图层</p>
+          <h3 id="dockTitle">L5 · 数据与存储</h3>
+          <p id="dockSub">让 GPU 不因为等数据而空转。</p>
         </div>
-        <div class="chips" data-chips="L3"></div>
-      </div>
-      <div class="stratum" data-layer="L4">
-        <div class="stratum-head">
-          <span class="ln">L4</span>
-          <h3>推理服务</h3>
-          <p>把权重变成能扛流量的在线服务</p>
+        <div class="dock-actions" id="dockActions">
+          <a class="btn-dock" id="dockTopic" href="data.html">打开专题 →</a>
         </div>
-        <div class="chips" data-chips="L4"></div>
       </div>
-      <div class="stratum" data-layer="L5">
-        <div class="stratum-head">
-          <span class="ln">L5</span>
-          <h3>数据与存储</h3>
-          <p>让 GPU 不因为等数据而空转</p>
-        </div>
-        <div class="chips" data-chips="L5"></div>
-      </div>
-      <div class="stratum" data-layer="L6">
-        <div class="stratum-head">
-          <span class="ln">L6</span>
-          <h3>高速网络</h3>
-          <p>让多机多卡看起来像一台机器</p>
-        </div>
-        <div class="chips" data-chips="L6"></div>
-      </div>
-      <div class="stratum" data-layer="L7">
-        <div class="stratum-head">
-          <span class="ln">L7</span>
-          <h3>平台与观测</h3>
-          <p>让人能管、能查、能复盘成本</p>
-        </div>
-        <div class="chips" data-chips="L7"></div>
-      </div>
+      <div class="layer-tabs" id="layerTabs" role="tablist" aria-label="图谱图层"></div>
+      <div class="chips layer-chips" id="layerChips"></div>
+      <p class="dock-note" id="dockNote">点击图上任意图层可切换；每个组件点开都有「专题 → 课程 → 手册」三层入口。</p>
     </div>
 
     <div class="legend-dot">
@@ -175,7 +331,7 @@
       <span><i style="background:var(--muted)"></i>协议 / 标准</span>
       <span><i class="legend-hot"></i>浅绿色卡片 · 重点组件（39）</span>
     </div>
-    <p class="hint-line">抽屉里三层入口：<b>本站专题</b>（看懂）→ <b>交互课程</b>（学懂，34 个组件有专节）→ <b>AI-Fundamentals 手册</b>（查准，69 个组件全部直达专章）。<b>浅绿色卡片</b>标出 39 个重点组件（常问）：可用上方「常问」筛选，或直接看下一节清单。</p>
+    <p class="hint-line">抽屉里三层入口：<b>本站专题</b>（看懂）→ <b>交互课程</b>（学懂，34 个组件有专节）→ <b>AI-Fundamentals 手册</b>（查准，69 个组件全部直达专章）。<b>浅绿色卡片</b>标出 39 个重点组件（常问）：可用上方「常问」筛选，或在图谱里直接点图层查看。</p>
   </section>
 
   <section id="hot">
@@ -199,10 +355,10 @@
         <svg viewBox="0 0 960 470" role="img" aria-label="从数据到 Token 的端到端架构：数据与特征、训练编排、权重仓库、推理网关、推理引擎，下接平台支撑平面与 GPU 资源池">
           <defs>
             <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-              <path d="M0 0 L10 5 L0 10 z" fill="#0b62c4"/>
+              <path d="M0 0 L10 5 L0 10 z" class="mk mk-b"/>
             </marker>
             <marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-              <path d="M0 0 L10 5 L0 10 z" fill="#a25a06"/>
+              <path d="M0 0 L10 5 L0 10 z" class="mk mk-a"/>
             </marker>
           </defs>
 
@@ -271,7 +427,7 @@
           <text x="58" y="420" class="s">弹性：Karpenter / Cluster Autoscaler 按 pending Pod 形状开节点</text>
 
           <line x1="40" y1="452" x2="920" y2="452" stroke="#dbe4ef" stroke-width="1"/>
-          <text x="40" y="468" class="mono" fill="#a25a06">同一块卡，训练要带宽，推理要显存与并发 —— 这是所有选型分歧的源头。</text>
+          <text x="40" y="468" class="mono" class="mk mk-a">同一块卡，训练要带宽，推理要显存与并发 —— 这是所有选型分歧的源头。</text>
         </svg>
       </div>
       <figcaption><b>怎么读：</b>上面五格是“值”的流动（数据变成权重，权重变成 Token）；中间一条是“资源”的流动（谁批准、从哪取数、走哪张网）；最下面是物理约束。被问到时按这条线讲，比按组件背更容易讲成体系。</figcaption>
