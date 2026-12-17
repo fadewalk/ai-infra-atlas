@@ -6,5 +6,6 @@
   <url><loc>https://fadewalk.github.io/ai-infra-atlas/training.html</loc><priority>0.8</priority></url>
   <url><loc>https://fadewalk.github.io/ai-infra-atlas/inference.html</loc><priority>0.8</priority></url>
   <url><loc>https://fadewalk.github.io/ai-infra-atlas/platform.html</loc><priority>0.8</priority></url>
+  <url><loc>https://fadewalk.github.io/ai-infra-atlas/gitops.html</loc><priority>0.8</priority></url>
   <url><loc>https://fadewalk.github.io/ai-infra-atlas/extend.html</loc><priority>0.7</priority></url>
 </urlset>
