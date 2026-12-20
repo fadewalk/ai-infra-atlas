@@ -134,8 +134,14 @@
       }
       return out + '</div>';
     }
-    function openDrawer(d) {
+    function openDrawer(d, fromHash) {
       if (!drawer) return;
+      if (!fromHash) {
+        var wantHash = '#c-' + d.id;
+        if (location.hash !== wantHash) {
+          try { history.replaceState(null, '', location.pathname + location.search + wantHash); } catch (e) {}
+        }
+      }
       lastFocus = document.activeElement;
       var meta = LAYER_META[d.layer] || LAYER_META.L1;
       dBody.innerHTML =
@@ -159,8 +165,19 @@
       drawer.classList.remove('open');
       drawer.setAttribute('aria-hidden', 'true');
       document.body.style.overflow = '';
+      if (/^#c-/.test(location.hash)) {
+        try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+      }
       if (lastFocus && lastFocus.focus) lastFocus.focus();
     }
+    function openFromHash() {
+      var m = /^#c-([a-z0-9_-]+)$/i.exec(location.hash || '');
+      if (!m) return;
+      var hit = null;
+      for (var i = 0; i < data.length; i++) { if (data[i].id === m[1]) { hit = data[i]; break; } }
+      if (hit) openDrawer(hit, true);
+    }
+    window.addEventListener('hashchange', openFromHash);
     if (drawer) {
       drawer.addEventListener('click', function (e) {
         if (e.target === drawer || (e.target.closest && e.target.closest('.drawer-close'))) closeDrawer();
@@ -176,6 +193,8 @@
         }
       });
     }
+
+    openFromHash();
 
     function makeChip(d) {
       var el = document.createElement('button');

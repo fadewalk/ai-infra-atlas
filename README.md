@@ -79,6 +79,18 @@ python3 -m http.server 8080
 
 `layer` 取 `L1`–`L7`（决定抽屉里的“本站专题”自动指向哪一页）；`tags` 取 `train` / `serve` / `sched` / `data` / `infra`；`rel` 取 `cncf` / `k8s` / `vendor` / `oss` / `infra`；重点组件加 `hot:true`（首页地图用浅绿色卡片标出，并进入高频组件清单）。`link`（交互课程）与 `doc`（AI-Fundamentals 手册）都可选；两者都没有时，抽屉会给出本站专题 + 手册检索提示。
 
+## 概念搜索
+
+全站支持统一搜索：按 `⌘K` / `Ctrl+K`、`/` 或点顶栏「搜索」打开，可按组件 / 专题 / 术语 / 课程筛选，支持中英文、缩写与常见别名（显存、KV Cache、PD 分离、Gang、GitOps 等）。组件条目可深链到抽屉（如 `index.html#c-vllm`），结果卡还能直达专题、课程与手册。
+
+索引是静态文件 `search-index.json`，由脚本从 `index.html` 的 `ATLAS_DATA` 和专题页生成；改完组件或专题后重新跑一次即可：
+
+```bash
+python3 tools/build_search_index.py
+```
+
+搜索脚本在 `assets/search.js`，与课程站共用同一份，修改时两边保持同步。
+
 ## 技术说明
 
 - 零依赖：无框架、无 CDN、无构建步骤，单个 HTML 可直接双击打开。
