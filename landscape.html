@@ -1,0 +1,1130 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>全景 · CNCF AI 版图：全景、组织与调度关系 | AI Infra Atlas</title>
+<meta name="description" content="CNCF AI Native Landscape 全景图：5 大类目、28 个子类目、135 个项目，组织与成熟度、调度组件关系、AI Conformance 能力清单与完整项目清单。">
+<meta name="theme-color" content="#0b62c4">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://fadewalk.github.io/ai-infra-atlas/landscape.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="全景 · CNCF AI 版图：全景、组织与调度关系 | AI Infra Atlas">
+<meta property="og:description" content="CNCF AI Native Landscape 全景图：5 大类目、28 个子类目、135 个项目，组织与成熟度、调度组件关系、AI Conformance 能力清单与完整项目清单。">
+<meta property="og:url" content="https://fadewalk.github.io/ai-infra-atlas/landscape.html">
+<meta property="og:image" content="https://fadewalk.github.io/ai-infra-atlas/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="assets/atlas.css">
+<style>
+details.sub{border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:var(--shadow-sm);margin:10px 0}
+details.sub>summary{cursor:pointer;padding:11px 16px;font-size:14.5px;list-style:none;display:flex;flex-wrap:wrap;gap:6px;align-items:baseline}
+details.sub>summary::-webkit-details-marker{display:none}
+details.sub>summary::after{content:"+";margin-left:auto;color:var(--muted);font-family:var(--font-mono);font-size:16px}
+details.sub[open]>summary::after{content:"−"}
+details.sub[open]>summary{border-bottom:1px solid var(--line)}
+details.sub>.tw{margin:0;border:0;border-radius:0 0 12px 12px;box-shadow:none}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="index.html"><span class="brand-mark">AI</span><span>AI Infra Atlas<small>CLOUD NATIVE · GPU</small></span></a>
+    <nav class="nav">
+      <a href="index.html">地图</a>
+      <a class="on" href="landscape.html">版图</a>
+      <a href="gpu.html">算力</a>
+      <a href="scheduling.html">调度</a>
+      <a href="training.html">训练</a>
+      <a href="inference.html">推理</a>
+      <a href="platform.html">平台</a>
+      <a href="network.html">网络</a>
+      <a href="gitops.html">GitOps</a>
+      <a href="data.html">数据</a>
+      <a href="parallel.html">并行</a>
+      <a href="eval.html">评测</a>
+      <a href="agentops.html">Agent</a>
+      <a href="governance.html">治理</a>
+      <a href="sre.html">运维</a>
+      <a href="stability.html">稳定性</a>
+      <a href="multimodal.html">多模态</a>
+      <a href="blueprint.html">蓝图</a>
+      <a href="extend.html">KubeBuilder</a>
+      <a href="https://fadewalk.github.io/ai-infra-visual-course/" target="_blank" rel="noopener">课程 ↗</a>
+      <a href="https://fadewalk.github.io/AI-fundamentals/" target="_blank" rel="noopener">手册 ↗</a>
+    </nav>
+    <button class="theme-btn" id="themeBtn" type="button">◐</button>
+    <div class="pbar" id="pbar"></div>
+  </div>
+</header>
+
+<main class="page narrow">
+  <p class="crumb"><a href="index.html">ATLAS</a> / 全景 · CNCF AI 版图</p>
+
+  <div class="hero" style="padding:26px 0 6px">
+    <p class="eyebrow"><i></i>Landscape · CNCF AI Native Landscape</p>
+    <h1>同一批生态，<br>换官方坐标系再看一遍</h1>
+    <p class="lead">CNCF AI Native Landscape（AI 原生版图，入口 l.cncf.io）是 CNCF 主版图里的一个分组：5 个顶级类目、28 个子类目、135 个项目，2026 年 4 月由原 CNAI Landscape 重组而来。首页按本站七层地图组织 77 个核心组件，这一页改按官方类目组织全量项目：先看三层全景，再看两套坐标系的对照，最后是逐项清单与组件级回查。分层地图看依赖方向，官方版图看收录边界与成熟度。</p>
+  </div>
+
+  <div class="anchor-strip">
+    <a href="#map">① 官方全景</a>
+    <a href="#org">② 组织与成熟度</a>
+    <a href="#sched">③ 调度关系</a>
+    <a href="#flows">④ 两条链路</a>
+    <a href="#conformance">⑤ 一致性认证</a>
+    <a href="#list">⑥ 完整清单</a>
+    <a href="#qa">⑦ 核心问题</a>
+  </div>
+
+  <section id="map">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">01</span>Official Layout</p>
+      <h2>官方全景：三层画法，135 个项目各归其位</h2>
+      <p>官方把 AI 生态画成三层：底层 AI Native Infra 是云原生底座，中层「数据 → 训练 → 推理」是模型生产线，顶层 AI Agent 面向应用。下图按官方三层逐个子类目铺开，矩形内列出全部项目名，CNCF 托管项目加圆点标记。</p>
+    </div>
+
+<figure class="figure"><div class="fig-scroll">
+<svg viewBox="0 0 960 1478" role="img" aria-label="CNCF AI Native Landscape 全景：顶层 AI Agent 十一个子类目、中层数据训练推理三列流水线、底层 AI Native Infra 十个子类目，每个子类目矩形内列出全部项目名，CNCF 托管项目以圆点标记">
+  <defs>
+    <marker id="l-ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" style="fill:var(--blue)"/></marker>
+    <marker id="l-aa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" style="fill:var(--amber)"/></marker>
+  </defs>
+  <text x="16" y="18" class="mono">CNCF AI NATIVE LANDSCAPE — 5 大类目 · 28 个子类目（2 个暂无项目）· 135 项 · CNCF 托管 8 项</text>
+  <text x="16" y="44" class="mono">AI AGENT · 智能体 — 49 项 / 11 个子类目（顶层：面向应用的智能体能力）</text>
+  <line x1="884" y1="40" x2="884" y2="24" class="back" marker-end="url(#l-aa)"/>
+  <text x="892" y="35" class="s">支撑</text>
+  <rect x="16" y="52" width="226" height="191" rx="9" class="bx-v"/>
+  <text x="29" y="70" class="t2">智能体框架</text>
+  <text x="29" y="85" class="mono">Agent Framework · 11</text>
+  <text x="29" y="101" class="mono">Agent Development Kit</text>
+  <text x="29" y="114" class="mono">Agno</text>
+  <text x="29" y="127" class="mono">Autogen</text>
+  <text x="29" y="140" class="mono">CAMEL</text>
+  <text x="29" y="153" class="mono">Crew AI</text>
+  <text x="29" y="166" class="mono">LangChain</text>
+  <text x="29" y="179" class="mono">LangGraph</text>
+  <text x="29" y="192" class="mono">Pydantic AI</text>
+  <text x="29" y="205" class="mono">Semantic Kernel</text>
+  <text x="29" y="218" class="mono">Smolagents</text>
+  <text x="29" y="231" class="mono">Strands</text>
+  <rect x="250" y="52" width="226" height="113" rx="9" class="bx-v"/>
+  <text x="263" y="70" class="t2">智能体工具</text>
+  <text x="263" y="85" class="mono">Agent Tool · 5</text>
+  <text x="263" y="101" class="mono">Browser Use</text>
+  <text x="263" y="114" class="mono">Composio</text>
+  <text x="263" y="127" class="mono">Firecrawl</text>
+  <text x="263" y="140" class="mono">Jina Reader</text>
+  <text x="263" y="153" class="mono">Selenium Grid</text>
+  <rect x="484" y="52" width="226" height="113" rx="9" class="bx-v"/>
+  <text x="497" y="70" class="t2">评测</text>
+  <text x="497" y="85" class="mono">Evaluation · 5</text>
+  <text x="497" y="101" class="mono">Agent Evaluation</text>
+  <text x="497" y="114" class="mono">DeepEval</text>
+  <text x="497" y="127" class="mono">Promptfoo</text>
+  <text x="497" y="140" class="mono">Ragas</text>
+  <text x="497" y="153" class="mono">TruLens</text>
+  <rect x="718" y="52" width="226" height="87" rx="9" class="bx-v"/>
+  <text x="731" y="70" class="t2">护栏</text>
+  <text x="731" y="85" class="mono">Guardrail · 3</text>
+  <text x="731" y="101" class="mono">Guardrails AI</text>
+  <text x="731" y="114" class="mono">LLM Guard</text>
+  <text x="731" y="127" class="mono">NeMo Guardrails</text>
+  <rect x="16" y="251" width="226" height="74" rx="9" class="bx-v"/>
+  <text x="29" y="269" class="t2">知识图谱</text>
+  <text x="29" y="284" class="mono">Knowledge Graph · 2</text>
+  <text x="29" y="300" class="mono">Apache AGE</text>
+  <text x="29" y="313" class="mono">FalkorDB</text>
+  <rect x="250" y="251" width="226" height="74" rx="9" class="bx-v"/>
+  <text x="263" y="269" class="t2">协议</text>
+  <text x="263" y="284" class="mono">Protocol · 2</text>
+  <text x="263" y="300" class="mono">Agent2agent</text>
+  <text x="263" y="313" class="mono">Modelcontextprotocol</text>
+  <rect x="484" y="251" width="226" height="113" rx="9" class="bx-v"/>
+  <text x="497" y="269" class="t2">检索增强生成</text>
+  <text x="497" y="284" class="mono">RAG · 5</text>
+  <text x="497" y="300" class="mono">Docling</text>
+  <text x="497" y="313" class="mono">Haystack</text>
+  <text x="497" y="326" class="mono">LlamaIndex</text>
+  <text x="497" y="339" class="mono">Unstructured</text>
+  <text x="497" y="352" class="mono">txtai</text>
+  <rect x="718" y="251" width="226" height="61" rx="9" class="bx-v"/>
+  <text x="731" y="269" class="t2">状态与记忆</text>
+  <text x="731" y="284" class="mono">State and Memory · 1</text>
+  <text x="731" y="300" class="mono">Mem0</text>
+  <rect x="16" y="372" width="226" height="100" rx="9" class="bx-v"/>
+  <text x="29" y="390" class="t2">结构化输出</text>
+  <text x="29" y="405" class="mono">Structured Output · 4</text>
+  <text x="29" y="421" class="mono">Guidance</text>
+  <text x="29" y="434" class="mono">Instructor</text>
+  <text x="29" y="447" class="mono">LMQL</text>
+  <text x="29" y="460" class="mono">Outlines</text>
+  <rect x="250" y="372" width="226" height="113" rx="9" class="bx-v"/>
+  <text x="263" y="390" class="t2">向量数据库</text>
+  <text x="263" y="405" class="mono">Vector Database · 5</text>
+  <text x="263" y="421" class="mono">Chroma</text>
+  <text x="263" y="434" class="mono">LanceDB</text>
+  <text x="263" y="447" class="mono">Milvus</text>
+  <text x="263" y="460" class="mono">marqo</text>
+  <text x="263" y="473" class="mono">pgvector</text>
+  <rect x="484" y="372" width="226" height="126" rx="9" class="bx-v"/>
+  <text x="497" y="390" class="t2">工作流编排</text>
+  <text x="497" y="405" class="mono">Workflow Orchestration · 6</text>
+  <text x="497" y="421" class="mono">Astron Agent</text>
+  <text x="497" y="434" class="mono">Dify</text>
+  <text x="497" y="447" class="mono">Hatchet</text>
+  <text x="497" y="460" class="mono">Hive Commons ○</text>
+  <text x="497" y="473" class="mono">Inngest</text>
+  <text x="497" y="486" class="mono">Temporal</text>
+  <text x="16" y="526" class="mono">DATA → TRAINING → INFERENCE · 数据 · 训练 · 推理 — 52 项（中层：数据—训练—推理流水线）</text>
+  <line x1="884" y1="522" x2="884" y2="506" class="back" marker-end="url(#l-aa)"/>
+  <text x="892" y="517" class="s">支撑</text>
+  <rect x="16" y="534" width="296" height="178" rx="9" class="bx-t"/>
+  <text x="29" y="552" class="t2">数据架构</text>
+  <text x="29" y="567" class="mono">Data Architecture · 10</text>
+  <text x="29" y="583" class="mono">Apache Druid</text>
+  <text x="29" y="596" class="mono">Apache Flink</text>
+  <text x="29" y="609" class="mono">Apache HBase</text>
+  <text x="29" y="622" class="mono">Apache Pinot</text>
+  <text x="29" y="635" class="mono">FEAST</text>
+  <text x="29" y="648" class="mono">Hadoop HDFS</text>
+  <text x="29" y="661" class="mono">Kubeflow Spark Operator</text>
+  <text x="29" y="674" class="mono">Memcached</text>
+  <text x="29" y="687" class="mono">ScyllaDB</text>
+  <text x="29" y="700" class="mono">Trino</text>
+  <rect x="16" y="720" width="296" height="139" rx="9" class="bx-t"/>
+  <text x="29" y="738" class="t2">数据科学</text>
+  <text x="29" y="753" class="mono">Data Science · 7</text>
+  <text x="29" y="769" class="mono">Apache Zeppelin</text>
+  <text x="29" y="782" class="mono">Kubeflow Notebooks</text>
+  <text x="29" y="795" class="mono">Project Jupyter</text>
+  <text x="29" y="808" class="mono">PyTorch</text>
+  <text x="29" y="821" class="mono">TensorFlow</text>
+  <text x="29" y="834" class="mono">XGBoost</text>
+  <text x="29" y="847" class="mono">marimo</text>
+  <rect x="332" y="534" width="296" height="165" rx="9" class="bx-a"/>
+  <text x="345" y="552" class="t2">分布式训练</text>
+  <text x="345" y="567" class="mono">Distributed Training · 9</text>
+  <text x="345" y="583" class="mono">DeepSpeed</text>
+  <text x="345" y="596" class="mono">Horovod</text>
+  <text x="345" y="609" class="mono">Kubeflow MPI Operator</text>
+  <text x="345" y="622" class="mono">Kubeflow Training Operator</text>
+  <text x="345" y="635" class="mono">Megatron-LM</text>
+  <text x="345" y="648" class="mono">Open MPI</text>
+  <text x="345" y="661" class="mono">Pytorch DistributedDataParallel (DDP)</text>
+  <text x="345" y="674" class="mono">Tensorflow Distributed</text>
+  <text x="345" y="687" class="mono">Torchx</text>
+  <rect x="332" y="707" width="296" height="152" rx="9" class="bx-a"/>
+  <text x="345" y="725" class="t2">后训练</text>
+  <text x="345" y="740" class="mono">Post Training · 8</text>
+  <text x="345" y="756" class="mono">Axolotl</text>
+  <text x="345" y="769" class="mono">Hyperopt</text>
+  <text x="345" y="782" class="mono">Kubeflow Katib</text>
+  <text x="345" y="795" class="mono">LlamaFactory</text>
+  <text x="345" y="808" class="mono">OpenRL ○</text>
+  <text x="345" y="821" class="mono">Optuna</text>
+  <text x="345" y="834" class="mono">Unsloth</text>
+  <text x="345" y="847" class="mono">verl</text>
+  <rect x="332" y="867" width="296" height="74" rx="9" class="bx-a"/>
+  <text x="345" y="885" class="t2">评测</text>
+  <text x="345" y="900" class="mono">Evaluation · 2</text>
+  <text x="345" y="916" class="mono">lm-evaluation-harness</text>
+  <text x="345" y="929" class="mono">opencompass</text>
+  <rect x="648" y="534" width="296" height="178" rx="9" class="bx-b"/>
+  <text x="661" y="552" class="t2">推理框架</text>
+  <text x="661" y="567" class="mono">Framework · 10</text>
+  <text x="661" y="583" class="mono">AI Runway ○</text>
+  <text x="661" y="596" class="mono">AIBrix</text>
+  <text x="661" y="609" class="mono">Arks</text>
+  <text x="661" y="622" class="mono">InferNex</text>
+  <text x="661" y="635" class="mono">KAITO ○</text>
+  <text x="661" y="648" class="mono">KServe ◐</text>
+  <text x="661" y="661" class="mono">RBG</text>
+  <text x="661" y="674" class="mono">Volcano Kthena</text>
+  <text x="661" y="687" class="mono">llm-d ○</text>
+  <text x="661" y="700" class="mono">llmaz</text>
+  <rect x="648" y="720" width="296" height="126" rx="9" class="bx-b"/>
+  <text x="661" y="738" class="t2">推理运行时</text>
+  <text x="661" y="753" class="mono">Runtime · 6</text>
+  <text x="661" y="769" class="mono">OpenVINO</text>
+  <text x="661" y="782" class="mono">SGLang</text>
+  <text x="661" y="795" class="mono">Seldon</text>
+  <text x="661" y="808" class="mono">llama.cpp</text>
+  <text x="661" y="821" class="mono">text-generation-inference (TGI)</text>
+  <text x="661" y="834" class="mono">vLLM</text>
+  <line x1="316" y1="745" x2="328" y2="745" class="flow" marker-end="url(#l-ar)"/>
+  <line x1="632" y1="745" x2="644" y2="745" class="flow" marker-end="url(#l-ar)"/>
+  <text x="16" y="983" class="mono">AI NATIVE INFRA · AI 原生基础设施 — 34 项 / 10 个子类目（底层：承载 AI 负载的云原生底座）</text>
+  <rect x="16" y="991" width="226" height="164" rx="9" class="bx"/>
+  <text x="29" y="1009" class="t2">编排与调度</text>
+  <text x="29" y="1023" class="mono">Orchestration and Scheduling</text>
+  <text x="29" y="1036" class="mono">· 8</text>
+  <text x="29" y="1052" class="mono">KubeRay ○</text>
+  <text x="29" y="1065" class="mono">Kueue</text>
+  <text x="29" y="1078" class="mono">LeaderWorkerSet</text>
+  <text x="29" y="1091" class="mono">Nvidia NeMo</text>
+  <text x="29" y="1104" class="mono">SandboxSched</text>
+  <text x="29" y="1117" class="mono">Topograph</text>
+  <text x="29" y="1130" class="mono">Yunikorn</text>
+  <text x="29" y="1143" class="mono">agent-sandbox</text>
+  <rect x="250" y="991" width="226" height="74" rx="9" class="bx"/>
+  <text x="263" y="1009" class="t2">负载运行时</text>
+  <text x="263" y="1024" class="mono">Workload Runtime · 2</text>
+  <text x="263" y="1040" class="mono">CubeSandbox</text>
+  <text x="263" y="1053" class="mono">e2b</text>
+  <rect x="484" y="991" width="226" height="87" rx="9" class="bx"/>
+  <text x="497" y="1009" class="t2">加速器与超节点</text>
+  <text x="497" y="1024" class="mono">Accelerator and SuperPod · 3</text>
+  <text x="497" y="1040" class="mono">CANN</text>
+  <text x="497" y="1053" class="mono">NCCL</text>
+  <text x="497" y="1066" class="mono">Triton</text>
+  <rect x="718" y="991" width="226" height="87" rx="9" class="bx"/>
+  <text x="731" y="1009" class="t2">网关</text>
+  <text x="731" y="1024" class="mono">Gateway · 3</text>
+  <text x="731" y="1040" class="mono">Agentgateway</text>
+  <text x="731" y="1053" class="mono">Envoy-ai-gateway</text>
+  <text x="731" y="1066" class="mono">MCP Gateway Registry</text>
+  <rect x="16" y="1163" width="226" height="62" rx="9" class="z"/>
+  <text x="29" y="1181" class="t2">存储</text>
+  <text x="29" y="1196" class="mono">Storage · 0</text>
+  <text x="29" y="1214" class="s">暂无项目</text>
+  <rect x="250" y="1163" width="226" height="62" rx="9" class="z"/>
+  <text x="263" y="1181" class="t2">网络</text>
+  <text x="263" y="1196" class="mono">Network · 0</text>
+  <text x="263" y="1214" class="s">暂无项目</text>
+  <rect x="484" y="1163" width="226" height="74" rx="9" class="bx"/>
+  <text x="497" y="1181" class="t2">模型资产与注册</text>
+  <text x="497" y="1196" class="mono">Model Asset and Registry · 2</text>
+  <text x="497" y="1212" class="mono">Kubeflow Model Registry</text>
+  <text x="497" y="1225" class="mono">MatrixHub ○</text>
+  <rect x="718" y="1163" width="226" height="112" rx="9" class="bx"/>
+  <text x="731" y="1181" class="t2">治理、策略与安全</text>
+  <text x="731" y="1195" class="mono">Governance, Policy and</text>
+  <text x="731" y="1208" class="mono">Security · 4</text>
+  <text x="731" y="1224" class="mono">Kyverno-JSON</text>
+  <text x="731" y="1237" class="mono">OPA/Gatekeeper</text>
+  <text x="731" y="1250" class="mono">OPEA</text>
+  <text x="731" y="1263" class="mono">Stacklok Minder</text>
+  <rect x="16" y="1283" width="226" height="139" rx="9" class="bx"/>
+  <text x="29" y="1301" class="t2">可观测性</text>
+  <text x="29" y="1316" class="mono">Observability · 7</text>
+  <text x="29" y="1332" class="mono">DeepFlow</text>
+  <text x="29" y="1345" class="mono">Deepchecks</text>
+  <text x="29" y="1358" class="mono">Influxdb</text>
+  <text x="29" y="1371" class="mono">Langfuse</text>
+  <text x="29" y="1384" class="mono">Okahu</text>
+  <text x="29" y="1397" class="mono">Trulens</text>
+  <text x="29" y="1410" class="mono">Weight and Biases (wandb)</text>
+  <rect x="250" y="1283" width="226" height="125" rx="9" class="bx"/>
+  <text x="263" y="1301" class="t2">持续集成与交付</text>
+  <text x="263" y="1315" class="mono">Continuous Integration and</text>
+  <text x="263" y="1328" class="mono">Delivery · 5</text>
+  <text x="263" y="1344" class="mono">BentoML</text>
+  <text x="263" y="1357" class="mono">Kubeflow Pipelines</text>
+  <text x="263" y="1370" class="mono">MLRun</text>
+  <text x="263" y="1383" class="mono">Mlflow</text>
+  <text x="263" y="1396" class="mono">TensorFlow Extended (TFX)</text>
+  <text x="16" y="1448" class="s">图例：● CNCF 毕业 0 项 · ◐ CNCF 孵化 1 项 · ○ CNCF 沙箱 7 项；其余 127 项为版图收录（非 CNCF 托管）</text>
+  <text x="16" y="1465" class="s">颜色：紫 = AI Agent · 蓝 = Training · 琥珀 = Inference · 青 = Data · 灰 = AI Native Infra</text>
+</svg></div>
+<figcaption><b>读图：</b>官方三层画法自下而上——底层 AI Native Infra 是云原生底座，中层「数据 → 训练 → 推理」构成模型生产线，顶层 AI Agent 面向应用。CNCF 托管的 8 个项目（KServe 孵化，KubeRay、KAITO、llm-d、OpenRL、MatrixHub、AI Runway、Hive Commons 沙箱）以圆点标出；Storage、Network 两个子类目官方保留但暂无收录项目。</figcaption></figure>
+
+    <div class="callout key">
+      <span class="ic">◆</span>
+      <p><b>数据口径：</b>135 个项目全部落在 26 个非空子类目；Storage 与 Network 两个子类目在主版图数据中保留但暂无收录项目，官方页面上以空分组呈现——所以完整口径是「28 个子类目，其中 2 个暂无项目」。</p>
+    </div>
+
+    <h3>官方类目 → 本站分层对照</h3>
+<div class="tw">
+<table>
+<thead><tr><th>官方类目</th><th>解决什么问题</th><th>对应本站分层</th><th>专题页</th></tr></thead>
+<tbody>
+<tr><td><b>AI Native Infra</b>（34 项）</td><td>承载 AI 负载的云原生底座：编排调度、负载运行时、加速器、存储、网关、模型资产、治理与观测交付</td><td>L1 / L2 / L6 / L7</td><td><a href="gpu.html">算力</a> · <a href="scheduling.html">调度</a> · <a href="network.html">网络</a> · <a href="platform.html">平台</a> · <a href="sre.html">运维</a></td></tr>
+<tr><td><b>Training</b>（19 项）</td><td>从数据到模型：分布式训练、后训练与训练期评测</td><td>L3</td><td><a href="training.html">训练</a> · <a href="parallel.html">并行</a></td></tr>
+<tr><td><b>Inference</b>（16 项）</td><td>把模型变成服务：推理框架与推理运行时</td><td>L4</td><td><a href="inference.html">推理</a></td></tr>
+<tr><td><b>Data</b>（17 项）</td><td>喂给模型的数据底座：数据架构与数据科学</td><td>L5</td><td><a href="data.html">数据</a></td></tr>
+<tr><td><b>AI Agent</b>（49 项）</td><td>面向应用的智能体能力：框架、工具、护栏、RAG、向量库与工作流</td><td>跨层（本站以专题覆盖）</td><td><a href="agentops.html">Agent 运维</a> · <a href="eval.html">评测</a></td></tr>
+</tbody></table></div>
+
+    <p>主版图（landscape.cncf.io）共 15 个顶级类目、81 个子类目、2462 个条目，AI Native 是其中按 <span class="mono" style="font-size:12px">?group=ai-native</span> 抽出的分组视图。本站七层地图按依赖方向分层，官方按供给对象分类——同一个组件在两套坐标系里各有一个位置，第 ⑥ 节给出逐组件对照。</p>
+  </section>
+
+  <section id="org">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">02</span>Organization &amp; Maturity</p>
+      <h2>组织与成熟度：谁在 CNCF 托管，谁只是被收录</h2>
+      <p>135 项里只有 8 项是 CNCF 托管项目——KServe 为孵化，KubeRay、KAITO、llm-d、OpenRL、MatrixHub、AI Runway、Hive Commons 为沙箱；其余 127 项只是版图收录。收录不等于托管，托管也不等于毕业。</p>
+    </div>
+
+    <p>「成熟度」这四个字只对一部分条目有效，边界由组织结构决定：CNCF 挂在 Linux 基金会下，由 TOC 治理；项目生命周期 v1.6 只有三级——Sandbox、Incubating、Graduated——另有 Archived 收尾，没有第五级。AI 治理目前落在 Artificial Intelligence TCG：讨论型组织，无下设工作组，议题覆盖基础设施、模型生命周期、MLOps、AI 治理与 AI Agents，倡议足够后才可申请升级为 TAG（CNCF 现有 4 个 TCG）。TAG 体系 2026 年重组为 5 个新 TAG，旧 TAG（含 TAG Runtime）已归档。认证线上，Certified Kubernetes 之上叠了一层 AI Conformance（第 ⑤ 节）。</p>
+
+    <figure class="figure"><div class="fig-scroll">
+<svg viewBox="0 0 960 450" role="img" aria-label="组织地图：顶层 Linux 基金会与 CNCF 治理机构，中部 Kubernetes 独立治理生态与其他基金会，底层厂商主导项目与 CNAI 工作组前史">
+  <text x="16" y="16" class="mono">组织地图：谁托管谁，谁只是被收录 —— 治理 / 托管 / 收录三层关系（2026-12-22 查证）</text>
+  <rect x="310" y="28" width="340" height="46" rx="10" class="bx"/>
+  <text x="480" y="47" class="t2" text-anchor="middle">Linux 基金会 / CNCF（TOC）</text><text x="480" y="64" class="s" text-anchor="middle">技术监督委员会 · 项目生命周期 v1.6</text>
+  <path d="M 480 74 L 480 86 M 130 L 359 L 359 86 L 619 86 L 619 86 L 854 86 L 854 86 L 130 86" style="fill:none;stroke:var(--d-line);stroke-width:1.4"/>
+  <line x1="130" y1="86" x2="130" y2="100" style="stroke:var(--d-line);stroke-width:1.4"/>
+  <line x1="359" y1="86" x2="359" y2="100" style="stroke:var(--d-line);stroke-width:1.4"/>
+  <line x1="619" y1="86" x2="619" y2="100" style="stroke:var(--d-line);stroke-width:1.4"/>
+  <line x1="854" y1="86" x2="854" y2="100" style="stroke:var(--d-line);stroke-width:1.4"/>
+  <rect x="16" y="100" width="228" height="110" rx="9" class="bx-t"/>
+  <text x="27" y="120" class="t2">项目生命周期（v1.6）</text><text x="27" y="137" class="mono">Sandbox→Incubating→Graduated</text><text x="27" y="154" class="s">沙箱：早期实验，允许破坏性变更</text><text x="27" y="169" class="s">孵化：API 版本化趋稳，TOC 评估</text><text x="27" y="184" class="s">毕业：广泛生产采用，尽调通过</text><text x="27" y="199" class="s">Archived：TOC 不再推荐或不活跃</text>
+  <rect x="254" y="100" width="210" height="110" rx="9" class="bx"/>
+  <text x="265" y="120" class="t2">AI 治理：AI TCG（讨论组）</text><text x="265" y="137" class="s">讨论型组织，无下设工作组</text><text x="265" y="152" class="s">议题：基础设施 · 模型生命周期</text><text x="265" y="167" class="s">MLOps · AI 治理 · AI Agents</text><text x="265" y="182" class="s">倡议足够后可申请升级为 TAG</text><text x="265" y="199" class="s">CNCF 现有 4 个 TCG</text>
+  <rect x="484" y="100" width="270" height="110" rx="9" class="bx"/>
+  <text x="495" y="120" class="t2">TAG（2026 年重组为 5 个）</text><text x="495" y="138" class="mono">Developer Experience / Infrastructure</text><text x="495" y="153" class="mono">Operational Resilience / Security</text><text x="495" y="168" class="mono">and Compliance / Workloads Foundation</text><text x="495" y="187" class="s">旧 TAG（含 TAG Runtime）已归档</text>
+  <rect x="764" y="100" width="180" height="110" rx="9" class="bx"/>
+  <text x="775" y="120" class="t2">认证</text><text x="775" y="138" class="mono">Certified Kubernetes</text><text x="775" y="154" class="mono">→ AI Conformance</text><text x="775" y="171" class="s">v1.0 于 2025-11-11 发布</text><text x="775" y="188" class="s">详见本页第 ⑤ 节</text>
+  <line x1="130" y1="210" x2="130" y2="228" class="flow"/>
+  <text x="138" y="223" class="mono">毕业项目由此走出</text>
+  <rect x="16" y="228" width="560" height="124" rx="10" class="bx-a"/>
+  <text x="27" y="248" class="t2">Kubernetes —— CNCF 毕业项目，独立治理 ●</text><text x="27" y="265" class="s">社区按 SIG 组织：Scheduling · Node · Apps · Autoscaling · Architecture 等</text><text x="27" y="281" class="s">另有 kubernetes-sigs 出树子项目仓库：</text><text x="27" y="299" class="mono">Kueue · JobSet · scheduler-plugins · Node Feature Discovery</text><text x="27" y="315" class="mono">Cluster Autoscaler · Karpenter · Descheduler · agent-sandbox</text><text x="27" y="333" class="s">核心内置：kube-scheduler 调度框架 · DRA（v1.34 GA）</text><text x="27" y="348" class="s">Device Manager · Topology Manager（kubelet 内置）</text>
+  <rect x="592" y="228" width="352" height="124" rx="10" class="bx-v"/>
+  <text x="603" y="248" class="t2">其他基金会与独立治理</text><text x="603" y="268" class="mono">Apache 软件基金会 → YuniKorn（顶级，2022-05-16）</text><text x="603" y="285" class="mono">PyTorch Foundation → vLLM（2025-05 加入）</text><text x="603" y="302" class="mono">LF AI &amp; Data → Flyte（2022-01 毕业）</text><text x="603" y="319" class="mono">LMSYS → SGLang（独立治理，1.0 于 2026-12-22）</text><text x="603" y="338" class="s">这些项目不适用 CNCF 三级成熟度，在版图里同样只是收录</text>
+  <rect x="16" y="364" width="636" height="52" rx="9" class="bx-b"/>
+  <text x="27" y="383" class="t2">厂商主导的开源项目（多数只是被版图收录）</text><text x="27" y="402" class="mono">NVIDIA：GPU Operator · Dynamo · NIXL · Triton · TensorRT-LLM</text>
+  <rect x="664" y="364" width="280" height="52" rx="9" class="z"/>
+  <text x="675" y="382" class="t2">前史（虚线 = 已落幕）</text><text x="675" y="399" class="mono">TAG Runtime 下 CNAI 工作组 → 白皮书</text><text x="675" y="412" class="s">《Cloud Native AI》v1.0（2024-03）</text>
+  <text x="16" y="440" class="mono">图例：青 = CNCF 托管（才有成熟度）｜ 蓝 = Kubernetes 生态 ｜ 紫 = 其他基金会/独立治理 ｜ 琥珀 = 厂商 ｜ 灰 = 治理机制 ｜ ● 毕业 ◐ 孵化 ○ 沙箱</text>
+  </svg>
+    </div>
+<figcaption><b>读图：</b>成熟度是 CNCF 托管项目的属性；Kubernetes 虽是 CNCF 毕业项目，但治理独立在 SIG 与 kubernetes-sigs 体系里；版图里的大多数条目落在紫色与琥珀色区域——只是被收录。虚线框是前史：曾经的 TAG Runtime 与其下的 Cloud Native AI 工作组（CNAIWG）已随 2026 年 TAG 重组归档，留下《Cloud Native AI》白皮书 v1.0（2024-03）与一篇未发布的调度白皮书草稿。</figcaption></figure>
+
+    <h3>成熟度阶梯：三级，加一个归档态</h3>
+<div class="tw">
+<table>
+<thead><tr><th>阶段</th><th>含义</th><th>看什么</th></tr></thead>
+<tbody>
+<tr><td>Sandbox（沙箱）</td><td>早期实验与创新，允许破坏性变更</td><td>刚入池：API 无稳定性承诺，采纳度未经 TOC 评估——可用，但不背书</td></tr>
+<tr><td>Incubating（孵化）</td><td>API 趋于版本化稳定，TOC 正式评估采纳度</td><td>已有真实采用与多元社区苗头，关注其 API 稳定承诺与路线图</td></tr>
+<tr><td>Graduated（毕业）</td><td>广泛生产采用、贡献者社区多元、通过完整尽调</td><td>生产选型可默认纳入清单</td></tr>
+<tr><td>Archived（归档）</td><td>项目不活跃，或 TOC 不再推荐</td><td>只作存量参考，不再新采用</td></tr>
+</tbody></table></div>
+
+    <h3>调度与平台相关项目归属一览</h3>
+    <p>把调度与平台链路上最常见的项目按归属摊开——这一表里「归属」列比「成熟度」列更重要：成熟度只对 CNCF 托管项目存在。</p>
+<div class="tw">
+<table>
+<thead><tr><th>项目</th><th>归属</th><th>成熟度或状态</th><th>一句话定位</th></tr></thead>
+<tbody>
+<tr><td>Volcano</td><td>CNCF</td><td>孵化（沙箱 2020-04-09 → 孵化 2022-03-21）</td><td>批调度系统：gang、队列、拓扑感知</td></tr>
+<tr><td>KAI Scheduler</td><td>CNCF</td><td>沙箱（2025-12-21）</td><td>gang、分层队列、fairshare、拓扑感知、GPU 预留</td></tr>
+<tr><td>Koordinator</td><td>CNCF</td><td>沙箱（2024-04-16）</td><td>QoS 驱动的混部与调度</td></tr>
+<tr><td>HAMi</td><td>CNCF</td><td>孵化（沙箱 2024-08-21 → 孵化 2026-07-02）</td><td>异构 GPU 共享与切分</td></tr>
+<tr><td>KubeRay</td><td>CNCF</td><td>沙箱（2026-09-28）</td><td>在 K8s 上运行 Ray 应用</td></tr>
+<tr><td>llm-d</td><td>CNCF</td><td>沙箱（2026-03-12）</td><td>K8s 原生高性能分布式 LLM 推理</td></tr>
+<tr><td>KServe</td><td>CNCF</td><td>孵化（2025-09-29）</td><td>K8s 上标准化分布式推理平台</td></tr>
+<tr><td>KEDA</td><td>CNCF</td><td>毕业（2023-08-22）</td><td>弹性伸缩：推理平台「配额管团队、弹性管流量」的弹性半边</td></tr>
+<tr><td>Karmada</td><td>CNCF</td><td>毕业（2026-09-03）</td><td>多集群编排</td></tr>
+<tr><td>Kubeflow</td><td>CNCF</td><td>毕业（2026-07-24）</td><td>ML 平台：Trainer v2 已 GA，Training Operator V1 将于 2027-06-04 停止维护</td></tr>
+<tr><td>Argo 家族</td><td>CNCF</td><td>毕业（2022）</td><td>工作流与渐进交付（Argo Workflows / Argo CD / Rollouts 共用主版图条目）</td></tr>
+<tr><td>kube-scheduler</td><td>Kubernetes 核心</td><td>调度框架 v1.19 起稳定</td><td>过滤、打分、绑定与 DRA 分配；QueueingHint v1.34 稳定</td></tr>
+<tr><td>scheduler-plugins</td><td>kubernetes-sigs（SIG Scheduling）</td><td>出树插件仓库</td><td>Coscheduling 等插件的官方集散地</td></tr>
+<tr><td>DRA</td><td>Kubernetes 核心（演进归 WG Device Management）</td><td>v1.34 GA，默认 API 版本 v1</td><td>加速器等资源的申请与分配；驱动如 dra-example-driver、dra-driver-cpu、NVIDIA/k8s-dra-driver</td></tr>
+<tr><td>Device Manager（Device Plugin）</td><td>Kubernetes 核心（kubelet 内置）</td><td>与 DRA 并存</td><td>节点侧设备上报与分配</td></tr>
+<tr><td>Topology Manager</td><td>Kubernetes 核心（kubelet 内置）</td><td>v1.27 稳定</td><td>协调 CPU、内存与设备管理器做 NUMA 对齐，策略四档</td></tr>
+<tr><td>Kueue</td><td>kubernetes-sigs（SIG Scheduling）</td><td>子项目</td><td>作业排队与配额准入——三道闸门的第一道</td></tr>
+<tr><td>JobSet</td><td>kubernetes-sigs（SIG Apps）</td><td>子项目</td><td>Pod 组 API，训练作业展开的底座</td></tr>
+<tr><td>Node Feature Discovery</td><td>kubernetes-sigs（SIG Node）</td><td>子项目</td><td>节点特征发现，供调度与设备管理消费</td></tr>
+<tr><td>Cluster Autoscaler / Karpenter</td><td>kubernetes-sigs（SIG Autoscaling）</td><td>子项目（Karpenter 由 AWS 主导发起）</td><td>节点伸缩与整机供给</td></tr>
+<tr><td>Descheduler</td><td>kubernetes-sigs（SIG Scheduling）</td><td>子项目</td><td>驱逐重排、二次平衡</td></tr>
+<tr><td>Apache YuniKorn</td><td>Apache 软件基金会</td><td>顶级项目（2022-05-16）</td><td>层级队列、公平与抢占</td></tr>
+<tr><td>vLLM</td><td>PyTorch Foundation</td><td>2025-05 加入</td><td>易用高速的 LLM 推理与服务库</td></tr>
+<tr><td>SGLang</td><td>LMSYS（独立治理）</td><td>1.0（2026-12-22）</td><td>面向大模型与多模态的高速推理</td></tr>
+</tbody></table></div>
+
+    <div class="callout key">
+      <span class="ic">◆</span>
+      <p><b>读版图先看归属：</b>135 项里只有 8 项是 CNCF 托管、才有成熟度，其余 127 项只是收录；成熟度以官方 <span class="mono" style="font-size:12px">landscape.yml</span> 的 project 字段为准，不以 logo 大小或位置是否显眼为准。</p>
+    </div>
+  </section>
+
+  <section id="sched">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">03</span>Scheduling Map</p>
+      <h2>调度关系：版图里的调度组件如何咬合</h2>
+      <p>AI Native Infra / Orchestration and Scheduling 一个子类目装下了作业排队、Pod 组复制、拓扑探测与智能体沙箱调度的大半条调度链路，主版图传统类目里还有 Volcano、KAI Scheduler、Koordinator 等经 second_path 挂入。</p>
+    </div>
+
+    <p>把上一节的归属信息压进调度链路：一条 AI 作业从提交到运行，依次经过作业入口、队列与准入、调度器、节点侧资源、弹性与再平衡五层。下图同时标出《<a href="scheduling.html">调度</a>》页三道闸门各落在哪层——准入闸门在 Kueue，gang 闸门在批调度器，绑定闸门在 kube-scheduler。</p>
+
+    <figure class="figure"><div class="fig-scroll">
+<svg viewBox="0 0 960 492" role="img" aria-label="AI 作业从提交到运行的五层调度链路：作业入口、队列与准入、调度器、节点侧资源、弹性与再平衡，标出三道闸门与替代路径">
+  <defs><marker id="sc-ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" style="fill:var(--blue)"/></marker><marker id="sc-aa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" style="fill:var(--amber)"/></marker></defs>
+  <text x="16" y="16" class="mono">一条 AI 作业从提交到运行的五层 —— 组件按归属着色；三道闸门与《调度》页一致</text>
+  <rect x="16" y="28" width="104" height="74" rx="9" class="bx"/>
+  <text x="68" y="61" class="t2" text-anchor="middle">① 作业入口</text><text x="68" y="77" class="s" text-anchor="middle">Job 级 API</text>
+  <rect x="136" y="28" width="152" height="74" rx="8" class="bx-a"/>
+  <text x="212" y="45" class="t2" text-anchor="middle">Job</text><text x="212" y="61" class="s" text-anchor="middle">Kubernetes 核心</text><text x="212" y="76" class="mono" text-anchor="middle">算完即退的原子作业</text>
+  <rect x="297" y="28" width="152" height="74" rx="8" class="bx-a"/>
+  <text x="373" y="45" class="t2" text-anchor="middle">JobSet</text><text x="373" y="61" class="s" text-anchor="middle">kubernetes-sigs</text><text x="373" y="76" class="mono" text-anchor="middle">SIG Apps · Pod 组底座</text>
+  <rect x="458" y="28" width="152" height="74" rx="8" class="bx-t"/>
+  <text x="534" y="45" class="t2" text-anchor="middle">TrainJob</text><text x="534" y="61" class="s" text-anchor="middle">Kubeflow ●</text><text x="534" y="76" class="mono" text-anchor="middle">Trainer v2 已 GA</text>
+  <rect x="619" y="28" width="152" height="74" rx="8" class="bx-t"/>
+  <text x="695" y="45" class="t2" text-anchor="middle">RayJob</text><text x="695" y="61" class="s" text-anchor="middle">KubeRay ○</text><text x="695" y="76" class="mono" text-anchor="middle">Ray 作业入 K8s</text>
+  <rect x="780" y="28" width="152" height="74" rx="8" class="bx-t"/>
+  <text x="856" y="45" class="t2" text-anchor="middle">Argo Workflows</text><text x="856" y="61" class="s" text-anchor="middle">CNCF 毕业 ●</text><text x="856" y="76" class="mono" text-anchor="middle">DAG 步骤编排</text>
+  <rect x="16" y="116" width="104" height="60" rx="9" class="bx"/>
+  <text x="68" y="142" class="t2" text-anchor="middle">② 队列与准入</text><text x="68" y="158" class="s" text-anchor="middle">排队不占资源</text>
+  <rect x="136" y="116" width="244" height="60" rx="8" class="bx-a"/>
+  <text x="258" y="133" class="t2" text-anchor="middle">Kueue</text><text x="258" y="149" class="s" text-anchor="middle">kubernetes-sigs · SIG Scheduling</text><text x="258" y="165" class="mono" text-anchor="middle">配额 · 优先级 · 借用 · 抢占</text>
+  <rect x="392" y="116" width="552" height="60" rx="8" class="bx"/>
+  <text x="403" y="135" class="s">批准之前 Pod 不会被创建 —— 作业在 ClusterQueue 里等配额，不占一张卡</text><text x="403" y="154" class="mono">对应《调度》页闸门 1「配额」：先准入、后调度，是排队系统的本质</text>
+  <rect x="185" y="104" width="112" height="16" rx="8" style="fill:var(--amber-soft);stroke:color-mix(in srgb,var(--amber) 45%,transparent)"/>
+  <text x="241" y="116" class="s" text-anchor="middle" style="fill:var(--amber);font-weight:800">闸门 ① 准入</text>
+  <rect x="16" y="192" width="104" height="96" rx="9" class="bx"/>
+  <text x="68" y="236" class="t2" text-anchor="middle">③ 调度器</text><text x="68" y="252" class="s" text-anchor="middle">决定落点</text>
+  <rect x="136" y="192" width="186" height="96" rx="8" class="bx-a"/>
+  <text x="229" y="209" class="t2" text-anchor="middle">kube-scheduler</text><text x="229" y="225" class="s" text-anchor="middle">K8s 核心 · 调度框架</text><text x="229" y="241" class="mono" text-anchor="middle">Filter → Score → Bind</text><text x="229" y="258" class="mono" text-anchor="middle">DRA 分配在此发生</text>
+  <rect x="334" y="192" width="186" height="96" rx="8" class="bx-a"/>
+  <text x="427" y="209" class="t2" text-anchor="middle">scheduler-plugins</text><text x="427" y="225" class="s" text-anchor="middle">kubernetes-sigs 出树仓库</text><text x="427" y="241" class="mono" text-anchor="middle">Coscheduling 等插件</text><text x="427" y="258" class="mono" text-anchor="middle">gang 能力可插进默认调度器</text>
+  <rect x="540" y="192" width="404" height="96" rx="9" class="z"/>
+  <text x="550" y="208" class="s">另一条路径：自带队列与调度器（整组接管这一层）</text>
+  <rect x="552" y="212" width="188" height="34" rx="7" class="bx-t"/>
+  <text x="561" y="225" class="t2">Volcano ◐</text>
+  <text x="731" y="240" class="s" text-anchor="end">gang · 公平 · 拓扑</text>
+  <rect x="750" y="212" width="188" height="34" rx="7" class="bx-t"/>
+  <text x="759" y="225" class="t2">KAI Scheduler ○</text>
+  <text x="929" y="240" class="s" text-anchor="end">分层队列 · fairshare</text>
+  <rect x="552" y="250" width="188" height="34" rx="7" class="bx-t"/>
+  <text x="561" y="263" class="t2">Koordinator ○</text>
+  <text x="731" y="278" class="s" text-anchor="end">QoS 混部与干扰检测</text>
+  <rect x="750" y="250" width="188" height="34" rx="7" class="bx-v"/>
+  <text x="759" y="263" class="t2">YuniKorn</text>
+  <text x="929" y="278" class="s" text-anchor="end">层级队列 · 公平与抢占</text>
+  <rect x="173" y="180" width="112" height="16" rx="8" style="fill:var(--amber-soft);stroke:color-mix(in srgb,var(--amber) 45%,transparent)"/>
+  <text x="229" y="192" class="s" text-anchor="middle" style="fill:var(--amber);font-weight:800">闸门 ③ 绑定</text>
+  <rect x="672" y="180" width="140" height="16" rx="8" style="fill:var(--amber-soft);stroke:color-mix(in srgb,var(--amber) 45%,transparent)"/>
+  <text x="742" y="192" class="s" text-anchor="middle" style="fill:var(--amber);font-weight:800">闸门 ② gang（整组）</text>
+  <line x1="900" y1="176" x2="900" y2="190" class="back" marker-end="url(#sc-aa)"/>
+  <line x1="480" y1="102" x2="480" y2="114" class="flow" marker-end="url(#sc-ar)"/>
+  <line x1="480" y1="176" x2="480" y2="190" class="flow" marker-end="url(#sc-ar)"/>
+  <line x1="480" y1="288" x2="480" y2="302" class="flow" marker-end="url(#sc-ar)"/>
+  <line x1="480" y1="386" x2="480" y2="400" class="flow" marker-end="url(#sc-ar)"/>
+  <rect x="16" y="304" width="104" height="82" rx="9" class="bx"/>
+  <text x="68" y="341" class="t2" text-anchor="middle">④ 节点侧资源</text><text x="68" y="357" class="s" text-anchor="middle">分卡与对齐</text>
+  <rect x="136" y="304" width="128" height="82" rx="8" class="bx-a"/>
+  <text x="200" y="321" class="t2" text-anchor="middle">DRA 与驱动</text><text x="200" y="337" class="s" text-anchor="middle">K8s 核心</text><text x="200" y="352" class="mono" text-anchor="middle">v1.34 GA 设备分配</text>
+  <rect x="272" y="304" width="128" height="82" rx="8" class="bx-a"/>
+  <text x="336" y="321" class="t2" text-anchor="middle">Device Manager</text><text x="336" y="337" class="s" text-anchor="middle">kubelet 内置</text><text x="336" y="352" class="mono" text-anchor="middle">与 DRA 并存</text>
+  <rect x="408" y="304" width="128" height="82" rx="8" class="bx-b"/>
+  <text x="472" y="321" class="t2" text-anchor="middle">GPU Operator</text><text x="472" y="337" class="s" text-anchor="middle">NVIDIA</text><text x="472" y="352" class="mono" text-anchor="middle">驱动安装与运维</text>
+  <rect x="544" y="304" width="128" height="82" rx="8" class="bx-t"/>
+  <text x="608" y="321" class="t2" text-anchor="middle">HAMi ◐</text><text x="608" y="337" class="s" text-anchor="middle">CNCF 孵化</text><text x="608" y="352" class="mono" text-anchor="middle">异构 GPU 共享切分</text>
+  <rect x="680" y="304" width="128" height="82" rx="8" class="bx-a"/>
+  <text x="744" y="320" class="t2" text-anchor="middle">Node Feature</text><text x="744" y="334" class="t2" text-anchor="middle">Discovery</text><text x="744" y="351" class="s" text-anchor="middle">kubernetes-sigs</text><text x="744" y="366" class="mono" text-anchor="middle">SIG Node 子项目</text>
+  <rect x="816" y="304" width="128" height="82" rx="8" class="bx-a"/>
+  <text x="880" y="320" class="t2" text-anchor="middle">Topology</text><text x="880" y="334" class="t2" text-anchor="middle">Manager</text><text x="880" y="351" class="s" text-anchor="middle">kubelet 内置</text><text x="880" y="366" class="mono" text-anchor="middle">NUMA 对齐 · v1.27+</text>
+  <rect x="16" y="402" width="104" height="68" rx="9" class="bx"/>
+  <text x="68" y="432" class="t2" text-anchor="middle">⑤ 弹性再平衡</text><text x="68" y="448" class="s" text-anchor="middle">伸缩与重排</text>
+  <rect x="136" y="402" width="128" height="68" rx="8" class="bx-a"/>
+  <text x="200" y="419" class="t2" text-anchor="middle">HPA</text><text x="200" y="435" class="s" text-anchor="middle">K8s 核心</text><text x="200" y="450" class="mono" text-anchor="middle">按指标伸缩 Pod</text>
+  <rect x="272" y="402" width="128" height="68" rx="8" class="bx-t"/>
+  <text x="336" y="419" class="t2" text-anchor="middle">KEDA ●</text><text x="336" y="435" class="s" text-anchor="middle">CNCF 毕业</text><text x="336" y="450" class="mono" text-anchor="middle">事件驱动伸缩</text>
+  <rect x="408" y="402" width="128" height="68" rx="8" class="bx-a"/>
+  <text x="472" y="418" class="t2" text-anchor="middle">Cluster</text><text x="472" y="432" class="t2" text-anchor="middle">Autoscaler</text><text x="472" y="448" class="s" text-anchor="middle">kubernetes-sigs</text><text x="472" y="462" class="mono" text-anchor="middle">SIG Autoscaling</text>
+  <rect x="544" y="402" width="128" height="68" rx="8" class="bx-a"/>
+  <text x="608" y="419" class="t2" text-anchor="middle">Karpenter</text><text x="608" y="435" class="s" text-anchor="middle">kubernetes-sigs</text><text x="608" y="450" class="mono" text-anchor="middle">AWS 主导发起</text>
+  <rect x="680" y="402" width="128" height="68" rx="8" class="bx-a"/>
+  <text x="744" y="419" class="t2" text-anchor="middle">Descheduler</text><text x="744" y="435" class="s" text-anchor="middle">SIG Scheduling</text><text x="744" y="450" class="mono" text-anchor="middle">驱逐与重排</text>
+  <rect x="816" y="402" width="128" height="68" rx="8" class="bx-t"/>
+  <text x="880" y="419" class="t2" text-anchor="middle">Karmada ●</text><text x="880" y="435" class="s" text-anchor="middle">CNCF 毕业</text><text x="880" y="450" class="mono" text-anchor="middle">多集群编排</text>
+  <text x="16" y="484" class="mono">图例：蓝 = Kubernetes/kubernetes-sigs ｜ 青 = CNCF 托管 ｜ 紫 = 其他基金会 ｜ 琥珀 = 厂商 ｜ ● 毕业 ◐ 孵化 ○ 沙箱 ｜ 虚线 = 替代路径</text>
+  </svg>
+    </div>
+<figcaption><b>读图：</b>Kueue 在 Pod 之前，Volcano / KAI 在 Pod 之间，kube-scheduler 在 Pod 之后——位置不同，能解决的问题不同。第三层有两条路：默认路线是 Kueue 管准入 + kube-scheduler 做绑定；另一条路是 Volcano、KAI Scheduler、Koordinator、YuniKorn 这类自带队列与调度器的整组接管。节点侧与弹性层的组件无论走哪条路都要配齐。</figcaption></figure>
+
+    <h3>逐组件：在调度链路里的位置</h3>
+<div class="tw">
+<table>
+<thead><tr><th>组件</th><th>在调度链路里的位置</th><th>归属</th><th>一句话说明</th></tr></thead>
+<tbody>
+<tr><td>Job / JobSet</td><td>作业入口</td><td>Kubernetes 核心 / kubernetes-sigs（SIG Apps）</td><td>Job 管一组副本算完即退，JobSet 把多个 Job 组成可整组调度的 Pod 组</td></tr>
+<tr><td>TrainJob</td><td>作业入口</td><td>Kubeflow Trainer（CNCF 毕业项目子项目）</td><td>分布式训练高级 API，向下展开成 JobSet；Trainer v2 已 GA</td></tr>
+<tr><td>RayJob / Argo Workflows</td><td>作业入口</td><td>KubeRay（CNCF 沙箱）/ CNCF 毕业</td><td>前者把 Ray 作业映射成 K8s 资源，后者做 DAG 步骤编排</td></tr>
+<tr><td>Kueue</td><td>队列与准入（闸门 ①）</td><td>kubernetes-sigs · SIG Scheduling</td><td>配额、优先级、借用与抢占；批准之前 Pod 不创建</td></tr>
+<tr><td>kube-scheduler</td><td>调度器（闸门 ③）</td><td>Kubernetes 核心</td><td>调度框架逐 Pod 过滤、打分、绑定，DRA 分配在此发生</td></tr>
+<tr><td>scheduler-plugins</td><td>调度器插件</td><td>kubernetes-sigs · SIG Scheduling</td><td>出树插件仓库，Coscheduling 提供组调度能力</td></tr>
+<tr><td>Volcano</td><td>独立批调度器（闸门 ② 主答）</td><td>CNCF 孵化</td><td>gang、队列公平分享、拓扑感知、binpack</td></tr>
+<tr><td>KAI Scheduler</td><td>独立批调度器（闸门 ② 主答）</td><td>CNCF 沙箱</td><td>大规模 gang、层级队列、fairshare、GPU 预留</td></tr>
+<tr><td>Koordinator</td><td>混部调度器</td><td>CNCF 沙箱</td><td>QoS 分级与干扰检测，在线离线混跑的主场</td></tr>
+<tr><td>Apache YuniKorn</td><td>独立调度器</td><td>Apache 顶级项目</td><td>层级队列、公平与抢占</td></tr>
+<tr><td>DRA 与驱动</td><td>节点侧资源</td><td>Kubernetes 核心（v1.34 GA）</td><td>GPU 等资源的申请、切分与分配，驱动由 kubernetes-sigs 与厂商提供</td></tr>
+<tr><td>Device Manager / GPU Operator</td><td>节点侧资源</td><td>kubelet 内置 / NVIDIA</td><td>设备上报与驱动安装，与 DRA 并存</td></tr>
+<tr><td>HAMi</td><td>节点侧资源</td><td>CNCF 孵化</td><td>异构 GPU 共享与切分</td></tr>
+<tr><td>Node Feature Discovery / Topology Manager</td><td>节点侧资源</td><td>kubernetes-sigs · SIG Node / kubelet 内置</td><td>节点特征发现与 NUMA 对齐（四档策略）</td></tr>
+<tr><td>HPA / KEDA</td><td>弹性</td><td>Kubernetes 核心 / CNCF 毕业</td><td>按指标与事件伸缩 Pod，推理平台的流量半边</td></tr>
+<tr><td>Cluster Autoscaler / Karpenter</td><td>弹性</td><td>kubernetes-sigs · SIG Autoscaling</td><td>节点组伸缩与整机供给（Karpenter 由 AWS 主导发起）</td></tr>
+<tr><td>Descheduler / Karmada</td><td>再平衡与多集群</td><td>kubernetes-sigs · SIG Scheduling / CNCF 毕业</td><td>驱逐重排 / 跨集群编排</td></tr>
+</tbody></table></div>
+
+    <div class="steps">
+      <div class="step"><div><h3>调度不是一个组件，而是分层协作</h3><p>作业 API（JobSet / TrainJob / RayJob）管「作业长什么样」，Kueue 管「什么时候可以创建 Pod」，调度器管「落在哪个节点」，节点侧管「分到哪张卡、NUMA 怎么对齐」，弹性层管「不够时怎么补」。任何一层缺位，都会变成一种特定症状的「排不上」。</p></div></div>
+      <div class="step"><div><h3>AI 负载的三类要求分别落在不同层</h3><p>gang（整组调度）落在调度器层——Volcano / KAI，或以 Coscheduling 插件挂进默认调度器；拓扑感知落在调度器与节点侧——Topology Manager、Node Feature Discovery；切分与共享落在节点侧——DRA 及其驱动、HAMi、GPU Operator。</p></div></div>
+      <div class="step"><div><h3>选型先定「谁来当调度器」</h3><p>这是《调度》页四个问题的第一问：必须整组同时起 → Volcano / KAI；要跨团队借配额 → Kueue + 默认调度器；有在线业务混跑 → Koordinator。定了调度器，再往下补节点侧与弹性组件。</p></div></div>
+    </div>
+    <p>三道闸门的失败路径与配额借还写法见 <a href="scheduling.html">调度</a>；节点侧的 DRA、Device Plugin 与 GPU 共享方式见 <a href="gpu.html">算力</a>。</p>
+  </section>
+
+  <section id="flows">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">04</span>Reference Flows</p>
+      <h2>两条链路：训练与推理在官方版图组件上的走法</h2>
+      <p>把中层的「数据 → 训练 → 推理」流水线展开成两条可落地的链路，逐站标注用到的版图组件与本站对应专题。</p>
+    </div>
+
+    <p>CNAIWG《Cloud Native AI》白皮书（v1.0，2024-03）没有给出正式的分层参考架构——它按 ML 生命周期组织内容，Figure 1 只是一张概念栈：自下而上 Hardware → Infrastructure → Platform → ML Lifecycle → Workloads，右侧标注五类角色。转画如下；注意成文时间，当时 DRA 还是 alpha，如今已 GA。</p>
+
+    <figure class="figure"><div class="fig-scroll">
+<svg viewBox="0 0 960 300" role="img" aria-label="Cloud Native AI 白皮书 Figure 1 五层栈：Hardware、Infrastructure、Platform、ML Lifecycle、Workloads，右侧标注五类角色">
+  <text x="16" y="16" class="mono">《Cloud Native AI》白皮书 Figure 1 五层栈（CNAIWG，v1.0，2024-03 成文）</text>
+  <rect x="16" y="30" width="640" height="42" rx="9" class="bx-v"/>
+  <text x="27" y="47" class="t2">Workloads — 面向业务的负载</text><text x="27" y="64" class="mono">Predictive（预测式 ML） · Generative（生成式 AI）</text>
+  <line x1="656" y1="51" x2="672" y2="51" class="back"/>
+  <rect x="16" y="82" width="640" height="42" rx="9" class="bx-a"/>
+  <text x="27" y="99" class="t2">ML Lifecycle — 模型生产线</text><text x="27" y="116" class="mono">Data Prep → Model Training → Model Serving ｜ 配 CI/CD 与可观测</text>
+  <line x1="656" y1="103" x2="672" y2="103" class="back"/>
+  <rect x="16" y="134" width="640" height="42" rx="9" class="bx-t"/>
+  <text x="27" y="151" class="t2">Platform — 平台层</text><text x="27" y="168" class="mono">Kubernetes · Kubeflow · Kueue · Argo · Helm</text>
+  <line x1="656" y1="155" x2="672" y2="155" class="back"/>
+  <rect x="16" y="186" width="640" height="42" rx="9" class="bx"/>
+  <text x="27" y="203" class="t2">Infrastructure — 基础设施</text><text x="27" y="220" class="mono">云或自建</text>
+  <line x1="656" y1="207" x2="672" y2="207" class="back"/>
+  <rect x="16" y="238" width="640" height="42" rx="9" class="bx"/>
+  <text x="27" y="255" class="t2">Hardware — 硬件</text><text x="27" y="272" class="mono">CPU · GPU · NPU · TPU · DPU</text>
+  <line x1="656" y1="259" x2="672" y2="259" class="back"/>
+  <rect x="672" y="30" width="272" height="250" rx="9" class="z"/>
+  <text x="685" y="46" class="t2">右侧角色标注</text>
+  <text x="685" y="64" class="s">Data Scientist</text>
+  <text x="685" y="113" class="s">ML/AI Engineer</text>
+  <text x="685" y="165" class="s">Platform Engineer</text>
+  <text x="685" y="217" class="s">SRE</text>
+  <text x="685" y="269" class="s">Hardware Architect</text>
+  </svg>
+    </div>
+<figcaption><b>出处：</b>CNAIWG《Cloud Native AI》白皮书 v1.0（2024-03）Figure 1，五层栈与右侧角色为忠实转画。成文时 DRA 尚为 alpha，现已 GA（v1.34，默认 API 版本 v1）——引用白皮书结论时须注明成文时间。</figcaption></figure>
+
+    <p>把 Figure 1 的「ML Lifecycle」展开成两条可落地的链路，逐站换成官方版图的子类目与本页清单里的真实项目，链路两端再补上主版图里的支撑组件：</p>
+
+    <figure class="figure"><div class="fig-scroll">
+<svg viewBox="0 0 960 436" role="img" aria-label="训练链路 Data 到 CI/CD、推理链路 Model Registry 到 Observability，站点为官方子类目并标注真实项目，AI Agent 经协议、RAG 与向量数据库调用推理">
+  <defs><marker id="f2-ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" style="fill:var(--blue)"/></marker></defs>
+  <text x="16" y="16" class="mono">训练链路与推理链路 —— 每站都是官方子类目，站内项目取自本页清单（● 毕业 ◐ 孵化 ○ 沙箱）</text>
+  <rect x="16" y="30" width="52" height="104" rx="8" class="bx-a"/>
+  <text x="42" y="88" class="t2" text-anchor="middle">训练</text>
+  <rect x="78" y="30" width="140" height="104" rx="8" class="bx-t"/>
+  <text x="87" y="47" class="mono">Data 架构/科学</text>
+  <text x="87" y="65" class="mono">Apache Flink</text>
+  <text x="87" y="80" class="mono">Trino</text>
+  <text x="87" y="95" class="mono">Project Jupyter</text>
+  <text x="87" y="110" class="mono">PyTorch</text>
+  <rect x="223" y="30" width="140" height="104" rx="8" class="bx-a"/>
+  <text x="232" y="46" class="mono">Distributed</text>
+  <text x="232" y="58" class="mono">Training</text>
+  <text x="232" y="74" class="mono">DeepSpeed</text>
+  <text x="232" y="89" class="mono">Megatron-LM</text>
+  <text x="232" y="104" class="mono">Horovod</text>
+  <text x="232" y="119" class="mono">Open MPI</text>
+  <rect x="368" y="30" width="140" height="104" rx="8" class="bx-a"/>
+  <text x="377" y="47" class="mono">Post Training</text>
+  <text x="377" y="65" class="mono">Kubeflow Katib</text>
+  <text x="377" y="80" class="mono">LlamaFactory</text>
+  <text x="377" y="95" class="mono">verl</text>
+  <text x="377" y="110" class="mono">Axolotl</text>
+  <rect x="513" y="30" width="140" height="104" rx="8" class="bx-a"/>
+  <text x="522" y="47" class="mono">Training Evaluation</text>
+  <text x="522" y="65" class="mono">lm-evaluation-</text>
+  <text x="522" y="80" class="mono">harness</text>
+  <text x="522" y="95" class="mono">opencompass</text>
+  <rect x="658" y="30" width="140" height="104" rx="8" class="bx"/>
+  <text x="667" y="47" class="mono">Model Registry</text>
+  <text x="667" y="65" class="mono">Kubeflow Model</text>
+  <text x="667" y="80" class="mono">Registry</text>
+  <text x="667" y="95" class="mono">MatrixHub ○</text>
+  <rect x="803" y="30" width="140" height="104" rx="8" class="bx"/>
+  <text x="812" y="47" class="mono">CI/CD</text>
+  <text x="812" y="65" class="mono">Kubeflow Pipelines</text>
+  <text x="812" y="80" class="mono">Mlflow</text>
+  <text x="812" y="95" class="mono">MLRun</text>
+  <text x="812" y="110" class="mono">BentoML</text>
+  <line x1="217" y1="82" x2="222" y2="82" class="flow" marker-end="url(#f2-ar)"/>
+  <line x1="362" y1="82" x2="367" y2="82" class="flow" marker-end="url(#f2-ar)"/>
+  <line x1="507" y1="82" x2="512" y2="82" class="flow" marker-end="url(#f2-ar)"/>
+  <line x1="652" y1="82" x2="657" y2="82" class="flow" marker-end="url(#f2-ar)"/>
+  <line x1="797" y1="82" x2="802" y2="82" class="flow" marker-end="url(#f2-ar)"/>
+  <path d="M 728 134 L 728 146 L 167 146 L 167 212" style="fill:none;stroke:var(--blue);stroke-width:1.4"/>
+  <path d="M 167 212 L 167 214" style="fill:none;stroke:var(--blue);stroke-width:1.8" marker-end="url(#f2-ar)"/>
+  <rect x="240" y="154" width="700" height="54" rx="9" class="bx-v"/>
+  <text x="251" y="173" class="t2">AI Agent（官方顶层类目）— 经 Protocol / RAG / Vector Database 调用推理</text><text x="251" y="194" class="mono">Agent2agent · Modelcontextprotocol ｜ LlamaIndex · Haystack ｜ Milvus · pgvector</text>
+  <line x1="341" y1="208" x2="341" y2="214" class="flow" marker-end="url(#f2-ar)"/>
+  <rect x="16" y="216" width="52" height="122" rx="8" class="bx-b"/>
+  <text x="42" y="282" class="t2" text-anchor="middle">推理</text>
+  <rect x="84" y="216" width="166" height="122" rx="8" class="bx"/>
+  <text x="93" y="233" class="mono">Model Registry</text>
+  <text x="93" y="251" class="mono">Kubeflow Model</text>
+  <text x="93" y="266" class="mono">Registry</text>
+  <text x="93" y="281" class="mono">MatrixHub ○</text>
+  <rect x="258" y="216" width="166" height="122" rx="8" class="bx-b"/>
+  <text x="267" y="233" class="mono">Inference Framework</text>
+  <text x="267" y="251" class="mono">KServe ◐</text>
+  <text x="267" y="266" class="mono">llm-d ○</text>
+  <text x="267" y="281" class="mono">KAITO ○</text>
+  <text x="267" y="296" class="mono">AIBrix · llmaz</text>
+  <rect x="432" y="216" width="166" height="122" rx="8" class="bx-b"/>
+  <text x="441" y="233" class="mono">Inference Runtime</text>
+  <text x="441" y="251" class="mono">vLLM · SGLang</text>
+  <text x="441" y="266" class="mono">llama.cpp</text>
+  <text x="441" y="281" class="mono">text-generation-</text>
+  <text x="441" y="296" class="mono">inference (TGI)</text>
+  <rect x="606" y="216" width="166" height="122" rx="8" class="bx-b"/>
+  <text x="615" y="233" class="mono">Gateway</text>
+  <text x="615" y="251" class="mono">Agentgateway</text>
+  <text x="615" y="266" class="mono">Envoy-ai-gateway</text>
+  <text x="615" y="281" class="mono">MCP Gateway Registry</text>
+  <rect x="780" y="216" width="166" height="122" rx="8" class="bx-b"/>
+  <text x="789" y="233" class="mono">Observability</text>
+  <text x="789" y="251" class="mono">Langfuse · DeepFlow</text>
+  <text x="789" y="266" class="mono">Trulens · Influxdb</text>
+  <text x="789" y="281" class="mono">Prometheus ●</text>
+  <text x="789" y="296" class="mono">OpenTelemetry ●</text>
+  <line x1="251" y1="277" x2="257" y2="277" class="flow" marker-end="url(#f2-ar)"/>
+  <line x1="425" y1="277" x2="431" y2="277" class="flow" marker-end="url(#f2-ar)"/>
+  <line x1="599" y1="277" x2="605" y2="277" class="flow" marker-end="url(#f2-ar)"/>
+  <line x1="773" y1="277" x2="779" y2="277" class="flow" marker-end="url(#f2-ar)"/>
+  <rect x="16" y="346" width="928" height="58" rx="9" class="bx"/>
+  <text x="27" y="365" class="t2">两端与支撑 —— 主版图条目（部分同时挂 AI Native 分组）</text><text x="27" y="386" class="mono">准入排队 Kueue ｜ 流水线 Argo ● · Kubeflow ●（Trainer v2 已 GA）｜ 弹性 KEDA ● ｜ 推理平台 KServe ◐ ｜ 观测 Prometheus ● · OpenTelemetry ●</text>
+  <text x="16" y="424" class="mono">颜色：青 = Data ｜ 蓝 = Training ｜ 琥珀 = Inference ｜ 紫 = AI Agent ｜ 灰 = Infra 类目或主版图 ｜ ● 毕业 ◐ 孵化 ○ 沙箱</text>
+  </svg>
+    </div>
+<figcaption><b>读图：</b>训练链路 Data → Distributed Training → Post Training → Training/Evaluation → Model Asset and Registry → CI/CD；推理链路 Model Asset and Registry → Inference Framework → Inference Runtime → Gateway → Observability；AI Agent 在其上经 Protocol / RAG / Vector Database 调用推理。KServe、llm-d、KAITO、MatrixHub 后的圆点是 CNCF 托管标记；Prometheus 与 OpenTelemetry 来自主版图传统类目（Observability and Analysis / Observability）。底部支撑条对应白皮书推荐的组合：Kubernetes 调度器加 DRA 与 KEDA，批调度点名 Volcano 与 Kueue，训练侧 Kubeflow（Training Operator、Katib）与 Ray/KubeRay，服务侧 KServe，观测 Prometheus 与 OpenTelemetry。</figcaption></figure>
+
+    <p>白皮书对调度的判断在两条链路上都有落点：训练是多组件协同伸缩的迭代流程；LLM 推理瓶颈从算力转向内存带宽；GPU 稀缺昂贵带来切分、共享与弹性需求；调度器需要 gang（all-or-nothing）、队列与配额、GPU 分数化与共享（vGPU、MIG、MPS、DRA）、拓扑感知、bin-packing 与抢占、事件驱动伸缩与 spot 实例。</p>
+  </section>
+
+  <section id="conformance">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">05</span>AI Conformance</p>
+      <h2>一致性认证：AI Conformance 与版图的关系</h2>
+      <p>版图负责收录与分类，一致性认证负责回答「按这套组件搭出来的平台，能力项是否达标」——两类口径互为补充。</p>
+    </div>
+
+    <p>Certified Kubernetes AI Conformance Program 回答的是另一个问题：不问「有哪些组件」，问「按这套组件搭出来的平台，能力项是否达标」。v1.0 于 2025-11-11 在 KubeCon NA 发布（2025-06 曾以 beta 公布）；需求与测试由 kubernetes-sigs/ai-conformance 维护（SIG Architecture 下），认证由 cncf/k8s-ai-conformance 受理（通常十个工作日内审核）。前提是已通过 Certified Kubernetes Conformance；认证按 Kubernetes 版本对齐，按产品或配置发放，有效期一年。能力清单为 6 类 15 项，级别分 MUST（必须）与 SHOULD（应当）；v1.37 起新增的 MUST/SHOULD 须配套自动化测试。</p>
+
+    <h3>能力清单（Kubernetes v1.37，6 类 15 项）</h3>
+    <p>「含义」一列转译自官方清单文件 <span class="mono" style="font-size:12px">conformance-versions/KubernetesAIConformance-1.37.yaml</span>，有删节，原文以官方仓库为准。</p>
+<div class="tw">
+<table>
+<thead><tr><th>类别</th><th>能力项</th><th>级别</th><th>含义</th></tr></thead>
+<tbody>
+<tr><td rowspan="3">加速器<br>accelerators</td><td><span class="mono" style="font-size:12px">driver_runtime_management</span></td><td>SHOULD</td><td>提供可验证的机制，确保兼容的加速器驱动与配套容器运行时配置在有卡节点上正确安装与维护；待加速器支持经 DRA 暴露驱动与运行时版本信息后，应改用 DRA 机制校验</td></tr>
+<tr><td><span class="mono" style="font-size:12px">gpu_sharing</span></td><td>SHOULD</td><td>对支持静态 GPU 共享的卡，至少为一种共享策略提供明确机制以提升利用率：支持硬件级切分时，应把分数 GPU 暴露为可调度资源；支持软件共享（如时间片）时，应允许 GPU 超卖；DRA 支持后应暴露相应机制</td></tr>
+<tr><td><span class="mono" style="font-size:12px">virtualized_accelerator</span></td><td>SHOULD</td><td>对支持虚拟化加速器技术（如 vGPU）的卡，提供暴露与管理的明确机制，并与物理分数 GPU 保持一致；DRA 支持后应改用 DRA</td></tr>
+<tr><td rowspan="4">网络<br>networking</td><td><span class="mono" style="font-size:12px">ai_inference</span></td><td>MUST</td><td>支持 Kubernetes Gateway API 并提供面向推理服务的实现：加权流量切分、基于请求头的路由（含 OpenAI 协议头）、可选对接服务网格</td></tr>
+<tr><td><span class="mono" style="font-size:12px">advanced_inference_ingress</span></td><td>SHOULD</td><td>支持 Gateway API Inference Extension（GAIE）实现：把请求路由到 K8s 上托管的模型，可按指标与模型服务平台广播的能力做高级路由决策（如 K/V 缓存感知路由）</td></tr>
+<tr><td><span class="mono" style="font-size:12px">high_performance_networking</span></td><td>SHOULD</td><td>需要高性能 Pod 间通信时，提供专门网络资源的管理与暴露机制：特征可被发现以支撑调度与负载配置，Pod 可接入多个网络接口；应使用 DRA 作为机制（如 DRANET）</td></tr>
+<tr><td><span class="mono" style="font-size:12px">disaggregated_inference</span></td><td>SHOULD</td><td>支持部署与运行分离式推理架构（如 vLLM、SGLang、llm-d 或 Dynamo，prefill 与 decode 各自独立实例）：各阶段按不同算力/内存/网络需求独立伸缩，提升利用率与尾延迟</td></tr>
+<tr><td rowspan="3">调度编排<br>schedulingOrchestration</td><td><span class="mono" style="font-size:12px">gang_scheduling</span></td><td>MUST</td><td>须允许安装并成功运行至少一种 gang 调度方案，保障分布式 AI 负载的 all-or-nothing 调度（如 Kueue、Volcano 等），并演示可实际跑通</td></tr>
+<tr><td><span class="mono" style="font-size:12px">cluster_autoscaling</span></td><td>MUST</td><td>提供集群自动伸缩器或同等机制时，须能按请求特定加速器的 Pending Pod，对含该加速器类型的节点组伸缩</td></tr>
+<tr><td><span class="mono" style="font-size:12px">pod_autoscaling</span></td><td>MUST</td><td>支持 HorizontalPodAutoscaler 时，须对使用加速器的 Pod 正常生效，包括按 AI/ML 相关自定义指标伸缩</td></tr>
+<tr><td rowspan="2">可观测<br>observability</td><td><span class="mono" style="font-size:12px">accelerator_metrics</span></td><td>MUST</td><td>须允许安装并成功运行至少一种加速器指标方案，经标准化机器可读端点暴露细粒度指标：至少含每卡利用率与内存占用，硬件可得时还应含温度、功耗、互连带宽，并建议与 OpenTelemetry 指标等标准对齐</td></tr>
+<tr><td><span class="mono" style="font-size:12px">ai_service_metrics</span></td><td>MUST</td><td>提供能发现并以标准格式（如 Prometheus exposition format）采集负载指标的监控系统，便于从常见 AI 框架与服务端接入关键指标</td></tr>
+<tr><td rowspan="2">安全<br>security</td><td><span class="mono" style="font-size:12px">secure_accelerator_access</span></td><td>MUST</td><td>容器内对加速器的访问须由 Kubernetes 资源管理框架（device plugin 或 DRA）与容器运行时隔离和中介，防止未授权访问与负载间干扰</td></tr>
+<tr><td><span class="mono" style="font-size:12px">workload_sandboxing</span></td><td>SHOULD</td><td>提供与宿主节点内核强隔离的沙箱来运行负载（对可能执行不可信代码的智能体场景关键）：隔离进程、内存、文件系统与网络访问</td></tr>
+<tr><td>控制器<br>operator</td><td><span class="mono" style="font-size:12px">robust_controller</span></td><td>MUST</td><td>须证明至少一个带 CRD 的复杂 AI operator（如 Ray、Kubeflow）可安装且可靠运行：operator Pod 正常、webhook 可用、自定义资源可被调谐</td></tr>
+</tbody></table></div>
+
+    <div class="callout key">
+      <span class="ic">◆</span>
+      <p><b>8 项 MUST 是基线：</b>gang 调度、集群伸缩、Pod 伸缩、加速器指标、AI 服务指标、加速器安全访问、健壮的控制器、AI 推理网络。对读版图的意义：调度与平台类项目大多是在这 15 项之上做增强——版图告诉你「有哪些候选」，认证告诉你「一个自称 AI 平台的产品至少要做到什么」。</p>
+    </div>
+
+    <ul>
+      <li>需求与测试（SIG Architecture）：<a href="https://github.com/kubernetes-sigs/ai-conformance" target="_blank" rel="noopener">kubernetes-sigs/ai-conformance ↗</a>——能力清单与各版本 YAML 在 <span class="mono" style="font-size:12px">conformance-versions/</span> 目录</li>
+      <li>认证受理：<a href="https://github.com/cncf/k8s-ai-conformance" target="_blank" rel="noopener">cncf/k8s-ai-conformance ↗</a></li>
+    </ul>
+  </section>
+
+  <section id="list">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">06</span>Full Inventory</p>
+      <h2>完整清单：26 个非空子类目逐项可查</h2>
+      <p>每个子类目一张表：项目、归属与成熟度、用途、仓库。默认展开前三个，其余点开查看。「用途」是官方描述的要点转译，官方描述缺失的写「—」，不凭印象补写。</p>
+    </div>
+
+<details class="sub" open>
+<summary><b>智能体框架</b> · Agent Framework · 11 个项目</summary>
+<div class="tw"><table><thead><tr><th>项目</th><th>归属与成熟度</th><th>用途</th><th>仓库</th></tr></thead><tbody>
+<tr><td>Agent Development Kit</td><td>仅收录</td><td>代码优先的 Python 智能体开发工具包</td><td><a href="https://github.com/google/adk-python" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>Agno</td><td>仅收录</td><td>大规模构建、运行与管理智能体软件</td><td><a href="https://github.com/agno-agi/agno" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>Autogen</td><td>仅收录</td><td>面向智能体 AI 的编程框架</td><td><a href="https://github.com/microsoft/autogen" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>CAMEL</td><td>仅收录</td><td>多智能体框架，研究智能体规模定律</td><td><a href="https://github.com/camel-ai/camel" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>Crew AI</td><td>仅收录</td><td>编排角色扮演型自主智能体协作</td><td><a href="https://github.com/crewAIInc/crewAI" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>LangChain</td><td>仅收录</td><td>智能体工程平台</td><td><a href="https://github.com/langchain-ai/langchain" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>LangGraph</td><td>仅收录</td><td>以图结构构建健壮的语言智能体</td><td><a href="https://github.com/langchain-ai/langgraph" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>Pydantic AI</td><td>仅收录</td><td>Pydantic 风格的智能体框架</td><td><a href="https://github.com/pydantic/pydantic-ai" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>Semantic Kernel</td><td>仅收录</td><td>快速把 LLM 能力集成进应用</td><td><a href="https://github.com/microsoft/semantic-kernel" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>Smolagents</td><td>仅收录</td><td>以代码思考的极简智能体库</td><td><a href="https://github.com/huggingface/smolagents" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>Strands</td><td>仅收录</td><td>模型驱动、数行代码构建智能体</td><td><a href="https://github.com/strands-agents/sdk-python" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+</tbody></table></div></details>
+<details class="sub" open>
+<summary><b>智能体工具</b> · Agent Tool · 5 个项目</summary>
+<div class="tw"><table><thead><tr><th>项目</th><th>归属与成熟度</th><th>用途</th><th>仓库</th></tr></thead><tbody>
+<tr><td>Browser Use</td><td>仅收录</td><td>让智能体可操作网页、在线执行任务</td><td><a href="https://github.com/browser-use/browser-use" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>Composio</td><td>仅收录</td><td>千余工具箱加沙箱，助智能体落地意图</td><td><a href="https://github.com/ComposioHQ/composio" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>Firecrawl</td><td>仅收录</td><td>面向 AI 的网页搜索、抓取与交互 API</td><td><a href="https://github.com/firecrawl/firecrawl" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>Jina Reader</td><td>仅收录</td><td>加前缀即把 URL 转成 LLM 友好输入</td><td><a href="https://github.com/jina-ai/reader" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>Selenium Grid</td><td>仅收录</td><td>浏览器自动化框架与生态</td><td><a href="https://github.com/SeleniumHQ/selenium" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+</tbody></table></div></details>
+<details class="sub" open>
+<summary><b>评测</b> · Evaluation · 5 个项目</summary>
+<div class="tw"><table><thead><tr><th>项目</th><th>归属与成熟度</th><th>用途</th><th>仓库</th></tr></thead><tbody>
+<tr><td>Agent Evaluation</td><td>仅收录</td><td>生成式 AI 驱动的智能体测试框架</td><td><a href="https://github.com/awslabs/agent-evaluation" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>DeepEval</td><td>仅收录</td><td>LLM 评测框架</td><td><a href="https://github.com/confident-ai/deepeval" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>Promptfoo</td><td>仅收录</td><td>测试提示词、智能体与 RAG，可入 CI</td><td><a href="https://github.com/promptfoo/promptfoo" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>Ragas</td><td>仅收录</td><td>增强 LLM 应用评测</td><td><a href="https://github.com/vibrantlabsai/ragas" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>TruLens</td><td>仅收录</td><td>LLM 实验与智能体的评测追踪</td><td><a href="https://github.com/truera/trulens" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+</tbody></table></div></details>
+<details class="sub">
+<summary><b>护栏</b> · Guardrail · 3 个项目</summary>
+<div class="tw"><table><thead><tr><th>项目</th><th>归属与成熟度</th><th>用途</th><th>仓库</th></tr></thead><tbody>
+<tr><td>Guardrails AI</td><td>仅收录</td><td>为大语言模型加护栏</td><td><a href="https://github.com/guardrails-ai/guardrails" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>LLM Guard</td><td>仅收录</td><td>LLM 交互安全工具包</td><td><a href="https://github.com/protectai/llm-guard" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>NeMo Guardrails</td><td>仅收录</td><td>为 LLM 对话系统加可编程护栏</td><td><a href="https://github.com/NVIDIA-NeMo/Guardrails" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+</tbody></table></div></details>
+<details class="sub">
+<summary><b>知识图谱</b> · Knowledge Graph · 2 个项目</summary>
+<div class="tw"><table><thead><tr><th>项目</th><th>归属与成熟度</th><th>用途</th><th>仓库</th></tr></thead><tbody>
+<tr><td>Apache AGE</td><td>仅收录</td><td>PostgreSQL 扩展形态的图数据库</td><td><a href="https://github.com/apache/age" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>FalkorDB</td><td>仅收录</td><td>基于 GraphBLAS 的高速图数据库</td><td><a href="https://github.com/FalkorDB/FalkorDB" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+</tbody></table></div></details>
+<details class="sub">
+<summary><b>协议</b> · Protocol · 2 个项目</summary>
+<div class="tw"><table><thead><tr><th>项目</th><th>归属与成熟度</th><th>用途</th><th>仓库</th></tr></thead><tbody>
+<tr><td>Agent2agent</td><td>仅收录</td><td>智能体间通信与互操作开放协议</td><td><a href="https://github.com/a2aproject/A2A" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>Modelcontextprotocol</td><td>仅收录</td><td>MCP 规范与文档</td><td><a href="https://github.com/modelcontextprotocol/modelcontextprotocol" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+</tbody></table></div></details>
+<details class="sub">
+<summary><b>检索增强生成</b> · RAG · 5 个项目</summary>
+<div class="tw"><table><thead><tr><th>项目</th><th>归属与成熟度</th><th>用途</th><th>仓库</th></tr></thead><tbody>
+<tr><td>Docling</td><td>仅收录</td><td>为生成式 AI 准备文档</td><td><a href="https://github.com/docling-project/docling" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>Haystack</td><td>仅收录</td><td>构建生产级 LLM 应用的编排框架</td><td><a href="https://github.com/deepset-ai/haystack" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>LlamaIndex</td><td>仅收录</td><td>文档智能体与 OCR 平台</td><td><a href="https://github.com/run-llama/llama_index" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>Unstructured</td><td>仅收录</td><td>把复杂文档转成 LLM 可用数据</td><td><a href="https://github.com/Unstructured-IO/unstructured" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>txtai</td><td>仅收录</td><td>语义搜索与 LLM 工作流一体框架</td><td><a href="https://github.com/neuml/txtai" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+</tbody></table></div></details>
+<details class="sub">
+<summary><b>状态与记忆</b> · State and Memory · 1 个项目</summary>
+<div class="tw"><table><thead><tr><th>项目</th><th>归属与成熟度</th><th>用途</th><th>仓库</th></tr></thead><tbody>
+<tr><td>Mem0</td><td>仅收录</td><td>面向智能体的通用记忆层</td><td><a href="https://github.com/mem0ai/mem0" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+</tbody></table></div></details>
+<details class="sub">
+<summary><b>结构化输出</b> · Structured Output · 4 个项目</summary>
+<div class="tw"><table><thead><tr><th>项目</th><th>归属与成熟度</th><th>用途</th><th>仓库</th></tr></thead><tbody>
+<tr><td>Guidance</td><td>仅收录</td><td>控制大语言模型输出的引导语言</td><td><a href="https://github.com/guidance-ai/guidance" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>Instructor</td><td>仅收录</td><td>为 LLM 生成结构化输出</td><td><a href="https://github.com/567-labs/instructor" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>LMQL</td><td>仅收录</td><td>约束引导的 LLM 编程语言</td><td><a href="https://github.com/eth-sri/lmql" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>Outlines</td><td>仅收录</td><td>结构化输出生成</td><td><a href="https://github.com/dottxt-ai/outlines" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+</tbody></table></div></details>
+<details class="sub">
+<summary><b>向量数据库</b> · Vector Database · 5 个项目</summary>
+<div class="tw"><table><thead><tr><th>项目</th><th>归属与成熟度</th><th>用途</th><th>仓库</th></tr></thead><tbody>
+<tr><td>Chroma</td><td>仅收录</td><td>AI 原生开源嵌入数据库</td><td><a href="https://github.com/chroma-core/chroma" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>LanceDB</td><td>仅收录</td><td>面向多模态 AI 的嵌入式检索库</td><td><a href="https://github.com/lancedb/lancedb" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>Milvus</td><td>仅收录</td><td>云原生向量数据库</td><td><a href="https://github.com/milvus-io/milvus" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>marqo</td><td>仅收录</td><td>电商搜索与发现</td><td><a href="https://github.com/marqo-ai/marqo" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>pgvector</td><td>仅收录</td><td>Postgres 向量相似度检索</td><td><a href="https://github.com/pgvector/pgvector" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+</tbody></table></div></details>
+<details class="sub">
+<summary><b>工作流编排</b> · Workflow Orchestration · 6 个项目</summary>
+<div class="tw"><table><thead><tr><th>项目</th><th>归属与成熟度</th><th>用途</th><th>仓库</th></tr></thead><tbody>
+<tr><td>Astron Agent</td><td>仅收录</td><td>企业级多智能体编排工作流平台</td><td><a href="https://github.com/iflytek/astron-agent" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>Dify</td><td>仅收录</td><td>生产可用的智能体工作流开发平台</td><td><a href="https://github.com/langgenius/dify" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>Hatchet</td><td>仅收录</td><td>大规模运行后台任务</td><td><a href="https://github.com/hatchet-dev/hatchet" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>Hive Commons</td><td>CNCF 沙箱（2026-09-29）</td><td>K8s 原生编排智能体集群护仓</td><td><a href="https://github.com/hivecommons/hive" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>Inngest</td><td>仅收录</td><td>有状态步骤函数与 AI 工作流编排</td><td><a href="https://github.com/inngest/inngest" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>Temporal</td><td>仅收录</td><td>Temporal 服务（官方描述极简）</td><td><a href="https://github.com/temporalio/temporal" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+</tbody></table></div></details>
+<details class="sub">
+<summary><b>推理框架</b> · Framework · 10 个项目</summary>
+<div class="tw"><table><thead><tr><th>项目</th><th>归属与成熟度</th><th>用途</th><th>仓库</th></tr></thead><tbody>
+<tr><td>AI Runway</td><td>CNCF 沙箱（2026-09-28）</td><td>Web UI 加统一 CRD 跨引擎部署模型</td><td><a href="https://github.com/ai-runway/airunway" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>AIBrix</td><td>仅收录</td><td>生成式 AI 推理的低成本可插拔组件</td><td><a href="https://github.com/vllm-project/aibrix" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>Arks</td><td>仅收录</td><td>K8s 内端到端管理 LLM 应用</td><td><a href="https://github.com/scitix/arks" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>InferNex</td><td>仅收录</td><td>原子解耦的 LLM 推理加速方案</td><td><a href="https://gitcode.com/openFuyao/InferNex" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>KAITO</td><td>CNCF 沙箱（2024-10-17）</td><td>简化 K8s 上的推理调优与 RAG 负载</td><td><a href="https://github.com/kaito-project/kaito" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>KServe</td><td>CNCF 孵化（2025-09-29）</td><td>K8s 上标准化分布式推理平台</td><td><a href="https://github.com/kserve/kserve" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>RBG</td><td>仅收录</td><td>编排分布式有状态推理的 K8s API</td><td><a href="https://github.com/sgl-project/rbg" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>Volcano Kthena</td><td>仅收录</td><td>—</td><td><a href="https://github.com/volcano-sh/kthena" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>llm-d</td><td>CNCF 沙箱（2026-03-12）</td><td>K8s 原生高性能分布式 LLM 推理</td><td><a href="https://github.com/llm-d/llm-d" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>llmaz</td><td>仅收录</td><td>K8s 上易用的大模型推理平台</td><td><a href="https://github.com/InftyAI/llmaz" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+</tbody></table></div></details>
+<details class="sub">
+<summary><b>推理运行时</b> · Runtime · 6 个项目</summary>
+<div class="tw"><table><thead><tr><th>项目</th><th>归属与成熟度</th><th>用途</th><th>仓库</th></tr></thead><tbody>
+<tr><td>OpenVINO</td><td>仅收录</td><td>优化与部署 AI 推理的开源工具包</td><td><a href="https://github.com/openvinotoolkit/openvino/" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>SGLang</td><td>仅收录</td><td>面向大模型与多模态的高速推理</td><td><a href="https://github.com/sgl-project/sglang" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>Seldon</td><td>仅收录</td><td>打包部署监控生产模型的 MLOps</td><td><a href="https://github.com/SeldonIO/seldon-core" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>llama.cpp</td><td>仅收录</td><td>C/C++ 实现的 LLM 推理</td><td><a href="https://github.com/ggml-org/llama.cpp" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>text-generation-inference (TGI)</td><td>仅收录</td><td>大模型文本生成推理服务</td><td><a href="https://github.com/huggingface/text-generation-inference" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>vLLM</td><td>仅收录</td><td>易用高速的 LLM 推理与服务库</td><td><a href="https://github.com/vllm-project/vllm" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+</tbody></table></div></details>
+<details class="sub">
+<summary><b>分布式训练</b> · Distributed Training · 9 个项目</summary>
+<div class="tw"><table><thead><tr><th>项目</th><th>归属与成熟度</th><th>用途</th><th>仓库</th></tr></thead><tbody>
+<tr><td>DeepSpeed</td><td>仅收录</td><td>分布式训练与推理的优化库</td><td><a href="https://github.com/microsoft/DeepSpeed" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>Horovod</td><td>仅收录</td><td>面向多框架的分布式训练</td><td><a href="https://github.com/horovod/horovod" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>Kubeflow MPI Operator</td><td>仅收录</td><td>管理 all-reduce 训练与 HPC 负载</td><td><a href="https://github.com/kubeflow/mpi-operator" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>Kubeflow Training Operator</td><td>仅收录</td><td>K8s 上的训练 Operator</td><td><a href="https://github.com/kubeflow/training-operator" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>Megatron-LM</td><td>仅收录</td><td>大规模 Transformer 训练 GPU 优化</td><td><a href="https://github.com/NVIDIA/Megatron-LM" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>Open MPI</td><td>仅收录</td><td>高性能消息传递库</td><td><a href="https://www-lb.open-mpi.org/" target="_blank" rel="noopener">官网 ↗</a></td></tr>
+<tr><td>Pytorch DistributedDataParallel (DDP)</td><td>仅收录</td><td>模块级数据并行，可跨多机</td><td><a href="https://github.com/pytorch/pytorch" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>Tensorflow Distributed</td><td>仅收录</td><td>跨多卡多机 TPU 的分布式 API</td><td><a href="https://www.tensorflow.org/guide/distributed_training" target="_blank" rel="noopener">官网 ↗</a></td></tr>
+<tr><td>Torchx</td><td>仅收录</td><td>PyTorch 通用作业启动器</td><td><a href="https://pytorch.org/torchx/latest" target="_blank" rel="noopener">官网 ↗</a></td></tr>
+</tbody></table></div></details>
+<details class="sub">
+<summary><b>评测</b> · Evaluation · 2 个项目</summary>
+<div class="tw"><table><thead><tr><th>项目</th><th>归属与成熟度</th><th>用途</th><th>仓库</th></tr></thead><tbody>
+<tr><td>lm-evaluation-harness</td><td>仅收录</td><td>语言模型少样本评测框架</td><td><a href="https://github.com/EleutherAI/lm-evaluation-harness" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>opencompass</td><td>仅收录</td><td>支持百余数据集的 LLM 评测平台</td><td><a href="https://github.com/open-compass/opencompass" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+</tbody></table></div></details>
+<details class="sub">
+<summary><b>后训练</b> · Post Training · 8 个项目</summary>
+<div class="tw"><table><thead><tr><th>项目</th><th>归属与成熟度</th><th>用途</th><th>仓库</th></tr></thead><tbody>
+<tr><td>Axolotl</td><td>仅收录</td><td>后训练工具（官方描述仅口号）</td><td><a href="https://github.com/axolotl-ai-cloud/axolotl" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>Hyperopt</td><td>仅收录</td><td>分布式异步超参数优化</td><td><a href="https://github.com/hyperopt/hyperopt/" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>Kubeflow Katib</td><td>仅收录</td><td>K8s 上的自动化机器学习</td><td><a href="https://github.com/kubeflow/katib" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>LlamaFactory</td><td>仅收录</td><td>统一高效微调百余种 LLM 与 VLM</td><td><a href="https://github.com/hiyouga/LlamaFactory" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>OpenRL</td><td>CNCF 沙箱（2026-09-28）</td><td>K8s 原生 LLM 后训练 API（SFT/RL）</td><td><a href="https://github.com/openrl-dev/openrl" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>Optuna</td><td>仅收录</td><td>超参数优化框架</td><td><a href="https://github.com/optuna/optuna" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>Unsloth</td><td>仅收录</td><td>本地训练运行开源模型的 Web 界面</td><td><a href="https://github.com/unslothai/unsloth" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>verl</td><td>仅收录</td><td>面向 LLM 的强化学习（火山引擎）</td><td><a href="https://github.com/verl-project/verl" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+</tbody></table></div></details>
+<details class="sub">
+<summary><b>数据架构</b> · Data Architecture · 10 个项目</summary>
+<div class="tw"><table><thead><tr><th>项目</th><th>归属与成熟度</th><th>用途</th><th>仓库</th></tr></thead><tbody>
+<tr><td>Apache Druid</td><td>仅收录</td><td>高性能实时分析数据库</td><td><a href="https://github.com/apache/druid" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>Apache Flink</td><td>仅收录</td><td>流批一体开源流处理框架</td><td><a href="https://github.com/apache/flink" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>Apache HBase</td><td>仅收录</td><td>仿 Bigtable 的列式分布式存储</td><td><a href="https://github.com/apache/hbase" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>Apache Pinot</td><td>仅收录</td><td>实时分布式 OLAP 数据存储</td><td><a href="https://github.com/apache/pinot" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>FEAST</td><td>仅收录</td><td>管理机器学习特征的特征库</td><td><a href="https://github.com/feast-dev/feast" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>Hadoop HDFS</td><td>仅收录</td><td>面向大数据的分布式文件系统</td><td><a href="https://github.com/apache/hadoop" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>Kubeflow Spark Operator</td><td>仅收录</td><td>K8s 上管理 Spark 应用的 Operator</td><td><a href="https://github.com/kubeflow/spark-operator" target="_blank" rel="noopener">官网 ↗</a></td></tr>
+<tr><td>Memcached</td><td>仅收录</td><td>高性能分布式键值缓存</td><td><a href="https://github.com/memcached/memcached" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>ScyllaDB</td><td>仅收录</td><td>兼容 Cassandra 的 NoSQL 存储</td><td><a href="https://github.com/scylladb/scylladb" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>Trino</td><td>仅收录</td><td>大数据分布式 SQL 查询引擎</td><td><a href="https://github.com/trinodb/trino" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+</tbody></table></div></details>
+<details class="sub">
+<summary><b>数据科学</b> · Data Science · 7 个项目</summary>
+<div class="tw"><table><thead><tr><th>项目</th><th>归属与成熟度</th><th>用途</th><th>仓库</th></tr></thead><tbody>
+<tr><td>Apache Zeppelin</td><td>仅收录</td><td>支持 SQL/Scala 的网页笔记本</td><td><a href="https://github.com/apache/zeppelin" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>Kubeflow Notebooks</td><td>仅收录</td><td>K8s 机器学习笔记本工具集</td><td><a href="https://github.com/kubeflow/kubeflow" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>Project Jupyter</td><td>仅收录</td><td>交互式计算</td><td><a href="https://github.com/jupyter/jupyter" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>PyTorch</td><td>仅收录</td><td>GPU 加速的张量与动态神经网络</td><td><a href="https://pytorch.org" target="_blank" rel="noopener">官网 ↗</a></td></tr>
+<tr><td>TensorFlow</td><td>仅收录</td><td>开源机器学习框架</td><td><a href="https://github.com/tensorflow" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>XGBoost</td><td>仅收录</td><td>优化的分布式梯度提升库</td><td><a href="https://github.com/dmlc/xgboost" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>marimo</td><td>仅收录</td><td>可复现、可脚本化的响应式笔记本</td><td><a href="https://github.com/marimo-team/marimo" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+</tbody></table></div></details>
+<details class="sub">
+<summary><b>加速器与超节点</b> · Accelerator and SuperPod · 3 个项目</summary>
+<div class="tw"><table><thead><tr><th>项目</th><th>归属与成熟度</th><th>用途</th><th>仓库</th></tr></thead><tbody>
+<tr><td>CANN</td><td>仅收录</td><td>神经网络计算架构</td><td><a href="https://gitcode.com/cann" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>NCCL</td><td>仅收录</td><td>GPU 间通信的优化原语库</td><td><a href="https://github.com/NVIDIA/nccl" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>Triton</td><td>仅收录</td><td>并行编程语言与编译器</td><td><a href="https://github.com/triton-lang/triton" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+</tbody></table></div></details>
+<details class="sub">
+<summary><b>持续集成与交付</b> · Continuous Integration and Delivery · 5 个项目</summary>
+<div class="tw"><table><thead><tr><th>项目</th><th>归属与成熟度</th><th>用途</th><th>仓库</th></tr></thead><tbody>
+<tr><td>BentoML</td><td>仅收录</td><td>构建生产级 AI 应用</td><td><a href="https://github.com/bentoml/BentoML" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>Kubeflow Pipelines</td><td>仅收录</td><td>Kubeflow 的机器学习流水线</td><td><a href="https://github.com/kubeflow/pipelines" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>MLRun</td><td>仅收录</td><td>机器学习自动化与追踪</td><td><a href="https://github.com/mlrun/mlrun" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>Mlflow</td><td>仅收录</td><td>开源 AI 工程平台：评测监控提示管理</td><td><a href="https://github.com/mlflow/mlflow" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>TensorFlow Extended (TFX)</td><td>仅收录</td><td>部署生产 ML 流水线的端到端平台</td><td><a href="https://github.com/tensorflow/tfx" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+</tbody></table></div></details>
+<details class="sub">
+<summary><b>网关</b> · Gateway · 3 个项目</summary>
+<div class="tw"><table><thead><tr><th>项目</th><th>归属与成熟度</th><th>用途</th><th>仓库</th></tr></thead><tbody>
+<tr><td>Agentgateway</td><td>仅收录</td><td>面向智能体与 MCP 的新一代代理</td><td><a href="https://github.com/agentgateway/agentgateway" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>Envoy-ai-gateway</td><td>仅收录</td><td>基于 Envoy 统一接入生成式 AI 服务</td><td><a href="https://github.com/envoyproxy/ai-gateway" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>MCP Gateway Registry</td><td>仅收录</td><td>带 OAuth 认证的 MCP 网关注册中心</td><td><a href="https://github.com/agentic-community/mcp-gateway-registry" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+</tbody></table></div></details>
+<details class="sub">
+<summary><b>治理、策略与安全</b> · Governance, Policy and Security · 4 个项目</summary>
+<div class="tw"><table><thead><tr><th>项目</th><th>归属与成熟度</th><th>用途</th><th>仓库</th></tr></thead><tbody>
+<tr><td>Kyverno-JSON</td><td>仅收录</td><td>声明式策略校验任意 JSON 数据</td><td><a href="https://github.com/kyverno/kyverno-json" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>OPA/Gatekeeper</td><td>仅收录</td><td>基于 OPA 的 K8s 准入校验</td><td><a href="https://github.com/open-policy-agent/gatekeeper" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>OPEA</td><td>仅收录</td><td>整合 GenAI 技术流程的编排框架</td><td><a href="https://github.com/opea-project" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>Stacklok Minder</td><td>仅收录</td><td>软件供应链安全平台</td><td><a href="https://github.com/stacklok/minder" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+</tbody></table></div></details>
+<details class="sub">
+<summary><b>模型资产与注册</b> · Model Asset and Registry · 2 个项目</summary>
+<div class="tw"><table><thead><tr><th>项目</th><th>归属与成熟度</th><th>用途</th><th>仓库</th></tr></thead><tbody>
+<tr><td>Kubeflow Model Registry</td><td>仅收录</td><td>存模型版本与产物元数据的注册库</td><td><a href="https://github.com/kubeflow/model-registry" target="_blank" rel="noopener">官网 ↗</a></td></tr>
+<tr><td>MatrixHub</td><td>CNCF 沙箱（2026-09-28）</td><td>自托管、兼容 HF 的模型仓库分发层</td><td><a href="https://github.com/matrixhub-ai/matrixhub" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+</tbody></table></div></details>
+<details class="sub">
+<summary><b>可观测性</b> · Observability · 7 个项目</summary>
+<div class="tw"><table><thead><tr><th>项目</th><th>归属与成熟度</th><th>用途</th><th>仓库</th></tr></thead><tbody>
+<tr><td>DeepFlow</td><td>仅收录</td><td>基于 eBPF 的零侵入可观测性</td><td><a href="https://github.com/deepflowio/deepflow" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>Deepchecks</td><td>仅收录</td><td>持续校验 ML 模型与数据的测试</td><td><a href="https://github.com/deepchecks/deepchecks" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>Influxdb</td><td>仅收录</td><td>Rust 编写的开源时序数据库</td><td><a href="https://github.com/influxdata/influxdb" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>Langfuse</td><td>仅收录</td><td>开源 LLM 工程平台：观测与评测</td><td><a href="https://github.com/langfuse/langfuse" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>Okahu</td><td>仅收录</td><td>面向 LLM 应用的可观测性服务</td><td><a href="https://www.okahu.ai" target="_blank" rel="noopener">官网 ↗</a></td></tr>
+<tr><td>Trulens</td><td>仅收录</td><td>评估追踪 LLM 应用的开源库</td><td><a href="https://github.com/truera/trulens" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>Weight and Biases (wandb)</td><td>仅收录</td><td>可视化追踪机器学习实验</td><td><a href="https://github.com/wandb/wandb" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+</tbody></table></div></details>
+<details class="sub">
+<summary><b>编排与调度</b> · Orchestration and Scheduling · 8 个项目</summary>
+<div class="tw"><table><thead><tr><th>项目</th><th>归属与成熟度</th><th>用途</th><th>仓库</th></tr></thead><tbody>
+<tr><td>KubeRay</td><td>CNCF 沙箱（2026-09-28）</td><td>K8s 上运行 Ray 应用的工具集</td><td><a href="https://github.com/kuberay-project/kuberay" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>Kueue</td><td>仅收录</td><td>K8s 云原生作业排队系统</td><td><a href="https://github.com/kubernetes-sigs/kueue" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>LeaderWorkerSet</td><td>仅收录</td><td>以组为单位复制部署 Pod 的 API</td><td><a href="https://github.com/kubernetes-sigs/lws" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>Nvidia NeMo</td><td>仅收录</td><td>生成式 AI 框架</td><td><a href="https://github.com/NVIDIA/NeMo" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>SandboxSched</td><td>仅收录</td><td>K8s 原生多运行时沙箱调度</td><td><a href="https://gitcode.com/openFuyao/SandboxSched" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>Topograph</td><td>仅收录</td><td>探测集群物理网络拓扑供调度用</td><td><a href="https://github.com/NVIDIA/topograph" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>Yunikorn</td><td>仅收录</td><td>K8s 上批处理数据与 ML 的调度</td><td><a href="https://github.com/apache/yunikorn-core/" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>agent-sandbox</td><td>仅收录</td><td>管理隔离单例负载的智能体运行时</td><td><a href="https://github.com/kubernetes-sigs/agent-sandbox" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+</tbody></table></div></details>
+<details class="sub">
+<summary><b>负载运行时</b> · Workload Runtime · 2 个项目</summary>
+<div class="tw"><table><thead><tr><th>项目</th><th>归属与成熟度</th><th>用途</th><th>仓库</th></tr></thead><tbody>
+<tr><td>CubeSandbox</td><td>仅收录</td><td>60 毫秒启动的智能体沙箱底座</td><td><a href="https://github.com/TencentCloud/CubeSandbox" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+<tr><td>e2b</td><td>仅收录</td><td>面向企业级智能体的安全开源环境</td><td><a href="https://github.com/e2b-dev/infra" target="_blank" rel="noopener">GitHub ↗</a></td></tr>
+</tbody></table></div></details>
+
+    <h3>首页 77 个组件在官方版图里的位置</h3>
+    <p>把首页七层地图的 77 个组件逐个回查主版图：<b>35</b> 个落在 AI Native 分组（含经 second_path 挂入），<b>12</b> 个在传统类目，<b>30</b> 个未收录。未收录的原因集中在四类：Kubernetes 内核能力、行业标准协议、厂商组件、暂未收录。组件名可点回首页卡片。</p>
+
+<div class="tw">
+<table>
+<thead><tr><th>组件</th><th>本站分层</th><th>官方版图位置</th><th>成熟度或归属</th></tr></thead>
+<tbody>
+<tr><td><a href="index.html#c-gpu-operator">NVIDIA GPU Operator</a></td><td>L1 算力与设备</td><td>未收录（NVIDIA 组件，版图无此条目）</td><td>—</td></tr>
+<tr><td><a href="index.html#c-device-plugin">Device Plugin</a></td><td>L1 算力与设备</td><td>未收录 · Kubernetes 内核能力（Device Plugin 是 Kubernetes 核心机制）</td><td>—</td></tr>
+<tr><td><a href="index.html#c-dra">DRA 动态资源分配</a></td><td>L1 算力与设备</td><td>未收录 · Kubernetes 内核能力（Kubernetes 核心调度 API）</td><td>—</td></tr>
+<tr><td><a href="index.html#c-mig">MIG 硬件切分</a></td><td>L1 算力与设备</td><td>未收录（NVIDIA 硬件切分特性）</td><td>—</td></tr>
+<tr><td><a href="index.html#c-timeslicing">时间片共享 / MPS</a></td><td>L1 算力与设备</td><td>未收录（NVIDIA 驱动层共享机制）</td><td>—</td></tr>
+<tr><td><a href="index.html#c-hami">HAMi</a></td><td>L1 算力与设备</td><td>Orchestration &amp; Management / Scheduling &amp; Orchestration；另见 AI Native Infra / Orchestration and Scheduling（AI Native）</td><td>CNCF 孵化（2026-07-02）</td></tr>
+<tr><td><a href="index.html#c-nvfractions">GPU Fractioning Operator</a></td><td>L1 算力与设备</td><td>未收录（NVIDIA 新组件，版图暂无条目）</td><td>—</td></tr>
+<tr><td><a href="index.html#c-ascend">昇腾 Device Plugin</a></td><td>L1 算力与设备</td><td>未收录（华为昇腾生态组件，版图暂无条目）</td><td>—</td></tr>
+<tr><td><a href="index.html#c-nfd">Node Feature Discovery</a></td><td>L1 算力与设备</td><td>未收录 · Kubernetes 内核能力（kubernetes-sigs 子项目，未单列）</td><td>—</td></tr>
+<tr><td><a href="index.html#c-karpenter">Karpenter</a></td><td>L1 算力与设备</td><td>Observability and Analysis / Continuous Optimization</td><td>Kubernetes 项目</td></tr>
+<tr><td><a href="index.html#c-kube-scheduler">kube-scheduler</a></td><td>L2 队列与调度</td><td>未收录 · Kubernetes 内核能力（Kubernetes 核心组件）</td><td>—</td></tr>
+<tr><td><a href="index.html#c-kueue">Kueue</a></td><td>L2 队列与调度</td><td>AI Native Infra / Orchestration and Scheduling（AI Native）</td><td>Kubernetes 项目</td></tr>
+<tr><td><a href="index.html#c-volcano">Volcano</a></td><td>L2 队列与调度</td><td>Orchestration &amp; Management / Scheduling &amp; Orchestration；另见 AI Native Infra / Orchestration and Scheduling（AI Native）</td><td>CNCF 孵化（2022-03-21）</td></tr>
+<tr><td><a href="index.html#c-kai">KAI Scheduler</a></td><td>L2 队列与调度</td><td>Orchestration &amp; Management / Scheduling &amp; Orchestration；另见 AI Native Infra / Orchestration and Scheduling（AI Native）</td><td>CNCF 沙箱（2025-12-21）</td></tr>
+<tr><td><a href="index.html#c-koordinator">Koordinator</a></td><td>L2 队列与调度</td><td>Orchestration &amp; Management / Scheduling &amp; Orchestration；另见 AI Native Infra / Orchestration and Scheduling（AI Native）</td><td>CNCF 沙箱（2024-04-16）</td></tr>
+<tr><td><a href="index.html#c-yunikorn">Apache YuniKorn</a></td><td>L2 队列与调度</td><td>AI Native Infra / Orchestration and Scheduling（AI Native）</td><td>Apache 项目</td></tr>
+<tr><td><a href="index.html#c-descheduler">Descheduler</a></td><td>L2 队列与调度</td><td>未收录 · Kubernetes 内核能力（kubernetes-sigs 子项目，未单列）</td><td>—</td></tr>
+<tr><td><a href="index.html#c-keda">KEDA</a></td><td>L2 队列与调度</td><td>Orchestration &amp; Management / Scheduling &amp; Orchestration；另见 AI Native Infra / Orchestration and Scheduling（AI Native）</td><td>CNCF 毕业（2023-08-22）</td></tr>
+<tr><td><a href="index.html#c-ca">Cluster Autoscaler</a></td><td>L2 队列与调度</td><td>未收录 · Kubernetes 内核能力（kubernetes/autoscaler 子项目，未单列）</td><td>—</td></tr>
+<tr><td><a href="index.html#c-trainer">Kubeflow Trainer v2</a></td><td>L3 训练编排</td><td>Training / Distributed Training（AI Native）</td><td>Kubeflow 子项目</td></tr>
+<tr><td><a href="index.html#c-jobset">JobSet</a></td><td>L3 训练编排</td><td>未收录 · Kubernetes 内核能力（kubernetes-sigs 子项目，未单列）</td><td>—</td></tr>
+<tr><td><a href="index.html#c-mpi-operator">MPI Operator</a></td><td>L3 训练编排</td><td>Training / Distributed Training（AI Native）</td><td>Kubeflow 子项目</td></tr>
+<tr><td><a href="index.html#c-kuberay">KubeRay</a></td><td>L3 训练编排</td><td>AI Native Infra / Orchestration and Scheduling（AI Native）</td><td>CNCF 沙箱（2026-09-28）</td></tr>
+<tr><td><a href="index.html#c-katib">Katib</a></td><td>L3 训练编排</td><td>Training / Post Training（AI Native）</td><td>Kubeflow 子项目</td></tr>
+<tr><td><a href="index.html#c-kfp">Kubeflow Pipelines</a></td><td>L3 训练编排</td><td>AI Native Infra / Continuous Integration and Delivery（AI Native）</td><td>Kubeflow 子项目</td></tr>
+<tr><td><a href="index.html#c-argo">Argo Workflows</a></td><td>L3 训练编排</td><td>App Definition and Development / Continuous Integration &amp; Delivery</td><td>CNCF 毕业（2022-12-06）</td></tr>
+<tr><td><a href="index.html#c-flyte">Flyte</a></td><td>L3 训练编排</td><td>未收录（版图无条目）</td><td>—</td></tr>
+<tr><td><a href="index.html#c-torchrun">torchrun / PyTorch Distributed</a></td><td>L3 训练编排</td><td>Training / Distributed Training（AI Native）</td><td>仅收录</td></tr>
+<tr><td><a href="index.html#c-nccl">NCCL</a></td><td>L3 训练编排</td><td>AI Native Infra / Accelerator and SuperPod（AI Native）</td><td>仅收录</td></tr>
+<tr><td><a href="index.html#c-deepspeed">DeepSpeed / TorchTune</a></td><td>L3 训练编排</td><td>Training / Distributed Training（AI Native）</td><td>仅收录</td></tr>
+<tr><td><a href="index.html#c-vllm">vLLM</a></td><td>L4 推理服务</td><td>Inference / Runtime（AI Native）</td><td>仅收录</td></tr>
+<tr><td><a href="index.html#c-sglang">SGLang</a></td><td>L4 推理服务</td><td>Inference / Runtime（AI Native）</td><td>仅收录</td></tr>
+<tr><td><a href="index.html#c-triton">NVIDIA Triton</a></td><td>L4 推理服务</td><td>未收录（版图「Triton」为 triton-lang 编程语言，非 NVIDIA Triton 推理服务器）</td><td>—</td></tr>
+<tr><td><a href="index.html#c-tensorrtllm">TensorRT-LLM</a></td><td>L4 推理服务</td><td>未收录（NVIDIA 组件，版图无此条目）</td><td>—</td></tr>
+<tr><td><a href="index.html#c-kserve">KServe</a></td><td>L4 推理服务</td><td>Inference / Framework（AI Native）</td><td>CNCF 孵化（2025-09-29）</td></tr>
+<tr><td><a href="index.html#c-gie">Gateway API Inference Extension</a></td><td>L4 推理服务</td><td>未收录 · Kubernetes 内核能力（kubernetes-sigs 子项目，未单列）</td><td>—</td></tr>
+<tr><td><a href="index.html#c-llmd">llm-d</a></td><td>L4 推理服务</td><td>Inference / Framework（AI Native）</td><td>CNCF 沙箱（2026-03-12）</td></tr>
+<tr><td><a href="index.html#c-dynamo">NVIDIA Dynamo</a></td><td>L4 推理服务</td><td>未收录（NVIDIA 组件，版图无此条目）</td><td>—</td></tr>
+<tr><td><a href="index.html#c-aibrix">AIBrix</a></td><td>L4 推理服务</td><td>Inference / Framework（AI Native）</td><td>仅收录</td></tr>
+<tr><td><a href="index.html#c-mooncake">Mooncake</a></td><td>L4 推理服务</td><td>Runtime / Cloud Native Storage</td><td>仅收录</td></tr>
+<tr><td><a href="index.html#c-knative">Knative Serving</a></td><td>L4 推理服务</td><td>Orchestration &amp; Management / Scheduling &amp; Orchestration；另见 AI Native Infra / Orchestration and Scheduling（AI Native）</td><td>CNCF 毕业（2025-09-11）</td></tr>
+<tr><td><a href="index.html#c-rayserve">Ray Serve</a></td><td>L4 推理服务</td><td>未收录（Ray 项目组件；KubeRay 已在册）</td><td>—</td></tr>
+<tr><td><a href="index.html#c-csi">CSI 存储接口</a></td><td>L5 数据与存储</td><td>未收录 · Kubernetes 内核能力（Kubernetes 存储接口规范）</td><td>—</td></tr>
+<tr><td><a href="index.html#c-fluid">Fluid</a></td><td>L5 数据与存储</td><td>Orchestration &amp; Management / Scheduling &amp; Orchestration；另见 Data / Data Architecture（AI Native）</td><td>CNCF 孵化（2026-01-08）</td></tr>
+<tr><td><a href="index.html#c-juicefs">JuiceFS</a></td><td>L5 数据与存储</td><td>Runtime / Cloud Native Storage；另见 AI Native Infra / Storage（AI Native）</td><td>仅收录</td></tr>
+<tr><td><a href="index.html#c-fs3">3FS</a></td><td>L5 数据与存储</td><td>未收录（DeepSeek 开源，版图暂无条目）</td><td>—</td></tr>
+<tr><td><a href="index.html#c-ceph">Ceph</a></td><td>L5 数据与存储</td><td>Runtime / Cloud Native Storage；另见 AI Native Infra / Storage（AI Native）</td><td>仅收录</td></tr>
+<tr><td><a href="index.html#c-minio">S3 / MinIO</a></td><td>L5 数据与存储</td><td>Runtime / Cloud Native Storage</td><td>仅收录</td></tr>
+<tr><td><a href="index.html#c-registry">Model Registry</a></td><td>L5 数据与存储</td><td>AI Native Infra / Model Asset and Registry（AI Native）</td><td>仅收录</td></tr>
+<tr><td><a href="index.html#c-hf">Hugging Face Hub</a></td><td>L5 数据与存储</td><td>未收录（Hub 无条目；TGI、Smolagents 在册）</td><td>—</td></tr>
+<tr><td><a href="index.html#c-multus">Multus</a></td><td>L6 高速网络</td><td>Runtime / Cloud Native Network</td><td>Kubernetes 项目</td></tr>
+<tr><td><a href="index.html#c-sriov">SR-IOV CNI</a></td><td>L6 高速网络</td><td>未收录（k8snetworkplumbingwg 组件，未单列）</td><td>—</td></tr>
+<tr><td><a href="index.html#c-rdma">RDMA / RoCE / IB</a></td><td>L6 高速网络</td><td>未收录 · 行业标准协议（RDMA/RoCE/IB 为网络协议标准）</td><td>—</td></tr>
+<tr><td><a href="index.html#c-gpudirect">GPUDirect</a></td><td>L6 高速网络</td><td>未收录（NVIDIA 数据通路技术）</td><td>—</td></tr>
+<tr><td><a href="index.html#c-cilium">Cilium</a></td><td>L6 高速网络</td><td>Runtime / Cloud Native Network；另见 AI Native Infra / Network（AI Native）</td><td>CNCF 毕业（2023-10-11）</td></tr>
+<tr><td><a href="index.html#c-nixl">NIXL</a></td><td>L6 高速网络</td><td>未收录（NVIDIA 组件，版图无此条目）</td><td>—</td></tr>
+<tr><td><a href="index.html#c-kubeflow">Kubeflow</a></td><td>L7 平台与观测</td><td>Orchestration &amp; Management / Scheduling &amp; Orchestration</td><td>CNCF 毕业（2026-07-24）</td></tr>
+<tr><td><a href="index.html#c-mlflow">MLflow</a></td><td>L7 平台与观测</td><td>AI Native Infra / Continuous Integration and Delivery（AI Native）</td><td>仅收录</td></tr>
+<tr><td><a href="index.html#c-feast">Feast</a></td><td>L7 平台与观测</td><td>Data / Data Architecture（AI Native）</td><td>仅收录</td></tr>
+<tr><td><a href="index.html#c-milvus">Milvus</a></td><td>L7 平台与观测</td><td>AI Agent / Vector Database（AI Native）</td><td>仅收录</td></tr>
+<tr><td><a href="index.html#c-dcgm">DCGM Exporter</a></td><td>L7 平台与观测</td><td>未收录（NVIDIA 组件，版图无此条目）</td><td>—</td></tr>
+<tr><td><a href="index.html#c-prometheus">Prometheus</a></td><td>L7 平台与观测</td><td>Observability and Analysis / Observability；另见 AI Native Infra / Observability（AI Native）</td><td>CNCF 毕业（2018-08-09）</td></tr>
+<tr><td><a href="index.html#c-otel">OpenTelemetry</a></td><td>L7 平台与观测</td><td>Observability and Analysis / Observability；另见 AI Native Infra / Observability（AI Native）</td><td>CNCF 毕业（2026-05-11）</td></tr>
+<tr><td><a href="index.html#c-grafana">Grafana</a></td><td>L7 平台与观测</td><td>Observability and Analysis / Observability；另见 AI Native Infra / Observability（AI Native）</td><td>仅收录</td></tr>
+<tr><td><a href="index.html#c-karmada">Karmada</a></td><td>L7 平台与观测</td><td>Orchestration &amp; Management / Scheduling &amp; Orchestration；另见 AI Native Infra / Orchestration and Scheduling（AI Native）</td><td>CNCF 毕业（2026-09-03）</td></tr>
+<tr><td><a href="index.html#c-kaito">KAITO</a></td><td>L7 平台与观测</td><td>Inference / Framework（AI Native）</td><td>CNCF 沙箱（2024-10-17）</td></tr>
+<tr><td><a href="index.html#c-argocd">Argo CD</a></td><td>L7 平台与观测</td><td>App Definition and Development / Continuous Integration &amp; Delivery</td><td>CNCF 毕业（2022-12-06）</td></tr>
+<tr><td><a href="index.html#c-flux">Flux CD</a></td><td>L7 平台与观测</td><td>App Definition and Development / Continuous Integration &amp; Delivery</td><td>CNCF 毕业（2022-11-30）</td></tr>
+<tr><td><a href="index.html#c-rollouts">Argo Rollouts</a></td><td>L7 平台与观测</td><td>App Definition and Development / Continuous Integration &amp; Delivery</td><td>CNCF 毕业（2022-12-06）</td></tr>
+<tr><td><a href="index.html#c-loki">Loki</a></td><td>L7 平台与观测</td><td>Observability and Analysis / Observability</td><td>仅收录</td></tr>
+<tr><td><a href="index.html#c-opensearch">OpenSearch</a></td><td>L7 平台与观测</td><td>Observability and Analysis / Observability；另见 AI Agent / Vector Database（AI Native）</td><td>仅收录</td></tr>
+<tr><td><a href="index.html#c-ebpf">eBPF</a></td><td>L7 平台与观测</td><td>未收录（Linux 内核技术，非独立项目条目）</td><td>—</td></tr>
+<tr><td><a href="index.html#c-nsight">NVIDIA Nsight</a></td><td>L7 平台与观测</td><td>未收录 · 商业或闭源产品（NVIDIA 闭源分析工具）</td><td>—</td></tr>
+<tr><td><a href="index.html#c-npd">Node Problem Detector</a></td><td>L7 平台与观测</td><td>未收录 · Kubernetes 内核能力（kubernetes-sigs 子项目，未单列）</td><td>—</td></tr>
+<tr><td><a href="index.html#c-dragonfly">Dragonfly</a></td><td>L5 数据与存储</td><td>Provisioning / Container Registry</td><td>CNCF 毕业（2025-10-28）</td></tr>
+<tr><td><a href="index.html#c-harbor">Harbor</a></td><td>L5 数据与存储</td><td>Provisioning / Container Registry</td><td>CNCF 毕业（2020-06-15）</td></tr>
+<tr><td><a href="index.html#c-nydus">Nydus</a></td><td>L5 数据与存储</td><td>未收录（Dragonfly 生态组件，未单列）</td><td>—</td></tr>
+</tbody></table></div>
+<h3>匹配口径说明</h3>
+<ul>
+<li>Argo 家族：版图只有一条「Argo」（CNCF 毕业，条目仓库指向 argoproj/argo-cd），首页的 Argo Workflows、Argo CD、Argo Rollouts 共用它。</li>
+<li>torchrun 按仓库 pytorch/pytorch 对应到版图「Pytorch DistributedDataParallel (DDP)」条目；DeepSpeed 条目不覆盖 TorchTune。</li>
+<li>Triton：版图里的「Triton」（AI Native Infra / Accelerator and SuperPod）是 triton-lang/triton GPU 编程语言，不是 NVIDIA Triton 推理服务器。</li>
+<li>Hugging Face：Hub 本身无条目；其 text-generation-inference (TGI) 与 Smolagents 已在版图收录。</li>
+<li>Kubeflow 主条目在传统类目（Orchestration &amp; Management），未挂 AI Native 分组；其 Training/MPI/Katib/Pipelines/Model Registry 子条目在 AI 类目下。</li>
+<li>Karpenter 在版图中位于 Observability and Analysis / Continuous Optimization（仅收录），未挂 AI Native 分组。</li>
+</ul>
+  </section>
+
+  <section id="qa">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">07</span>Key Questions</p>
+      <h2>核心问题：看完这页应该能答上的几件事</h2>
+      <p>围绕收录边界、两套坐标系的换算与调度关系，给出可以直接复述的答案。</p>
+    </div>
+
+    <div class="steps">
+      <div class="step"><div><h3>官方 AI 原生版图和首页七层地图是什么关系？</h3><p>同一批生态、两套坐标系。首页七层地图按依赖方向组织 77 个核心组件，官方版图按供给对象分类组织 5 大类目、28 个子类目、135 个项目。分层地图看依赖方向，官方版图看收录边界与成熟度；同一组件在两套坐标系里各有一个位置，第 ⑥ 节给出 77 个组件的逐项对照。</p></div></div>
+      <div class="step"><div><h3>为什么版图里大多数项目没有成熟度？</h3><p>135 项里只有 8 项是 CNCF 托管项目，成熟度是 CNCF 项目生命周期的属性，只对托管项目存在；其余 127 项属于其他基金会、独立治理、厂商或社区组织，只是被版图收录。判断依据是官方 <span class="mono" style="font-size:12px">landscape.yml</span> 的 project 字段，而不是 logo 或位置。</p></div></div>
+      <div class="step"><div><h3>Kueue 和 Volcano 是竞争还是配合？</h3><p>按《<a href="scheduling.html">调度</a>》页的口径：能配合，但要想清楚谁做 gang。Kueue 在 Pod 之前管配额准入，Volcano 在 Pod 之间做 gang 与拓扑；常见组合是 Kueue 管准入 + Volcano 做 gang 与拓扑，此时 Volcano 的队列要简化，否则两套公平算法会互相抵消。</p></div></div>
+      <div class="step"><div><h3>Kubernetes、Kubeflow 为什么不在 AI 原生分组里？</h3><p>Kubernetes 是 CNCF 毕业项目但治理独立，kube-scheduler、DRA、Device Manager 都是内核能力，版图不单列；Kubeflow 主条目在传统类目（Orchestration &amp; Management），只有 Training Operator、MPI Operator、Katib、Pipelines、Model Registry 等子条目挂在 AI 类目下。分组按供给对象划分，不按「是否被 AI 用到」。</p></div></div>
+      <div class="step"><div><h3>了解版图对理解 Kubernetes 调度有什么用？</h3><p>版图把调度链路各段的候选组件集中摆在一起——AI Native Infra / Orchestration and Scheduling 一个子类目，加上经 second_path 挂入的 Volcano、KAI Scheduler、Koordinator 等批调度器。配合三道闸门模型，能看清 gang、拓扑感知、切分与共享分别落在哪一层；选型第一步「谁来当调度器」的候选全在这张图里。</p></div></div>
+      <div class="step"><div><h3>页面数据以哪里为准、截至什么时候？</h3><p>以官方 <span class="mono" style="font-size:12px">landscape.yml</span>（l.cncf.io 背后的数据文件）为准，2026-12-22 查证，最近一次提交 2026-12-16；成熟度与归属同样以该文件的 project 字段为准。AI Conformance 能力清单以 kubernetes-sigs/ai-conformance 的 v1.37 文件为准。</p></div></div>
+    </div>
+
+    <div class="anchor">
+      <span class="tag">记住这句</span>
+      <p><b>收录不等于托管，托管不等于毕业</b>——读版图先看归属，再谈成熟度。</p>
+    </div>
+  </section>
+
+  <div class="next">
+    <a class="btn btn-g" href="index.html">← 回到地图</a>
+    <a class="btn btn-p" href="gpu.html">下一层：算力接入 →</a>
+  </div>
+
+  <footer class="foot">
+    <span>AI Infra Atlas · 全景 CNCF AI 版图 · 数据口径：CNCF AI Native Landscape（l.cncf.io）</span>
+    <span><a href="https://fadewalk.github.io/ai-infra-visual-course/" target="_blank" rel="noopener">配套课程：云原生 GPU 集群 ↗</a> · <a href="https://fadewalk.github.io/AI-fundamentals/" target="_blank" rel="noopener">配套手册：AI 基础知识库 ↗</a></span>
+  </footer>
+</main>
+
+<script src="assets/atlas.js"></script>
+<script src="assets/search.js" data-site="atlas"></script>
+<!-- Cloudflare Web Analytics -->
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "030d9a81ab874bf59a41b454ed78dd19"}'></script>
+<!-- End Cloudflare Web Analytics -->
+</body>
+</html>

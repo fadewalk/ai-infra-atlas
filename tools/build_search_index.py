@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """生成 Atlas 概念搜索索引 search-index.json。
 
-覆盖：77 个组件（来自 index.html 的 window.ATLAS_DATA）+ 17 篇专题页。
+覆盖：77 个组件（来自 index.html 的 window.ATLAS_DATA）+ 18 篇专题页。
 索引被 Atlas 与课程站的 ⌘K 概念搜索共同加载；修改组件或专题后重跑本脚本。
 """
 import html
@@ -121,6 +121,10 @@ COMPONENT_KW = {
 
 # 专题页检索词与副标题
 TOPIC_META = {
+    'landscape.html': (
+        'CNCF AI 版图',
+        'CNCF, Landscape, 版图, 成熟度, Sandbox, Incubating, Graduated, TAG AI, AI Conformance, Kueue, Volcano, DRA, 调度',
+    ),
     'gpu.html': (
         'L1 · 算力接入',
         'gpu 显卡 gpu 共享 显存切分 整卡 时间片 mps mig hami device plugin dra nfd gpu operator cuda 调度失败 pending 四种共享',
