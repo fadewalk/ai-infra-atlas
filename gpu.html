@@ -243,6 +243,34 @@ dcgmi diag -r 1
 nvidia-ctk cdi list
 ls /etc/cdi /var/run/cdi 2&gt;/dev/null</code></pre>
     </div>
+
+    <h3>用 Nsight 把「卡在干什么」看清楚</h3>
+    <p>健康自检只回答“卡坏没坏”；卡是好的、任务还是慢，就要把程序在 GPU 上的时间轴摊开看。<b>Nsight Systems（nsys）看全局时间轴，Nsight Compute（ncu）看单个 kernel 的微观效率</b>，分工固定：先全局采样，再单点深挖。</p>
+    <div class="code">
+      <div class="code-top"><span class="code-name">nsight-workflow.sh · 先全局采样，再单点深挖</span><button class="copy" type="button">复制</button></div>
+      <pre><code># 1. 全局采样: CUDA kernel + NVTX 打点, 跑 60 秒拿到整条时间轴
+nsys profile -t cuda,nvtx --duration 60 -o report python train.py
+
+# 2. 汇总统计: kernel 占比与 CUDA API 耗时排名
+nsys stats --report cuda_gpu_kern_sum,cuda_api_sum report.nsys-rep
+#   cuda_gpu_kern_sum → 哪些 kernel 吃掉了 GPU 时间
+#   cuda_api_sum      → cudaMemcpy / cudaMalloc / 同步调用是否在偷时间
+#   时间轴视图里再看 kernel gap: 前向与反向之间“没有 kernel 在跑”的空档
+
+# 3. 单 kernel 深挖: 达成显存带宽 vs 峰值带宽、SM 占用
+ncu --set full -k 内核名 python bench.py
+#   带宽远低于峰值 → 访存受限; SM 占用低、流水不满 → 算力受限</code></pre>
+    </div>
+    <div class="tw">
+      <table>
+        <thead><tr><th>现象</th><th>报告信号</th><th>结论方向</th></tr></thead>
+        <tbody>
+          <tr><td>step 慢但 GPU 利用率高</td><td>时间轴上 kernel 排列松散，kernel gap 与同步等待多</td><td>串行空档 / 同步开销：拆执行流做重叠、减少同步点</td></tr>
+          <tr><td>带宽远低于峰值</td><td>ncu 显示显存带宽达成率低，SM 大量周期在等数据</td><td>访存模式差：提高合并访问、以重算换访存</td></tr>
+          <tr><td>CUDA API 占比高</td><td>cuda_api_sum 里 memcpy / malloc / 同步调用排名靠前</td><td>逐 op 启动开销 / 框架调度：算子融合、减少主机与设备间拷贝</td></tr>
+        </tbody>
+      </table>
+    </div>
   </section>
 
   <section id="select">

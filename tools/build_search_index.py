@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """生成 Atlas 概念搜索索引 search-index.json。
 
-覆盖：69 个组件（来自 index.html 的 window.ATLAS_DATA）+ 15 篇专题页。
+覆盖：77 个组件（来自 index.html 的 window.ATLAS_DATA）+ 17 篇专题页。
 索引被 Atlas 与课程站的 ⌘K 概念搜索共同加载；修改组件或专题后重跑本脚本。
 """
 import html
@@ -36,6 +36,7 @@ LAYER_TOPIC = {
 TAG_NAME = {'infra': '基础设施', 'train': '训练', 'serve': '推理', 'sched': '调度', 'data': '数据'}
 
 GITOPS_IDS = {'argocd', 'flux', 'rollouts'}
+STABILITY_IDS = {'loki', 'opensearch', 'ebpf', 'nsight', 'npd', 'dragonfly', 'harbor', 'nydus'}
 
 # 组件的概念别名与中文检索词（与 desc / why 一起进入搜索索引）
 COMPONENT_KW = {
@@ -108,6 +109,14 @@ COMPONENT_KW = {
     'argocd': 'argocd argo cd gitops 持续交付 对账 漂移自愈 self-heal application sync 多集群交付 声明式',
     'flux': 'flux flux cd gitops toolkit kustomize helm 持续对账 gitops',
     'rollouts': 'argo rollouts 金丝雀 canary 蓝绿 blue-green 渐进发布 analysisrun 自动回滚 灰度发布',
+    'loki': 'loki 日志 日志聚合 logql 标签索引 对象存储 promtail fluent bit 可观测 日志保留',
+    'opensearch': 'opensearch elasticsearch elk 全文检索 日志分析 索引 审计 聚合查询',
+    'ebpf': 'ebpf bpftrace bcc kprobe tracepoint uprobe xdp cgroup off-cpu 系统调用 内核 观测 profiling 性能剖析',
+    'nsight': 'nsight nsys ncu nvidia nsight systems nsight compute 时间线 kernel 微架构 性能剖析 cuda',
+    'npd': 'npd node problem detector 节点问题 检测 node condition 内核日志 硬件巡检 自愈',
+    'dragonfly': 'dragonfly p2p 镜像分发 种子 peer 镜像加速 节点分发 大集群',
+    'harbor': 'harbor 镜像仓库 registry 镜像扫描 签名 复制 供应链 多租户',
+    'nydus': 'nydus estargz 懒加载 按需加载 镜像加速 冷启动 镜像层',
 }
 
 # 专题页检索词与副标题
@@ -168,6 +177,14 @@ TOPIC_META = {
         '蓝图 · 复盘',
         '蓝图 能力矩阵 复盘 验收 capstone 学习路线 掌握 六层 实验 检查清单',
     ),
+    'sre.html': (
+        '跨层 · 运维',
+        'sre 运维 规模治理 1000 节点 控制面 etcd apiserver 多集群 联邦 sli slo 错误预算 燃烧率 多窗口 告警 降噪 分级 分路 静默 值班 应急 响应 定级 止血 根因 复盘 无责 巡检 自愈 dry-run runbook 变更冻结 稳定性',
+    ),
+    'stability.html': (
+        'L7–L8 · 稳定性',
+        '稳定性 sre 巡检 自愈 告警治理 降噪 分组 抑制 去重 静默 事故 oncall 复盘 xid ecc dcgm npd ebpf nsight loki elk opensearch 1000 节点 镜像分发 dragonfly harbor nydus 规模 控制面 etcd apiserver 可观测',
+    ),
     'extend.html': (
         'EXT · KubeBuilder',
         'kubebuilder operator crd controller reconcile ownerreference 自定义资源 控制器 开发 扩展 kubebuilder 实战',
@@ -227,6 +244,8 @@ def build_component_entries(data):
         topic = LAYER_TOPIC.get(layer, 'platform.html')
         if d['id'] in GITOPS_IDS:
             topic = 'gitops.html'
+        if d['id'] in STABILITY_IDS:
+            topic = 'stability.html'
         kws = split_kw(COMPONENT_KW.get(d['id'], ''))
         kws += [d.get('name', ''), d.get('org', ''), LAYER_NAME.get(layer, ''), layer]
         kws += [TAG_NAME.get(t, t) for t in (d.get('tags') or [])]

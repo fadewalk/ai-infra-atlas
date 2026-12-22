@@ -13,7 +13,9 @@
   <url><loc>https://fadewalk.github.io/ai-infra-atlas/eval.html</loc><priority>0.8</priority></url>
   <url><loc>https://fadewalk.github.io/ai-infra-atlas/agentops.html</loc><priority>0.8</priority></url>
   <url><loc>https://fadewalk.github.io/ai-infra-atlas/governance.html</loc><priority>0.8</priority></url>
+  <url><loc>https://fadewalk.github.io/ai-infra-atlas/sre.html</loc><priority>0.8</priority></url>
   <url><loc>https://fadewalk.github.io/ai-infra-atlas/multimodal.html</loc><priority>0.8</priority></url>
+  <url><loc>https://fadewalk.github.io/ai-infra-atlas/stability.html</loc><priority>0.8</priority></url>
   <url><loc>https://fadewalk.github.io/ai-infra-atlas/blueprint.html</loc><priority>0.8</priority></url>
   <url><loc>https://fadewalk.github.io/ai-infra-atlas/extend.html</loc><priority>0.7</priority></url>
 </urlset>

@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>稳定性工程 · GPU 巡检、告警、剖析与 OnCall | AI Infra Atlas</title>
+<meta name="description" content="从信号到复盘的 GPU 集群稳定性闭环：DCGM/NPD 巡检、告警分群抑制与降噪、eBPF/Nsight 性能剖析、1000 节点控制面与镜像分发、自愈状态机与 OnCall 事故指挥。">
+<meta name="theme-color" content="#0b62c4">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://fadewalk.github.io/ai-infra-atlas/stability.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="稳定性工程 · GPU 巡检、告警、剖析与 OnCall | AI Infra Atlas">
+<meta property="og:description" content="从信号到复盘的 GPU 集群稳定性闭环：DCGM/NPD 巡检、告警降噪、eBPF/Nsight 剖析、1000 节点与镜像分发、自愈与 OnCall。">
+<meta property="og:url" content="https://fadewalk.github.io/ai-infra-atlas/stability.html">
+<meta property="og:image" content="https://fadewalk.github.io/ai-infra-atlas/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="assets/atlas.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="index.html"><span class="brand-mark">AI</span><span>AI Infra Atlas<small>CLOUD NATIVE · GPU</small></span></a>
+    <nav class="nav">
+      <a href="index.html">地图</a>
+      <a href="gpu.html">算力</a>
+      <a href="scheduling.html">调度</a>
+      <a href="training.html">训练</a>
+      <a href="inference.html">推理</a>
+      <a href="platform.html">平台</a>
+      <a href="network.html">网络</a>
+      <a href="gitops.html">GitOps</a>
+      <a href="data.html">数据</a>
+      <a href="parallel.html">并行</a>
+      <a href="eval.html">评测</a>
+      <a href="agentops.html">Agent</a>
+      <a href="governance.html">治理</a>
+      <a href="multimodal.html">多模态</a>
+      <a href="blueprint.html">蓝图</a>
+      <a href="extend.html">KubeBuilder</a>
+      <a href="https://fadewalk.github.io/ai-infra-visual-course/" target="_blank" rel="noopener">课程 ↗</a>
+      <a href="https://fadewalk.github.io/AI-fundamentals/" target="_blank" rel="noopener">手册 ↗</a>
+    </nav>
+    <button class="theme-btn" id="themeBtn" type="button">◐</button>
+    <div class="pbar" id="pbar"></div>
+  </div>
+</header>
+
+<main class="page narrow">
+  <p class="crumb"><a href="index.html">ATLAS</a> / L8 · 稳定性与运维</p>
+
+  <div class="hero" style="padding:26px 0 6px">
+    <p class="eyebrow"><i></i>Layer 08 · Stability &amp; Operations</p>
+    <h1>从巡检到复盘，<br>让 1000 卡始终在干活</h1>
+    <p class="lead">大规模 GPU 集群的稳定性不是“多配几个告警”，而是一条闭环：<b>看见信号 → 告警降噪 → 自动隔离/自愈或 OnCall 响应 → 验证回池 → 复盘改进</b>。这一页把巡检、告警、剖析、规模与事故指挥串成同一张图。</p>
+  </div>
+
+  <div class="anchor-strip">
+    <a href="#loop">① 稳定性闭环</a>
+    <a href="#inspect">② 巡检与告警</a>
+    <a href="#profile">③ 性能剖析</a>
+    <a href="#scale">④ 1000 节点与镜像</a>
+    <a href="#selfheal">⑤ 自愈与 OnCall</a>
+    <a href="#compare">⑥ 选型对比</a>
+    <a href="#qa">⑦ 核心问答</a>
+  </div>
+
+  <section id="loop">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">01</span>Stability loop</p>
+      <h2>稳定性工程：快路径自动闭环，慢路径人工指挥</h2>
+      <p>软故障（单比特 ECC、温度墙、NVLink 瞬时错误）走自动隔离与验证回池的快路径；需要判断根因、换卡或跨团队协作的硬故障，转 OnCall 慢路径，最后都回到复盘与规则改进。</p>
+    </div>
+
+    <figure class="figure">
+      <div class="fig-scroll">
+        <svg viewBox="0 0 960 400" role="img" aria-label="稳定性闭环：DCGM、NPD、eBPF 和业务指标采集信号，进入告警治理做分组抑制去重静默，再分为自动自愈快路径与 OnCall 人工响应慢路径，执行隔离、修复、验证、回池，最后复盘改进并反馈到采集与规则">
+          <defs>
+            <marker id="sl-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" style="fill:var(--blue)"/></marker>
+            <marker id="sl-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" style="fill:var(--amber)"/></marker>
+          </defs>
+
+          <text x="20" y="24" class="mono">STABILITY LOOP / 从信号到复盘的闭环</text>
+
+          <rect x="20" y="58" width="196" height="92" rx="10" class="bx"/>
+          <text x="36" y="83" class="t2">① 观测信号</text>
+          <text x="36" y="105" class="s">DCGM · NPD · kubelet Condition</text>
+          <text x="36" y="124" class="s">eBPF / Nsight / 训练与推理指标</text>
+          <text x="36" y="141" class="mono">硬件 + 节点 + K8s + 业务</text>
+
+          <path d="M222 104 H250" class="flow" marker-end="url(#sl-arrow)"/>
+
+          <rect x="256" y="58" width="196" height="92" rx="10" class="bx-t"/>
+          <text x="272" y="83" class="t2">② 告警治理</text>
+          <text x="272" y="105" class="s">分组 · 抑制 · 去重 · 静默</text>
+          <text x="272" y="124" class="s">分级路由 P0 / P1 / P2</text>
+          <text x="272" y="141" class="mono">Alertmanager + Runbook 链接</text>
+
+          <path d="M458 104 H486" class="flow" marker-end="url(#sl-arrow)"/>
+
+          <rect x="492" y="58" width="196" height="92" rx="10" class="bx-a"/>
+          <text x="508" y="83" class="t2">③ 响应编排</text>
+          <text x="508" y="105" class="s">软故障：自动隔离/修复</text>
+          <text x="508" y="124" class="s">硬故障/集群级：OnCall 指挥</text>
+          <text x="508" y="141" class="mono">先止血，再定位</text>
+
+          <path d="M694 104 H722" class="flow" marker-end="url(#sl-arrow)"/>
+
+          <rect x="728" y="58" width="212" height="92" rx="10" class="bx-v"/>
+          <text x="744" y="83" class="t2">④ 验证与回池</text>
+          <text x="744" y="105" class="s">cordon → drain → 修复</text>
+          <text x="744" y="124" class="s">dcgmi diag / 业务压测通过</text>
+          <text x="744" y="141" class="mono">uncordon 回池 · 记入状态</text>
+
+          <path d="M834 156 V236 Q834 250 820 250 H680" class="flow" marker-end="url(#sl-arrow)"/>
+
+          <rect x="350" y="230" width="320" height="78" rx="10" class="bx-a"/>
+          <text x="366" y="255" class="t2">⑤ 复盘与规则改进</text>
+          <text x="366" y="276" class="s">时间线 · 根因 / 促成因素 · 可验证行动项</text>
+          <text x="366" y="296" class="mono">补监控、改阈值、修 Runbook、做演练</text>
+
+          <path d="M344 270 H14 Q4 270 4 260 V114 Q4 104 14 104 H18" class="back" marker-end="url(#sl-amber)"/>
+
+          <text x="20" y="196" class="mono" style="fill:var(--blue)">快路径：自动自愈（秒级 ~ 分钟级）</text>
+          <text x="20" y="218" class="s">前提：低风险动作、幂等、可回滚；默认 dry-run，再逐节点池灰度开启。</text>
+          <text x="20" y="342" class="mono" style="fill:var(--amber)">慢路径：OnCall 事故指挥</text>
+          <text x="20" y="362" class="s">目标不是“赶紧重启”，而是 5 分钟内控制影响面、保留第一手证据、让业务可恢复。</text>
+          <text x="620" y="362" class="s">告警消息应自带：现象 · 影响 · 证据链接 · 首选动作</text>
+        </svg>
+      </div>
+      <figcaption><b>读图：</b>告警只是闭环的入口，不是终点。每个告警都应能追溯到一条 Runbook；每次事故都应产出至少一条可验证的改进项，而不是“加强监控”。</figcaption>
+    </figure>
+
+    <div class="callout key">
+      <span class="ic">◆</span>
+      <p><b>稳定性三问：</b>① 现在坏的是硬件、调度、网络还是业务？② 止血动作是什么、影响面是否受控？③ 做完这次，下次同类事故能不能自动发现或自动恢复？</p>
+    </div>
+  </section>
+
+  <section id="inspect">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">02</span>Inspect &amp; Alert</p>
+      <h2>巡检四层信号与告警降噪</h2>
+      <p>GPU 节点故障不是只有“卡坏了”一种。硬件、节点、K8s 对象、业务指标四层信号要能互相印证，否则要么漏报，要么告警风暴。</p>
+    </div>
+
+    <div class="tw">
+      <table>
+        <thead><tr><th>层</th><th>信号源</th><th>典型信号</th><th>处置</th></tr></thead>
+        <tbody>
+          <tr><td>硬件层</td><td>DCGM Exporter / nvidia-smi</td><td>XID 79（GPU fallen off bus）、ECC 双比特错误、NVLink 错误、温度墙、功耗异常、GPU 利用率掉零</td><td>硬故障隔离并建工单；软故障 reset 后验证；保留 dmesg / 事件证据</td></tr>
+          <tr><td>节点层</td><td>node-exporter / Node Problem Detector</td><td>磁盘只读/满、内核日志异常、PCIe 错误、CPU/内存压力、时钟漂移</td><td>Node Condition 置为异常，阻止新 Pod 调度并触发隔离</td></tr>
+          <tr><td>K8s 对象层</td><td>kubelet / scheduler / Node Controller</td><td>Node NotReady、Pod Pending / CrashLoopBackOff / FailedMount、Lease 停止续约</td><td>区分节点失联、调度阻塞、存储/网络插件故障，不要一律重启节点</td></tr>
+          <tr><td>业务层</td><td>训练日志 / 推理指标</td><td>NCCL 超时、step 变慢、checkpoint 失败、推理 TTFT/TPOT 抖动、错误率上升</td><td>用业务影响定级；回查节点与网络证据，决定是否切流/重调度</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="steps" style="margin-top:16px">
+      <div class="step"><div><h3>告警风暴怎么降噪？</h3><p>以 GPU 节点故障为例：同一节点在 2 分钟内产生 14 条原始事件（GPU 掉线、温度高、Pod 失败、节点 NotReady、业务报错）。<b>去重</b>把同指纹事件合并为 5 条，<b>分组</b>按节点聚合成 1 个通知，<b>抑制</b>让 P0 根因通知抑制同源 P1/P2，<b>接 Runbook</b> 让值班人看到第一步该做什么。最终值班页只留 1 条可行动通知。</p></div></div>
+      <div class="step"><div><h3>Alertmanager 四个旋钮</h3><p><code>group_by</code>（按 cluster/node/alertname 聚合）、<code>inhibit_rules</code>（根因存在时抑制派生告警）、<code>repeat_interval</code>（未恢复的重复提醒节奏）、<code>silence</code>（变更窗口/演练期间静默，必须带过期时间与原因）。不要用“延长 for 时间”掩盖误报。</p></div></div>
+      <div class="step"><div><h3>自动化巡检</h3><p>巡检不是“每天跑一次脚本看输出”，而是把检查项变成可观测信号与状态机：Node Problem Detector 把内核/硬件异常转成 Node Condition；自研巡检器定期在节点执行 <code>dcgmi diag</code> 或 <code>nvidia-smi</code>，结果写入自定义资源或指标，再交给 Operator 做隔离/回池决策。</p></div></div>
+    </div>
+  </section>
+
+  <section id="profile">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">03</span>Profiling</p>
+      <h2>GPU 利用率低？先找证据链，再选 eBPF 或 Nsight</h2>
+      <p>“GPU 利用率低”只有症状，没有结论。先用指标与时间线判断是数据供给、CPU 同步、显存/算子，还是多卡通信；不同层次用不同工具。</p>
+    </div>
+
+    <div class="tw">
+      <table>
+        <thead><tr><th>症状 / 假设</th><th>第一手证据</th><th>工具与做法</th><th>注意边界</th></tr></thead>
+        <tbody>
+          <tr><td>GPU 周期性掉零，step 时间忽长忽短</td><td>DataLoader 等待、磁盘读延迟、CPU 预处理是否饱和</td><td>eBPF / bpftrace 看 <code>off-CPU</code>、VFS/块设备延迟；PyTorch profiler / Nsight Systems 看 CPU 与 GPU 时间线缺口</td><td>先在生产同类节点小流量采样；eBPF 尽量选低开销聚合方式，避免逐事件大缓冲</td></tr>
+          <tr><td>单机多卡 NCCL 慢 / 等待占比高</td><td>NCCL 日志拓扑、ring/tree 选择、<code>busbw</code> 与节点内 NVLink 带宽</td><td><code>nccl-tests</code> 压测、NCCL 日志级别、Nsight Systems 的 NCCL 通信段；跨机再查 IB/RDMA 计数器</td><td>先确认是计算慢还是通信等待；不要拿单卡算力解释多卡吞吐</td></tr>
+          <tr><td>某个 kernel 特别慢</td><td>时间线确认热点 kernel 后，进入微架构级分析</td><td>Nsight Compute（<code>ncu</code>）看 memory/compute throughput、occupancy、指令与访存瓶颈；Nsight Systems（<code>nsys</code>）先定位是哪一个 kernel</td><td>Nsight Compute 会重放 kernel，开销大，别在满载生产集群随意大面积跑</td></tr>
+          <tr><td>引擎进程卡死 / 系统调用异常</td><td>线程栈、系统调用、网络连接与调度延迟</td><td>eBPF（tracepoint/kprobe/uprobe）观察调用路径、TCP 重传、sched 延迟；配合 <code>perf</code> 与日志</td><td>内核版本/权限/glibc/符号表影响可用性；先确认主机环境与可控范围</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout key">
+      <span class="ic">◆</span>
+      <p><b>工具分工记法：</b>Prometheus / DCGM 看“是不是病了”；eBPF 看“CPU/内核/IO 在等什么”；Nsight Systems 看“整条时间线上谁在等谁”；Nsight Compute 看“这个 kernel 为什么慢”。四层从粗到细，别一上来就用最重的工具。</p>
+    </div>
+  </section>
+
+  <section id="scale">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">04</span>Scale &amp; Images</p>
+      <h2>1000 节点：控制面、镜像带宽与指标基数三笔账</h2>
+      <p>规模上来后，瓶颈通常不在 GPU 算力，而在 etcd 写入、apiserver 请求、镜像仓库出口带宽和监控基数。先算数量级，再谈优化。</p>
+    </div>
+
+    <div class="grid3" style="margin-bottom:14px">
+      <div class="card">
+        <p class="n">控制面</p>
+        <h3>etcd · apiserver · scheduler · DNS</h3>
+        <p>1000 节点约 100 次/秒 Lease 续约（每 10 秒一次），加上 controller/watch 与事件写入。关注 etcd DB 大小与 fsync 延迟、apiserver 限流与 APF、调度延迟、CoreDNS QPS。</p>
+        <p><span class="pill b">APF</span> <span class="pill">Lease</span> <span class="pill a">etcd quota</span></p>
+      </div>
+      <div class="card">
+        <p class="n">指标与日志</p>
+        <h3>3M 活跃 series 量级</h3>
+        <p>1000 节点 × 3000 series ≈ 300 万活跃序列；15 秒抓取 ≈ 20 万样本/秒，按 ~1.5 B/样本粗估约 26 GB/天（未含副本与索引）。用 recording rules、drop 标签、分层存储控成本。</p>
+        <p><span class="pill t">基数治理</span> <span class="pill">remote write</span> <span class="pill a">Loki / ELK</span></p>
+      </div>
+      <div class="card">
+        <p class="n">镜像分发</p>
+        <h3>20GB × 1000 = 20TB</h3>
+        <p>仓库出口 20 Gbps 时，理想直接拉取要 8000 秒（≈2.2 小时）。P2P（Dragonfly）每机架 1 份种子（32 机架 = 640GB，≈4.3 分钟）再由 peer 分发，配合 Nydus/eStargz 懒加载与预拉取。</p>
+        <p><span class="pill v">瘦身</span> <span class="pill b">P2P</span> <span class="pill t">懒加载</span></p>
+      </div>
+    </div>
+
+    <figure class="figure">
+      <div class="fig-scroll">
+        <svg viewBox="0 0 960 340" role="img" aria-label="1000 节点集群镜像分发与可观测链路：Harbor 镜像仓库经 Dragonfly 种子分发到机架内节点 peer，Nydus 支持按需懒加载；节点 DCGM 与日志经 Prometheus 和 OTel Collector 进入长期存储与告警">
+          <defs>
+            <marker id="sc-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" style="fill:var(--blue)"/></marker>
+            <marker id="sc-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" style="fill:var(--teal, #0f766e)"/></marker>
+          </defs>
+
+          <text x="20" y="24" class="mono">SCALE / 1000 节点：镜像分发 + 可观测链路</text>
+
+          <rect x="20" y="58" width="176" height="76" rx="10" class="bx-a"/>
+          <text x="36" y="84" class="t2">Harbor 镜像仓库</text>
+          <text x="36" y="105" class="s">镜像瘦身 · 层复用</text>
+          <text x="36" y="122" class="mono">export 20 Gbps</text>
+
+          <path d="M202 96 H234" class="flow" marker-end="url(#sc-arrow)"/>
+          <text x="216" y="86" text-anchor="middle" class="mono" style="fill:var(--blue)">种子</text>
+
+          <rect x="240" y="58" width="190" height="76" rx="10" class="bx-t"/>
+          <text x="256" y="84" class="t2">Dragonfly / Seed</text>
+          <text x="256" y="105" class="s">每机架 1 份种子</text>
+          <text x="256" y="122" class="mono">降低中心出口压力</text>
+
+          <path d="M436 96 H468" class="flow" marker-end="url(#sc-arrow)"/>
+          <text x="450" y="86" text-anchor="middle" class="mono" style="fill:var(--blue)">P2P</text>
+
+          <rect x="474" y="58" width="236" height="76" rx="10" class="bx"/>
+          <text x="490" y="84" class="t2">机架内节点 peers</text>
+          <text x="490" y="105" class="s">Nydus / eStargz 懒加载</text>
+          <text x="490" y="122" class="mono">预拉取 DaemonSet 预热</text>
+
+          <rect x="744" y="58" width="196" height="76" rx="10" class="bx-v"/>
+          <text x="760" y="84" class="t2">节点缓存与磁盘</text>
+          <text x="760" y="105" class="s">containerd 镜像缓存</text>
+          <text x="760" y="122" class="mono">冷启动 = 只读所需块</text>
+
+
+          <rect x="20" y="192" width="920" height="124" rx="12" class="z"/>
+          <text x="36" y="214" class="mono">OBSERVABILITY / 采集 → 存储 → 消费</text>
+
+          <rect x="40" y="230" width="180" height="66" rx="9" class="bx"/>
+          <text x="56" y="254" class="t2">节点与 GPU 采集</text>
+          <text x="56" y="275" class="s">DCGM · node-exporter · OTel</text>
+
+          <path d="M226 263 H260" class="flow" marker-end="url(#sc-arrow)"/>
+
+          <rect x="266" y="230" width="150" height="66" rx="9" class="bx-a"/>
+          <text x="280" y="254" class="t2">Prometheus</text>
+          <text x="280" y="275" class="s">短周期抓取 + 告警规则</text>
+
+          <path d="M422 263 H534" class="flow" marker-end="url(#sc-arrow)"/>
+          <text x="478" y="252" text-anchor="middle" class="mono" style="fill:var(--blue)">remote write</text>
+
+          <rect x="540" y="230" width="170" height="66" rx="9" class="bx-t"/>
+          <text x="554" y="254" class="t2">Thanos / Mimir</text>
+          <text x="554" y="275" class="s">长期时序 · 对象存储</text>
+
+          <rect x="724" y="230" width="200" height="66" rx="9" class="bx-v"/>
+          <text x="740" y="254" class="t2">Loki / OpenSearch</text>
+          <text x="740" y="275" class="s">日志：按标签索引 / 全文检索</text>
+
+          <text x="20" y="334" class="s">告警降噪与分级路由：Alertmanager → 值班通道；指标、日志、trace 都要先控基数与保留期，避免观测系统反过来压垮集群。</text>
+        </svg>
+      </div>
+      <figcaption><b>读图：</b>上半场是镜像供给（Harbor → Dragonfly 种子 → 机架 peer → 节点缓存），下半场是 Pod 启动后由节点采集指标与日志进入可观测链路。<b>优化顺序：</b>先<b>镜像瘦身与层复用</b>（减少每节点下载字节），再<b>预拉取/分批启动</b>（削峰），然后<b>P2P 分发</b>（降中心出口），最后用<b>懒加载</b>（降低冷启动首字节等待）。</figcaption>
+    </figure>
+  </section>
+
+  <section id="selfheal">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">05</span>Self-heal &amp; OnCall</p>
+      <h2>自愈状态机与三类集群事故</h2>
+      <p>自动自愈要有边界：哪些故障可以自动 reset 回池，哪些必须隔离等人工确认。判断标准是“回池后验证能否证明它真的好了”。</p>
+    </div>
+
+    <figure class="figure">
+      <div class="fig-scroll">
+        <svg viewBox="0 0 960 360" role="img" aria-label="GPU 节点自愈状态机：Healthy 发现异常进入 Suspect，cordon 隔离，drain 迁移，按故障类型分为软故障 reset 修复与硬故障人工换卡，然后 dcgmi 与压测验证，通过后 uncordon 回池，不通过继续隔离并建工单">
+          <defs>
+            <marker id="sh-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" style="fill:var(--blue)"/></marker>
+            <marker id="sh-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" style="fill:var(--amber)"/></marker>
+          </defs>
+
+          <text x="20" y="24" class="mono">SELF-HEAL / 节点状态机（自动快路径 + 人工闸门）</text>
+
+          <rect x="20" y="54" width="130" height="66" rx="10" class="bx-t"/>
+          <text x="85" y="79" text-anchor="middle" class="t2">Healthy</text>
+          <text x="85" y="99" text-anchor="middle" class="s">正常调度</text>
+
+          <path d="M156 87 H184" class="flow" marker-end="url(#sh-arrow)"/>
+
+          <rect x="190" y="54" width="150" height="66" rx="10" class="bx-a"/>
+          <text x="265" y="79" text-anchor="middle" class="t2">Suspect 异常</text>
+          <text x="265" y="99" text-anchor="middle" class="s">DCGM / NPD 告警</text>
+
+          <path d="M346 87 H374" class="flow" marker-end="url(#sh-arrow)"/>
+
+          <rect x="380" y="54" width="140" height="66" rx="10" class="bx"/>
+          <text x="450" y="79" text-anchor="middle" class="t2">cordon 隔离</text>
+          <text x="450" y="99" text-anchor="middle" class="s">停止新 Pod</text>
+
+          <path d="M526 87 H554" class="flow" marker-end="url(#sh-arrow)"/>
+
+          <rect x="560" y="54" width="140" height="66" rx="10" class="bx"/>
+          <text x="630" y="79" text-anchor="middle" class="t2">drain 迁移</text>
+          <text x="630" y="99" text-anchor="middle" class="s">逐出 Pod · 留现场</text>
+
+          <path d="M706 87 H734" class="flow" marker-end="url(#sh-arrow)"/>
+
+          <rect x="740" y="54" width="200" height="66" rx="10" class="bx-v"/>
+          <text x="840" y="79" text-anchor="middle" class="t2">修复 / 隔离</text>
+          <text x="840" y="99" text-anchor="middle" class="s">reset 或换卡工单</text>
+
+          <path d="M840 120 V154" class="flow" marker-end="url(#sh-arrow)"/>
+          <text x="850" y="143" class="mono" style="fill:var(--blue)">验证</text>
+
+          <rect x="620" y="160" width="280" height="64" rx="10" class="bx-a"/>
+          <text x="636" y="185" class="t2">验证：dcgmi diag + 压测</text>
+          <text x="636" y="206" class="s">健康分恢复 · 无新 XID / ECC 错误</text>
+
+          <path d="M620 192 H474" class="flow" marker-end="url(#sh-arrow)"/>
+          <text x="546" y="182" text-anchor="middle" class="mono" style="fill:var(--blue)">通过</text>
+
+          <rect x="250" y="160" width="220" height="64" rx="10" class="bx-t"/>
+          <text x="266" y="185" class="t2">uncordon 回池</text>
+          <text x="266" y="206" class="s">恢复可调度 · 带观察标记</text>
+
+          <path d="M250 192 H88 V126" class="back" marker-end="url(#sh-amber)"/>
+          <text x="102" y="184" class="mono" style="fill:var(--amber)">恢复 Healthy</text>
+
+          <path d="M760 224 V256" class="flow" stroke-dasharray="4 4" marker-end="url(#sh-arrow)"/>
+          <text x="770" y="244" class="mono" style="fill:var(--amber)">不通过</text>
+
+          <rect x="560" y="262" width="360" height="62" rx="10" class="bx-b"/>
+          <text x="576" y="286" class="t2">保持隔离 · 建工单 · 人工确认</text>
+          <text x="576" y="307" class="s">不自动回池；保留 XID / ECC / dmesg 证据</text>
+
+          <text x="20" y="250" class="t2">故障分流：软 vs 硬</text>
+          <text x="20" y="272" class="s">软故障（单比特 ECC、温度墙、瞬时 NVLink）：可 reset 后自动验证回池。</text>
+          <text x="20" y="292" class="s">硬故障（XID 79、双比特 ECC、反复 XID）：隔离建单，人工确认换卡/维修。</text>
+          <text x="20" y="318" class="mono" style="fill:var(--amber)">回池必须有证据：不能“重启好了就当好了”。</text>
+          <text x="20" y="340" class="s">生产默认 dry-run；动作幂等、限速、可审计，并按节点池灰度开启。</text>
+        </svg>
+      </div>
+      <figcaption><b>状态机的关键：</b>隔离、迁移、修复、验证、回池每一步都留下状态与时间戳；硬故障必须有人工确认闸门。巡检系统只负责“发现 + 推动状态”，不要让它直接决定换卡或全量重启。</figcaption>
+    </figure>
+
+    <div class="tw">
+      <table>
+        <thead><tr><th>OnCall 场景</th><th>第一手证据（先看）</th><th>止血动作（先控场）</th><th>恢复与复盘</th></tr></thead>
+        <tbody>
+          <tr><td>网络拥塞 / RDMA 抖动</td><td><code>ibstat</code> 端口状态、交换机端口错误/拥塞计数、PFC/ECN 计数、NCCL 日志中的超时与拓扑、故障时间点前后的网络变更</td><td>隔离问题节点/端口、把受影响训练任务暂停或切到健康节点、避免继续扩大 AllReduce 超时范围；不要一上来全集群重启</td><td>确认链路错误计数回稳、NCCL 压测通过；补齐拥塞监控与网卡/交换机固件基线，演练跨机故障切换</td></tr>
+          <tr><td>调度热点 / 大量 Pending</td><td><code>kubectl get events</code>、Pending Pod 的调度失败原因、队列配额与抢占状态、节点池剩余容量与碎片、scheduler 延迟</td><td>暂停非关键批作业、释放预留队列、调整队列配额或扩容节点池、必要时用 lower priority 让路；记录首批受影响作业</td><td>复核配额与队列设计、为高优任务预留资源、调整 Gang/调度策略；复盘为何监控没有提前看到配额耗尽</td></tr>
+          <tr><td>训练任务失败 / 频繁重启</td><td>Pod 退出码与事件、训练日志最后 100 行、checkpoint 与 step/loss、节点 XID/DCGM、NCCL 报错、最近镜像/驱动/配置变更</td><td>先停掉自动重试风暴，避免坏任务反复占卡；保留失败现场日志，按需回滚最近变更或隔离可疑节点</td><td>确认能从最近 checkpoint 恢复、业务指标恢复；复盘重试策略、健康检查与发布门禁</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout key">
+      <span class="ic">◆</span>
+      <p><b>事故指挥顺序：</b>确认影响面 → 控制爆炸半径（停重试/切流/隔离）→ 保留证据 → 定位根因 → 分批恢复 → 无责复盘。没有时间线的事故，复盘只能变成“下次注意”。</p>
+    </div>
+  </section>
+
+  <section id="compare">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">06</span>Compare</p>
+      <h2>稳定性组件怎么选</h2>
+      <p>按“定位 / 采集 / 存储 / 剖析 / 分发”的角色选，不要把所有观测压力都压在一个组件上。</p>
+    </div>
+    <div class="tw">
+      <table>
+        <thead><tr><th>场景</th><th>首选</th><th>备选 / 配合</th><th>关键取舍</th></tr></thead>
+        <tbody>
+          <tr><td>GPU 硬件指标与故障信号</td><td>DCGM Exporter + Prometheus</td><td>NPD + Node Condition；自研巡检器补业务语义</td><td>DCGM 覆盖 GPU 指标；内核/节点问题需要 node-exporter/NPD 补齐；不要只盯 GPU 利用率</td></tr>
+          <tr><td>日志检索</td><td>Loki（K8s 原生、按标签索引）</td><td>ELK / OpenSearch（全文检索、复杂查询）</td><td>Loki 成本低但标签基数必须控；ELK/OpenSearch 查询能力强但资源成本高，别把高基数字段做标签/全量采集</td></tr>
+          <tr><td>指标长期存储</td><td>Thanos / Mimir + 对象存储</td><td>VictoriaMetrics、Prometheus 分片</td><td>短热存 + 长冷存；remote write 要做好队列、限流与降采样</td></tr>
+          <tr><td>性能剖析</td><td>Nsight Systems 看时间线；eBPF 看内核/IO/调度</td><td>Nsight Compute 看单 kernel；PyTorch Profiler</td><td>先粗后细，控制采样开销；生产环境避免无差别全量 profiling</td></tr>
+          <tr><td>大规模镜像分发</td><td>Harbor + Dragonfly（P2P）</td><td>Nydus / eStargz 懒加载；集群内预拉取</td><td>先镜像瘦身；P2P 需要节点网络与 peer 健康保障；懒加载要验证运行期按需读性能</td></tr>
+          <tr><td>自动化与平台工具</td><td>Go（Operator / Exporter）</td><td>Python（巡检/自动化）、Rust（高性能 Agent）</td><td>按交付形态选：长期控制器优先 Go；一次性巡检优先 Python；资源敏感 Agent 可评估 Rust</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="qa">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">07</span>Must Know</p>
+      <h2>六个核心问题</h2>
+    </div>
+    <div class="steps">
+      <div class="step"><div><h3>为什么 XID 79 不能只做重启？</h3><p>XID 79 表示 GPU 从 PCIe 总线上掉线，通常是供电、散热、PCIe 连接或硬件本体问题，重启后可能短暂恢复但会反复。正确做法是隔离节点、迁移负载、保留 dmesg/nvidia-smi 证据并人工确认换卡或维修。</p></div></div>
+      <div class="step"><div><h3>告警太多和告警太少，怎么平衡？</h3><p>分层设置：硬件/节点级 P0、集群容量与延迟 P1、趋势与容量 P2；用分组、抑制、去重、静默和 Runbook 降噪。告警必须对应可执行动作，否则降级为看板指标。</p></div></div>
+      <div class="step"><div><h3>GPU 利用率低，怎么判断用 eBPF 还是 Nsight？</h3><p>先看指标与业务日志：怀疑 DataLoader/IO/系统调用等待先用 eBPF 与时间线；怀疑多卡通信看 NCCL 日志和 Nsight Systems；确认某个 kernel 热点后才用 Nsight Compute 做微架构分析。</p></div></div>
+      <div class="step"><div><h3>1000 节点扩容前最应该先算什么？</h3><p>算三笔账：控制面心跳与 API 写入、监控活跃 series 与存储、镜像总下载量与仓库出口带宽。再检查 etcd quota/fsync、apiserver APF、CoreDNS 与调度吞吐。</p></div></div>
+      <div class="step"><div><h3>Operator 和 Exporter 有什么共同点？</h3><p>都是小工具，但契约不同：Operator 处理事件队列、必须幂等并回写 status；Exporter 面向 Prometheus 拉取、必须控制超时和标签基数。两者都要最小权限、可观测、可测试、默认 dry-run。</p></div></div>
+      <div class="step"><div><h3>为什么说可观测性本身也可能拖垮集群？</h3><p>高基数指标、全量日志、频繁 profiling 都会消耗 CPU、内存、磁盘和网络。可观测性要有容量预算、采样与降级策略，监控系统自身也要被监控。</p></div></div>
+    </div>
+
+    <div class="anchor">
+      <span class="tag">记住这句</span>
+      <p>稳定性工程的本质不是“消灭所有告警”，而是<b>用证据快速判断、用边界控制影响、用验证决定回池、用复盘减少复发</b>。</p>
+    </div>
+  </section>
+
+  <div class="next">
+    <a class="btn btn-g" href="gitops.html">← 上一篇：L8 · GitOps 交付与对账</a>
+    <a class="btn btn-p" href="index.html">回到 Atlas 生态地图 →</a>
+  </div>
+
+  <footer class="foot">
+    <span>AI Infra Atlas · L8 稳定性工程 · <a href="sre.html">体系视角：SLO、错误预算与规模治理 →</a></span>
+    <span><a href="https://fadewalk.github.io/ai-infra-visual-course/03_ai_cluster_ops/05_gpu_health_selfheal.html" target="_blank" rel="noopener">配套课程：GPU 巡检、自愈与告警治理 ↗</a> · <a href="https://fadewalk.github.io/ai-infra-visual-course/04_cloud_native_ai_platform/10_large_cluster_scale.html" target="_blank" rel="noopener">1000 节点集群 ↗</a></span>
+  </footer>
+</main>
+
+<script src="assets/atlas.js"></script>
+<script src="assets/search.js" data-site="atlas"></script>
+<!-- Cloudflare Web Analytics -->
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "030d9a81ab874bf59a41b454ed78dd19"}'></script>
+<!-- End Cloudflare Web Analytics -->
+</body>
+</html>

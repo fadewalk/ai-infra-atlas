@@ -116,11 +116,14 @@
       return layerData(ln).filter(matches).length;
     }
 
+    var STABILITY_IDS = { loki: 1, opensearch: 1, ebpf: 1, nsight: 1, npd: 1, dragonfly: 1, harbor: 1, nydus: 1 };
     function learnBlock(d) {
       var t = LAYER_META[d.layer] || LAYER_META.L1;
+      var topicHref = STABILITY_IDS[d.id] ? 'stability.html' : t.topic;
+      var topicLabel = STABILITY_IDS[d.id] ? 'L7–L8 · 稳定性工程' : (d.layer + ' · ' + t.topicLabel);
       var out = '<div class="learn" aria-label="延伸学习入口">' +
-        '<a class="learn-link topic" href="' + t.topic + '">' +
-          '<span class="lk">本站专题</span><span class="lt">' + (d.layer + ' · ' + t.topicLabel) + '</span><span class="la">看懂 →</span></a>';
+        '<a class="learn-link topic" href="' + topicHref + '">' +
+          '<span class="lk">本站专题</span><span class="lt">' + topicLabel + '</span><span class="la">看懂 →</span></a>';
       if (d.link) {
         out += '<a class="learn-link course" href="' + d.link + '" target="_blank" rel="noopener">' +
           '<span class="lk">交互课程</span><span class="lt">' + (d.linkText || '配套课程') + '</span><span class="la">学懂 →</span></a>';
@@ -146,7 +149,7 @@
       var meta = LAYER_META[d.layer] || LAYER_META.L1;
       dBody.innerHTML =
         '<div class="meta"><span class="pill b">' + d.layer + ' · ' + meta.name + '</span>' +
-        (d.hot ? '<span class="pill gn">高频</span>' : '') +
+        (d.hot ? '<span class="pill gn">重点</span>' : '') +
         '<span class="pill">' + d.org + '</span>' +
         (d.tags || []).map(function (t) { return '<span class="pill">' + t + '</span>'; }).join('') +
         '</div>' +
@@ -203,7 +206,7 @@
       el.setAttribute('data-id', d.id);
       el.setAttribute('data-tags', (d.tags || []).join(' '));
       el.setAttribute('data-rel', d.rel || 'oss');
-      if (d.hot) { el.setAttribute('data-hot', '1'); el.title = '重点组件（高频）'; }
+      if (d.hot) { el.setAttribute('data-hot', '1'); el.title = '重点组件'; }
       el.innerHTML = '<span class="st"></span><span class="nm">' + d.name + '</span>';
       el.addEventListener('click', function () { openDrawer(d); });
       return el;

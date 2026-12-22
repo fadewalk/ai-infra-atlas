@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI Infra Atlas · 从 GPU 到 Token 的云原生 AI 基础设施地图</title>
-<meta name="description" content="一张会流动的 K8s AI Infra 生产架构图看懂：GPU 接入与共享、队列与调度、训练编排、推理服务、数据存储、高速网络、平台可观测、GitOps、数据供给、分布式训练、评测闭环、Agent/RAG、多租户治理与多模态，69 个组件按七层归位，配 15 篇专题与掌握蓝图。">
+<meta name="description" content="一张会流动的 K8s AI Infra 生产架构图看懂：GPU 接入与共享、队列与调度、训练编排、推理服务、数据存储、高速网络、平台可观测、GitOps、数据供给、分布式训练、评测闭环、Agent/RAG、多租户治理、集群运维与多模态，77 个组件按七层归位，配 17 篇专题与掌握蓝图。">
 <meta name="theme-color" content="#0b62c4">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="canonical" href="https://fadewalk.github.io/ai-infra-atlas/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="AI Infra Atlas · 从 GPU 到 Token 的云原生 AI 基础设施地图">
-<meta property="og:description" content="69 个组件、7 层生态地图、15 篇专题：一张图看懂 K8s 上的 GPU、调度、训练、推理、数据供给、评测治理与 GitOps 交付。">
+<meta property="og:description" content="77 个组件、7 层生态地图、17 篇专题：一张图看懂 K8s 上的 GPU、调度、训练、推理、数据供给、评测治理、GitOps 交付、集群运维与大规模稳定性。">
 <meta property="og:url" content="https://fadewalk.github.io/ai-infra-atlas/">
 <meta property="og:image" content="https://fadewalk.github.io/ai-infra-atlas/assets/og.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -38,6 +38,7 @@
       <a href="eval.html">评测</a>
       <a href="agentops.html">Agent</a>
       <a href="governance.html">治理</a>
+      <a href="sre.html">运维</a>
       <a href="multimodal.html">多模态</a>
       <a href="blueprint.html">蓝图</a>
       <a href="extend.html">KubeBuilder</a>
@@ -56,7 +57,7 @@
       <div>
         <p class="eyebrow"><i></i>Landscape · 2026</p>
         <h1>从 <em>GPU</em> 到 <em>Token</em><br>一张地图看懂 AI Infra</h1>
-        <p class="lead">K8s 上的 AI 基础设施不是一个组件，而是一条链：卡怎么被看见、作业怎么排队、权重怎么变成服务、数据怎么不把 GPU 饿死。这里把 69 个组件按七层归位，每个组件都能顺着抽屉摸到<b>专题、课程与手册</b>；再往下还有网络、数据、并行、评测、Agent、治理、多模态 7 篇专题和一张掌握蓝图。</p>
+        <p class="lead">K8s 上的 AI 基础设施不是一个组件，而是一条链：卡怎么被看见、作业怎么排队、权重怎么变成服务、数据怎么不把 GPU 饿死。这里把 77 个组件按七层归位，每个组件都能顺着抽屉摸到<b>专题、课程与手册</b>；前 7 篇专题按平台层走，另有数据、并行、评测、Agent、治理、运维、多模态与稳定性 8 篇专题，再加上掌握蓝图与 KubeBuilder 扩展。</p>
         <div class="cta">
           <a class="btn btn-p" href="#map">打开生态地图 →</a>
           <a class="btn btn-g" href="#flow">先看端到端主线</a>
@@ -66,7 +67,7 @@
         <p class="n" style="margin:0 0 10px">READING PATHS / 三条路线</p>
         <div class="kv" style="margin:0;border-top:0">
           <div style="grid-template-columns:88px 1fr;border-top:1px solid var(--line)">
-            <dt style="color:var(--blue)">高频速览</dt>
+            <dt style="color:var(--blue)">重点速览</dt>
             <dd>地图 → 三个判断 → 各层“选型三问”，2 小时建立体系感</dd>
           </div>
           <div style="grid-template-columns:88px 1fr">
@@ -84,10 +85,10 @@
     </div>
     <div class="stats">
       <div class="stat"><b>7</b><span>分层 · 每层一个问题</span></div>
-      <div class="stat"><b>69</b><span>组件 · 可点开看定位</span></div>
-      <div class="stat"><b>15</b><span>专题 · 架构图 + 选型表</span></div>
+      <div class="stat"><b>77</b><span>组件 · 可点开看定位</span></div>
+      <div class="stat"><b>17</b><span>专题 · 架构图 + 选型表</span></div>
       <div class="stat"><b>1</b><span>条主线 · 数据到 Token</span></div>
-      <div class="stat"><b>39</b><span>高频 · 重点组件</span></div>
+      <div class="stat"><b>43</b><span>重点 · 必须掌握</span></div>
     </div>
   </section>
 
@@ -95,12 +96,12 @@
     <div class="sec-head">
       <p class="kicker"><span class="no">01</span>Landscape</p>
       <h2>生态地图：一张会流动的生产架构图</h2>
-      <p>不再把 69 个组件平铺成静态格子，而是按真实生产链路排成三层：上面是数据与模型流（L5 → L3 → 评测门禁 → L4），中间是资源与控制流（L2 → L1，L7 横切观测与发布），底部是高速网络底座（L6）。切换场景看每条流经过谁，点任意图层查看该层组件。</p>
+      <p>不再把 77 个组件平铺成静态格子，而是按真实生产链路排成三层：上面是数据与模型流（L5 → L3 → 评测门禁 → L4），中间是资源与控制流（L2 → L1，L7 横切观测与发布），底部是高速网络底座（L6）。切换场景看每条流经过谁，点任意图层查看该层组件。</p>
     </div>
 
     <div class="map-tools">
       <button class="fbtn on" type="button" data-filter="all">全部</button>
-      <button class="fbtn hot" type="button" data-filter="hot">高频</button>
+      <button class="fbtn hot" type="button" data-filter="hot">重点</button>
       <button class="fbtn" type="button" data-filter="train">训练</button>
       <button class="fbtn" type="button" data-filter="serve">推理</button>
       <button class="fbtn" type="button" data-filter="sched">调度</button>
@@ -189,7 +190,7 @@
             <text x="56" y="194" class="fn-item">对象存储 · JuiceFS · 3FS</text>
             <text x="56" y="215" class="fn-item">Fluid · 缓存加速 · 协议</text>
             <text x="56" y="236" class="fn-item">Model Registry · 版本血缘</text>
-            <text x="56" y="274" class="fn-meta" data-layer-count="L5">8 个组件 · 点击查看</text>
+            <text x="56" y="274" class="fn-meta" data-layer-count="L5">11 个组件 · 点击查看</text>
           </g>
 
           <!-- L3 训练编排 -->
@@ -267,7 +268,7 @@
             <text x="776" y="452" class="fn-item">Prometheus · OTel · Grafana</text>
             <text x="776" y="473" class="fn-item">DCGM · Langfuse · 成本分摊</text>
             <text x="776" y="494" class="fn-item">Argo CD · Rollouts · Flux</text>
-            <text x="776" y="512" class="fn-meta" data-layer-count="L7">13 个组件 · 点击查看</text>
+            <text x="776" y="512" class="fn-meta" data-layer-count="L7">18 个组件 · 点击查看</text>
           </g>
 
           <!-- L6 高速网络 -->
@@ -330,16 +331,16 @@
       <span><i style="background:var(--violet)"></i>厂商方案</span>
       <span><i style="background:var(--amber)"></i>开源项目</span>
       <span><i style="background:var(--muted)"></i>协议 / 标准</span>
-      <span><i class="legend-hot"></i>浅绿色卡片 · 重点组件（39）</span>
+      <span><i class="legend-hot"></i>浅绿色卡片 · 重点组件（43）</span>
     </div>
-    <p class="hint-line">抽屉里三层入口：<b>本站专题</b>（看懂）→ <b>交互课程</b>（学懂，34 个组件有专节）→ <b>AI-Fundamentals 手册</b>（查准，69 个组件全部直达专章）。<b>浅绿色卡片</b>标出 39 个重点组件（高频）：可用上方「高频」筛选，或在图谱里直接点图层查看。</p>
+    <p class="hint-line">抽屉里三层入口：<b>本站专题</b>（看懂）→ <b>交互课程</b>（学懂，关键组件有专节）→ <b>AI-Fundamentals 手册</b>（查准，69 个原有组件直达专章，新增 8 个稳定性组件先由专题与课程承接）。<b>浅绿色卡片</b>标出 43 个重点组件：可用上方「重点」筛选，或在图谱里直接点图层查看。</p>
   </section>
 
   <section id="hot">
     <div class="sec-head">
       <p class="kicker"><span class="no">02</span>Must Know</p>
-      <h2>高频组件清单：这 <span id="hotCount">39</span> 个，要能独立讲清</h2>
-      <p>从 69 个组件里按使用频率与工程价值挑出来的重点。先做到“说出它在哪一层、解决什么、不用会怎样”，再去专题、课程与手册里钻细节；点任意名字都能打开抽屉。</p>
+      <h2>重点组件清单：这 <span id="hotCount">43</span> 个，要能独立讲清</h2>
+      <p>从 77 个组件里按使用频率与工程价值挑出来的重点。先做到“说出它在哪一层、解决什么、不用会怎样”，再去专题、课程与手册里钻细节；点任意名字都能打开抽屉。</p>
     </div>
     <div class="hotlist" id="hotList"></div>
   </section>
@@ -467,8 +468,8 @@
   <section id="topics">
     <div class="sec-head">
       <p class="kicker"><span class="no">05</span>Deep Dives</p>
-      <h2>十五个专题，按层往下钻</h2>
-      <p>每篇都是同一套结构：一张主图 → 关键链路 → 选型表 → 生产坑 → 核心问答。前 7 篇按平台层走（含高速网络与 GitOps 交付），后 6 篇补齐数据供给、并行训练、评测、Agent、治理与多模态，再用「掌握蓝图」收口，外加一篇 KubeBuilder 扩展实战。</p>
+      <h2>十七个专题，按层往下钻</h2>
+      <p>每篇都是同一套结构：一张主图 → 关键链路 → 选型表 → 生产坑 → 核心问答。前 7 篇按平台层走（含高速网络与 GitOps 交付），随后补齐数据供给、并行训练、评测、Agent、治理、运维、多模态与大规模集群稳定性，再用「掌握蓝图」收口，外加一篇 KubeBuilder 扩展实战。</p>
     </div>
 
     <div class="grid3">
@@ -544,11 +545,23 @@
         <p>七层隔离、供应链红线、Kueue 配额模型与 GPU/Token 成本分摊闭环。</p>
         <p style="margin:0"><span class="pill t">隔离</span> <span class="pill b">配额</span> <span class="pill a">FinOps</span></p>
       </a>
+      <a class="card" href="sre.html">
+        <p class="n">跨层 · 集群运维</p>
+        <h3>运维 · 集群稳定性</h3>
+        <p>千节点量级规模治理、SLI/SLO 与错误预算、多窗口燃烧率告警、事件响应闭环与巡检自愈工具骨架。</p>
+        <p style="margin:0"><span class="pill b">SLO</span> <span class="pill a">燃烧率</span> <span class="pill t">应急</span></p>
+      </a>
       <a class="card" href="multimodal.html">
         <p class="n">补篇 · 多模态</p>
         <h3>多模态与视频生成的成本账</h3>
         <p>token 暴涨、DiT 三块优化、VLM/语音瓶颈与对象存储/CDN/异步任务。</p>
         <p style="margin:0"><span class="pill v">DiT</span> <span class="pill a">视频</span> <span class="pill t">成本</span></p>
+      </a>
+      <a class="card" href="stability.html">
+        <p class="n">L7–L8 · 稳定性</p>
+        <h3>从巡检到复盘：让 1000 卡始终在干活</h3>
+        <p>DCGM/NPD 巡检信号、告警分组抑制与降噪、eBPF/Nsight 剖析、1000 节点控制面与镜像分发、自愈状态机与 OnCall 事故指挥。</p>
+        <p style="margin:0"><span class="pill a">告警降噪</span> <span class="pill b">eBPF / Nsight</span> <span class="pill t">OnCall</span></p>
       </a>
       <a class="card" href="blueprint.html">
         <p class="n">蓝图 · 复盘</p>
@@ -575,7 +588,7 @@
         <thead><tr><th>阶段</th><th>做什么</th><th>产出（能说出口的东西）</th></tr></thead>
         <tbody>
           <tr><td>第 1 遍 · 30 分钟</td><td>只看本页地图与主线图，把七层名字与顺序记住</td><td>能在白板上画出“数据→训练→权重→网关→引擎”，并说出每层一个问题</td></tr>
-          <tr><td>第 2 遍 · 2 小时</td><td>读十五个专题的“选型表”，跳过公式</td><td>每层能给出两个候选与一句取舍理由</td></tr>
+          <tr><td>第 2 遍 · 2 小时</td><td>读十七个专题的“选型表”，跳过公式</td><td>每层能给出两个候选与一句取舍理由</td></tr>
           <tr><td>第 3 遍 · 半天</td><td>挑训练、推理或评测一篇，跟着图把链路讲一遍（录音）</td><td>完整讲清一条链路，不卡壳、不跳步</td></tr>
           <tr><td>复盘前 · 20 分钟</td><td>只看“三个判断”、掌握蓝图与各篇的坑表</td><td>被深挖时有反例可举：为什么不用 X、什么时候会翻车</td></tr>
         </tbody>
@@ -895,7 +908,39 @@ window.ATLAS_DATA = [
   {id:'rollouts',name:'Argo Rollouts',layer:'L7',tags:['infra','serve'],rel:'cncf',org:'Argo · CNCF 毕业',
    desc:'用 Rollout CRD 替代 Deployment，支持金丝雀与蓝绿发布，配合 AnalysisTemplate 按指标自动晋级或回滚。',
    why:'把“发版”做成受控实验；与 Argo CD 组合完成渐进交付，避免一次性全量切换。',
-   doc:'https://fadewalk.github.io/AI-fundamentals/docs/04_cloud_native_ai_platform/k8s/15_gitops_argocd/#rollouts',docText:'GitOps 与 Argo CD：声明式交付、漂移修正与渐进发布'}
+   doc:'https://fadewalk.github.io/AI-fundamentals/docs/04_cloud_native_ai_platform/k8s/15_gitops_argocd/#rollouts',docText:'GitOps 与 Argo CD：声明式交付、漂移修正与渐进发布'},
+  {id:'loki',name:'Loki',layer:'L7',tags:['infra'],rel:'oss',org:'Grafana Labs',
+   desc:'受 Prometheus 启发的日志聚合系统：只索引标签、把日志块压缩后存对象存储，和 K8s 元数据天然贴合。',
+   why:'大规模集群日志成本高；Loki 用低基数标签与对象存储压低成本，但高基数字段不能当标签。',
+   link:'https://fadewalk.github.io/ai-infra-visual-course/04_cloud_native_ai_platform/10_large_cluster_scale.html',linkText:'看 1000 节点可观测性',hot:true},
+  {id:'opensearch',name:'OpenSearch',layer:'L7',tags:['infra'],rel:'oss',org:'AWS · Linux 基金会',
+   desc:'日志与全文检索分析引擎（Elasticsearch 的开源分支）：擅长复杂查询、聚合分析与审计检索。',
+   why:'Loki 不擅长全文检索与复杂聚合；日志需要强检索或已有 ELK 栈时仍常见，但要算清资源与索引成本。',
+   link:'https://fadewalk.github.io/ai-infra-visual-course/04_cloud_native_ai_platform/10_large_cluster_scale.html',linkText:'看可观测性栈取舍'},
+  {id:'ebpf',name:'eBPF',layer:'L7',tags:['infra'],rel:'oss',org:'Linux 基金会',
+   desc:'内核可编程观测与数据面技术：通过 kprobe/tracepoint/uprobe/XDP/cgroup 等挂载点低开销采集内核、网络与调度信息。',
+   why:'排查 DataLoader/IO/内核等待与网络抖动时，eBPF 能看到指标和日志看不到的现场；生产使用要控采样与开销。',
+   link:'https://fadewalk.github.io/ai-infra-visual-course/03_ai_cluster_ops/06_ebpf_nsight_profiling.html',linkText:'看 eBPF 与 Nsight 剖析',hot:true},
+  {id:'nsight',name:'NVIDIA Nsight',layer:'L7',tags:['infra'],rel:'vendor',org:'NVIDIA',
+   desc:'Nsight Systems 看整条时间线（CPU/GPU/NCCL/IO），Nsight Compute 分析单个 kernel 的微架构瓶颈。',
+   why:'GPU 利用率低或单 kernel 慢时，用 nsys 定位谁在等谁、用 ncu 看为什么慢；注意 ncu 重放开销。',
+   link:'https://fadewalk.github.io/ai-infra-visual-course/03_ai_cluster_ops/06_ebpf_nsight_profiling.html',linkText:'看 Nsight 性能剖析',hot:true},
+  {id:'npd',name:'Node Problem Detector',layer:'L7',tags:['infra'],rel:'k8s',org:'Kubernetes SIG Node',
+   desc:'监控节点内核、硬件与系统日志异常，并上报为 Node Condition / Event，让调度器和告警系统感知节点问题。',
+   why:'把“节点有硬件或内核问题”变成 K8s 可识别的状态，是自动隔离与自愈的上游信号。',
+   link:'https://fadewalk.github.io/ai-infra-visual-course/03_ai_cluster_ops/05_gpu_health_selfheal.html',linkText:'看 GPU 巡检与自愈',hot:true},
+  {id:'dragonfly',name:'Dragonfly',layer:'L5',tags:['data','infra'],rel:'cncf',org:'CNCF 孵化',
+   desc:'基于 P2P 的镜像与文件分发系统：中心仓库只提供种子，节点之间共享镜像块，缓解扩容时的出口带宽瓶颈。',
+   why:'1000 节点同时拉 20GB 镜像会打满仓库出口；P2P 把中心压力转成集群内共享。',
+   link:'https://fadewalk.github.io/ai-infra-visual-course/04_cloud_native_ai_platform/10_large_cluster_scale.html',linkText:'看镜像分发计算'},
+  {id:'harbor',name:'Harbor',layer:'L5',tags:['data','infra'],rel:'cncf',org:'CNCF 毕业',
+   desc:'企业级镜像仓库：镜像扫描、签名、复制、多租户配额与访问控制。',
+   why:'训练与推理镜像动辄几十 GB，需要可控的镜像源与供应链安全入口。',
+   link:'https://fadewalk.github.io/ai-infra-visual-course/04_cloud_native_ai_platform/10_large_cluster_scale.html',linkText:'看镜像仓库与分发'},
+  {id:'nydus',name:'Nydus',layer:'L5',tags:['data','infra'],rel:'oss',org:'蚂蚁集团 · Dragonfly 生态',
+   desc:'镜像按需加载与加速方案：把镜像层转为按块读取，容器启动时只拉取所需数据，减少冷启动下载量。',
+   why:'大模型镜像启动慢；懒加载配合预拉取能缩短冷启动并降低节点磁盘压力。',
+   link:'https://fadewalk.github.io/ai-infra-visual-course/04_cloud_native_ai_platform/10_large_cluster_scale.html',linkText:'看懒加载与冷启动'}
 ];
 </script>
 <script src="assets/atlas.js"></script>

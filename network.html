@@ -58,9 +58,10 @@
   <div class="anchor-strip">
     <a href="#topo">① 互联拓扑</a>
     <a href="#proto">② IB vs RoCEv2</a>
-    <a href="#datapath">③ GPUDirect 与 NIXL</a>
-    <a href="#verify">④ 验证与排障</a>
-    <a href="#qa">⑤ 常见问题</a>
+    <a href="#cni">③ CNI 原理</a>
+    <a href="#datapath">④ GPUDirect 与 NIXL</a>
+    <a href="#verify">⑤ 验证与排障</a>
+    <a href="#qa">⑥ 常见问题</a>
   </div>
 
   <section id="topo">
@@ -210,6 +211,32 @@
       <span class="ic">◆</span>
       <p><b>选型口径：</b>追求稳定省心、预算充足选 IB；“已有以太网运维体系 + 成本敏感”选 RoCEv2，但必须把 PFC/ECN/DCQCN 当成核心配置纳入变更管理。两者的上层（NCCL、GPUDirect、NIXL）完全一致，切换路线不动应用。</p>
     </div>
+  </section>
+
+  <section id="cni">
+    <h3>CNI 在这条链路里怎么工作</h3>
+    <p>协议选完，还差最后一公里：把选好的网卡塞进 Pod 的网络命名空间。这由 CNI（Container Network Interface）完成——它不是常驻服务，而是一份调用约定：kubelet 在创建 Pod 网络时，读取节点上 <code>/etc/cni/net.d</code> 目录里的配置（取文件名字典序最靠前的一份 conflist），按 <code>plugins</code> 列表依次调起对应的 CNI 插件二进制。插件通过 <b>stdin</b> 收到整份 JSON 配置，通过环境变量收到操作上下文——<code>CNI_COMMAND</code>（<code>ADD</code> 建网 / <code>DEL</code> 拆网 / <code>CHECK</code> 校验）、<code>CNI_CONTAINERID</code>、<code>CNI_NETNS</code>（网络命名空间路径）、<code>CNI_IFNAME</code>（要创建的接口名）——执行完向 stdout 返回网卡与 IP 配置。</p>
+    <p>链式插件按声明顺序逐个处理，每个插件只做一件事；其中 <b>IPAM 插件</b>（如 <code>host-local</code>）专职地址分配：从指定网段挑 IP、在节点本地写租约文件防冲突、<code>DEL</code> 时归还。下面这份精简 conflist，就是算力网入口在节点上的样子：</p>
+
+    <div class="code">
+      <div class="code-top"><span class="code-name">/etc/cni/net.d/10-rdma.conflist（精简）</span><button class="copy" type="button">复制</button></div>
+      <pre><code>{
+  "cniVersion": "1.0.0",
+  "name": "rdma-net",
+  "plugins": [
+    {
+      "type": "sriov",
+      "master": "ens1f0",
+      "ipam": {
+        "type": "host-local",
+        "subnet": "10.20.30.0/24"
+      }
+    }
+  ]
+}</code></pre>
+    </div>
+
+    <p>Pod 需要第二张网卡时，靠 <b>Multus</b> 这个 meta-plugin：它自己不建网络，而是读 <code>NetworkAttachmentDefinition</code> CRD 里的附加网络定义，在默认 CNI 建好 eth0 之后，再调起第二个 CNI（如 sriov-cni）给 Pod 挂上额外的 RDMA 网卡；VF 由 SR-IOV Device Plugin 按 <code>rdma/hca</code> 这类资源名分配，两边配套，容器内才能拿到线速设备。排障入口：先核对 <code>/etc/cni/net.d</code> 里默认配置的文件名顺序（Multus 以 <code>00-multus.conf</code> 抢占默认位），再看 multus 日志里每次 ADD/DEL 实际调了哪些插件，最后 <code>kubectl exec</code> 进 Pod 用 <code>ip link</code> 核对 VF 接口与 <code>CNI_IFNAME</code> 是否对得上。</p>
   </section>
 
   <section id="datapath">

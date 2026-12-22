@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>跨层 · 大规模集群稳定性与运维：规模治理、SLO、告警与应急 | AI Infra Atlas</title>
+<meta name="description" content="千节点量级的控制面压力与分批运维、SLI/SLO 与错误预算、多窗口燃烧率告警、事件响应闭环与无责复盘，以及 GPU 巡检自愈工具骨架。">
+<meta name="theme-color" content="#0b62c4">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://fadewalk.github.io/ai-infra-atlas/sre.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="跨层 · 大规模集群稳定性与运维：规模治理、SLO、告警与应急 | AI Infra Atlas">
+<meta property="og:description" content="千节点量级的控制面压力与分批运维、SLI/SLO 与错误预算、多窗口燃烧率告警、事件响应闭环与无责复盘，以及 GPU 巡检自愈工具骨架。">
+<meta property="og:url" content="https://fadewalk.github.io/ai-infra-atlas/sre.html">
+<meta property="og:image" content="https://fadewalk.github.io/ai-infra-atlas/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="assets/atlas.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="index.html"><span class="brand-mark">AI</span><span>AI Infra Atlas<small>CLOUD NATIVE · GPU</small></span></a>
+    <nav class="nav">
+      <a href="index.html">地图</a>
+      <a href="gpu.html">算力</a>
+      <a href="scheduling.html">调度</a>
+      <a href="training.html">训练</a>
+      <a href="inference.html">推理</a>
+      <a href="platform.html">平台</a>
+      <a href="network.html">网络</a>
+      <a href="gitops.html">GitOps</a>
+      <a href="data.html">数据</a>
+      <a href="parallel.html">并行</a>
+      <a href="eval.html">评测</a>
+      <a href="agentops.html">Agent</a>
+      <a href="governance.html">治理</a>
+      <a class="on" href="sre.html">运维</a>
+      <a href="multimodal.html">多模态</a>
+      <a href="blueprint.html">蓝图</a>
+      <a href="extend.html">KubeBuilder</a>
+      <a href="https://fadewalk.github.io/ai-infra-visual-course/" target="_blank" rel="noopener">课程 ↗</a>
+      <a href="https://fadewalk.github.io/AI-fundamentals/" target="_blank" rel="noopener">手册 ↗</a>
+    </nav>
+    <button class="theme-btn" id="themeBtn" type="button">◐</button>
+    <div class="pbar" id="pbar"></div>
+  </div>
+</header>
+
+<main class="page narrow">
+  <p class="crumb"><a href="index.html">ATLAS</a> / 跨层 · 大规模集群稳定性与运维</p>
+
+  <div class="hero" style="padding:26px 0 6px">
+    <p class="eyebrow"><i></i>Ops · Cluster Reliability</p>
+    <h1>集群过千节点，<br>稳定靠体系不靠运气</h1>
+    <p class="lead">这一页是跨层专题：不讲新组件，讲“集群变大之后所有层一起出问题”的那部分——控制面余量、SLO 与错误预算、告警分级、事件响应闭环，以及把巡检做成工具。前十四篇讲怎么把集群搭起来，这一篇讲怎么让它长期活着。</p>
+  </div>
+
+  <div class="anchor-strip">
+    <a href="#scale">① 规模治理</a>
+    <a href="#slo">② 稳定性与错误预算</a>
+    <a href="#alerts">③ 告警治理</a>
+    <a href="#incident">④ 应急响应</a>
+    <a href="#tooling">⑤ 巡检自愈与核心问答</a>
+  </div>
+
+  <section id="scale">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">01</span>Scale</p>
+      <h2>规模治理：控制面先活下来，再谈利用率</h2>
+      <p>集群规模化的第一课：GPU 是线性加的，控制面是全局共享的。etcd 的 backend 配额默认 8 GiB 量级、watch fanout 与全量 LIST 是两大压力源——节点数一过千，任何“顺手全量拉一次”的操作都可能把 apiserver 打出雪崩。</p>
+    </div>
+
+    <figure class="figure">
+      <div class="fig-scroll">
+        <svg viewBox="0 0 960 410" role="img" aria-label="规模治理四段主线：控制面 apiserver 与 etcd 的压力源、节点池分批运维的 cordon 节奏与镜像预热、伸缩风暴与大作业排队热点、观测反馈闭环，底部为反馈到参数与结构变更的闭环说明">
+          <defs>
+            <marker id="o-ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" style="fill:var(--blue)"/></marker>
+            <marker id="o-aa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" style="fill:var(--amber)"/></marker>
+          </defs>
+          <text x="20" y="24" class="mono">SCALE GOVERNANCE / 控制面 · 节点池 · 伸缩 · 反馈闭环</text>
+
+          <rect x="20" y="42" width="208" height="232" rx="10" class="bx-v"/>
+          <text x="36" y="68" class="t2">控制面：先保证活下来</text>
+          <text x="36" y="92" class="s">apiserver 多副本 + 负载均衡</text>
+          <text x="36" y="112" class="s">etcd：backend 配额默认 8 GiB 量级</text>
+          <text x="36" y="132" class="s">压力① watch fanout（每客户端一路推送）</text>
+          <text x="36" y="152" class="s">压力② 全量 LIST / 大响应体</text>
+          <text x="36" y="180" class="mono">etcd 独占 SSD · 不与存储流量抢 IO</text>
+          <text x="36" y="198" class="mono">apiserver 分级限流（APF）</text>
+          <text x="36" y="216" class="mono">读多走 watch cache 与分片</text>
+
+          <line x1="228" y1="158" x2="246" y2="158" class="flow" marker-end="url(#o-ar)"/>
+
+          <rect x="252" y="42" width="208" height="232" rx="10" class="bx-a"/>
+          <text x="268" y="68" class="t2">节点池：小批滚动</text>
+          <text x="268" y="92" class="s">cordon 节奏：单批小比例（5% 量级）</text>
+          <text x="268" y="112" class="s">镜像预热：P2P 预拉，避开同时拉取</text>
+          <text x="268" y="132" class="s">升级先走 Canary 节点池</text>
+          <text x="268" y="160" class="mono">回退：版本可退 · 配置可回滚</text>
+          <text x="268" y="178" class="mono">一批一观察窗口，稳定再下一批</text>
+          <text x="268" y="196" class="mono">drain 前确认作业已Checkpoint</text>
+
+          <line x1="460" y1="158" x2="478" y2="158" class="flow" marker-end="url(#o-ar)"/>
+
+          <rect x="484" y="42" width="208" height="232" rx="10" class="bx-b"/>
+          <text x="500" y="68" class="t2">伸缩：别自己造风暴</text>
+          <text x="500" y="92" class="s">数百节点同时 join = 证书/API/镜像三洪峰</text>
+          <text x="500" y="112" class="s">大作业排队：gang pending 长尾</text>
+          <text x="500" y="132" class="s">热点：同 Leaf / 同存储池被打满</text>
+          <text x="500" y="160" class="mono">弹性限速：分批开机 + 重试退避</text>
+          <text x="500" y="178" class="mono">按 pending 形状选机型，不整池扩</text>
+          <text x="500" y="196" class="mono">缩容同样限速，防数据迁出拥堵</text>
+
+          <line x1="692" y1="158" x2="710" y2="158" class="flow" marker-end="url(#o-ar)"/>
+
+          <rect x="716" y="42" width="224" height="232" rx="10" class="bx-t"/>
+          <text x="732" y="68" class="t2">观测：把压力变成参数</text>
+          <text x="732" y="92" class="s">DCGM + Prometheus：利用率/XID/ECC</text>
+          <text x="732" y="112" class="s">apiserver/etcd：db size、watch 数</text>
+          <text x="732" y="132" class="s">Kueue：排队时长、准入延迟</text>
+          <text x="732" y="160" class="mono">周报口径：哪个组件先到瓶颈</text>
+          <text x="732" y="178" class="mono">输出：调参 / 调批 / 调池</text>
+          <text x="732" y="196" class="mono">历史曲线留档，变更前后对比</text>
+
+          <line x1="828" y1="274" x2="828" y2="292" class="flow" marker-end="url(#o-ar)"/>
+          <path d="M124 296 V278" class="back" marker-end="url(#o-aa)"/>
+
+          <rect x="20" y="296" width="920" height="70" rx="10" class="bx"/>
+          <text x="36" y="318" class="t2">反馈闭环：每周把“谁先到瓶颈”翻译成变更</text>
+          <text x="36" y="340" class="s">控制面参数（限流/缓存/分片）→ 节点池节奏（批次/预热）→ 伸缩策略（限速/配额）→ 下一轮观测</text>
+          <text x="36" y="358" class="mono">单集群到顶（官方支持上限长期是数千节点量级）之后走多集群联邦，而不是继续硬扛</text>
+
+          <text x="20" y="396" class="mono" style="fill:var(--amber)">一句话：规模不是“节点数”，而是“控制面还剩多少余量”；所有运维动作都要按批次、可回退。</text>
+        </svg>
+      </div>
+      <figcaption><b>读图：</b>四段主线一条因果链——控制面余量决定单集群上限，节点池分批决定变更安全，伸缩限速决定弹性不变成风暴，观测闭环把前三段的参数持续校准。</figcaption>
+    </figure>
+
+    <div class="tw">
+      <table>
+        <thead><tr><th>规模量级</th><th>先碰到的瓶颈</th><th>治理抓手</th></tr></thead>
+        <tbody>
+          <tr><td>~1k 节点</td><td>单组 apiserver + etcd 尚可支撑；先坏的是全量 LIST、看板与 CI 轮询、镜像拉取洪峰</td><td>apiserver 水平扩副本 + APF 分级限流；etcd 独占 SSD 并监控 db size；镜像 P2P 预热；管住“顺手 kubectl 全量拉取”</td></tr>
+          <tr><td>~3k 节点</td><td>watch fanout 放大、节点心跳与升级窗口重叠、大作业 gang pending 形成调度长尾、日志指标体量翻番</td><td>控制面参数收紧（超时/限流/watch cache 分层）；节点池自治（按池灰度、分批 cordon）；配额与优先级分层防大作业压队；指标采样与留存分级</td></tr>
+          <tr><td>~10k 节点</td><td>单集群控制面、网络域、故障域同时到顶；镜像仓库、DNS、监控任一全局组件故障都是 P0</td><td>多集群联邦 + 跨集群调度；租户按集群切分缩小故障域；统一观测与全局配额视图；容量规划按“单集群可整体丢弃”设计</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout key">
+      <span class="ic">◆</span>
+      <p><b>判断口径：</b>Kubernetes 官方声明的单集群支持上限长期停在数千节点量级（5k 节点 / 15 万 Pod 是被广泛引用的经典口径，近年仍在抬升）。工程上不要贴着上限设计——控制面余量低于三成时，扩节点带来的收益已经低于风险。</p>
+    </div>
+  </section>
+
+  <section id="slo">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">02</span>SLO &amp; Error Budget</p>
+      <h2>稳定性是算出来的：SLI、SLO 与错误预算</h2>
+      <p>“稳不稳定”必须先变成数字才谈得上治理。AI 集群的 SLI 与在线服务不同：训练看作业能不能成组、坏了能不能续上，推理看 token 出得快不快、请求成不成立。</p>
+    </div>
+
+    <div class="tw">
+      <table>
+        <thead><tr><th>集群类型</th><th>SLI</th><th>参考口径</th><th>典型 SLO（起步值）</th></tr></thead>
+        <tbody>
+          <tr><td>训练集群</td><td>作业启动时延</td><td>提交 → 全部 rank 就绪的 P90，分钟级</td><td>90% 的作业在 10 分钟量级内起跑</td></tr>
+          <tr><td>训练集群</td><td>gang 成功率</td><td>成组一次调度成功的比例（失败多为抢占与节点不健康）</td><td>≥ 99%，失败必须可归因</td></tr>
+          <tr><td>训练集群</td><td>ckpt 恢复时间</td><td>故障 → 从最近 checkpoint 恢复续训</td><td>有界：由 ckpt 间隔与大小反推，不拍脑袋</td></tr>
+          <tr><td>推理集群</td><td>TTFT / TPOT</td><td>首 token 与逐 token 时延的 P99</td><td>按业务定；TTFT P99 通常秒级起步</td></tr>
+          <tr><td>推理集群</td><td>可用性</td><td>非 5xx 请求占比</td><td>99.9%（经典起步口径）</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p><b>错误预算 = 1 − SLO。</b>99.9% 的可用性在 30 天窗口对应 0.1% 的预算，约 43 分钟——这是“允许坏掉的量”。预算充足时可以激进发布、做激进实验；预算耗尽就冻结变更、只允许修复类动作，直到预算回正。把“要不要继续发版”从争论变成算术，是错误预算最大的价值。</p>
+    <p><b>燃烧率（burn rate）= 实际错误消耗速度 ÷ 预算匀速消耗速度。</b>单一窗口阈值要么报得太晚要么太吵，标准做法是多窗口双条件相与（SRE 工作簿口径）：快速通道 14.4×（1h 主窗 + 5m 短窗，1 小时烧掉 30 天预算的约 2%）用于立即响应；慢速通道 6×（6h 主窗 + 30m 短窗）用于当天处理。短窗的作用是防抖：主窗说明趋势、短窗确认当下仍在烧。</p>
+
+    <h3>故障演练清单：SLO 没演练过就等于没定过</h3>
+    <div class="tw">
+      <table>
+        <thead><tr><th>演练项</th><th>注入方式</th><th>验证什么</th></tr></thead>
+        <tbody>
+          <tr><td>节点宕机</td><td>整机断电或杀死节点 agent</td><td>gang 重建、ckpt 续训是否按预期发生；告警是否在 SLO 承诺时间内触达</td></tr>
+          <tr><td>网络延迟注入</td><td>tc netem 加时延与丢包</td><td>AllReduce 超时与重传行为、指标能否把“变慢”归因到网络</td></tr>
+          <tr><td>存储抖动</td><td>限 IO 或切换慢路径</td><td>数据加载退坡下限、loader 重试、训练吞吐是否优雅降级而非挂死</td></tr>
+          <tr><td>依赖超时</td><td>模拟镜像仓库 / Registry 不可用</td><td>拉取重试与缓存命中、发布流水线是否熔断而不是排队堆积</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout warn">
+      <span class="ic">▲</span>
+      <p><b>变更管理三问（发版前逐条回答）：</b>灰度路径是什么（先哪个节点池 / 先哪个租户）？观察窗口看哪些指标？回滚预案是一行命令还是一篇文档？三问答不上来的变更，不该进生产集群——多数大事故的第一因都是“一次没有回退的变更”。</p>
+    </div>
+  </section>
+
+  <section id="alerts">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">03</span>Alerting</p>
+      <h2>告警治理：每条告警都要能直接行动</h2>
+      <p>告警系统的产出不是“信息”，是“注意力分配”。P0 被噪声淹没的代价是真实的停机变长；分级、聚合、静默、周检，都是在保护同一份值班注意力。</p>
+    </div>
+
+    <div class="tw">
+      <table>
+        <thead><tr><th>级别</th><th>判定</th><th>响应要求</th></tr></thead>
+        <tbody>
+          <tr><td>P0</td><td>集群不可用 / SLO 快速燃烧（fast 通道触燃）</td><td>值班电话立即响应，分钟级做出止血决策</td></tr>
+          <tr><td>P1</td><td>功能受损：单租户、单队列或单可用区不可用</td><td>IM 即时通知，小时内介入</td></tr>
+          <tr><td>P2</td><td>隐患：余量下降、趋势劣化（slow 通道触燃）</td><td>当日工单，当天排期</td></tr>
+          <tr><td>P3</td><td>工单类：容量、配额、清理、证书临期</td><td>常规排期处理</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="grid2">
+      <div class="card"><h4>聚合去重</h4><p>同一根因在多节点、多面板上会开成一屏告警。按 alertname + 集群 + 命名空间聚合，先成一个事件再谈响应。</p></div>
+      <div class="card"><h4>静默与维护窗口</h4><p>分批升级、演练注入是“计划内的故障”，必须预先静默；静默要有到期时间与负责人，不允许无限期。</p></div>
+      <div class="card"><h4>actionable 原则</h4><p>每条告警必须回答“收到后第一个动作是什么”。答不出来的告警降级为面板曲线或周报数字，不许占用值班通道。</p></div>
+      <div class="card"><h4>噪声周检</h4><p>每周清点：上周触发的告警里多少比例触发了真实动作。长期零动作的规则下线或降级；比例持续低于一半，说明系统在训练所有人忽略它。</p></div>
+    </div>
+
+    <div class="code">
+      <div class="code-top"><span class="code-name">PrometheusRule：99.9% SLO 多窗口燃烧率（fast 14.4×(1h+5m) · slow 6×(6h+30m)）</span><button class="copy" type="button">复制</button></div>
+      <pre><code># 99.9% 可用性 SLO：30 天窗口预算错误率 0.001；双窗相与防抖
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: slo-burn-rate
+  namespace: monitoring
+spec:
+  groups:
+    - name: slo-multiburn
+      rules:
+        # 快速燃烧：1h 主窗 + 5m 短窗均超 14.4 倍（1 小时烧掉约 2% 的 30 天预算）
+        - alert: SLOBurnRateFast
+          expr: |
+            (
+              sum(rate(http_requests_total{job="infer-gateway",status=~"5.."}[1h]))
+              / sum(rate(http_requests_total{job="infer-gateway"}[1h]))
+            ) &gt; (14.4 * 0.001)
+            and
+            (
+              sum(rate(http_requests_total{job="infer-gateway",status=~"5.."}[5m]))
+              / sum(rate(http_requests_total{job="infer-gateway"}[5m]))
+            ) &gt; (14.4 * 0.001)
+          for: 2m
+          labels:
+            severity: P0
+          annotations:
+            summary: "SLO 快速燃烧（1h+5m 双窗 14.4x）——立即响应"
+            runbook: "runbook/slo-burn-fast.md"
+        # 慢速燃烧：6h 主窗 + 30m 短窗均超 6 倍（6 小时烧掉约 5% 的 30 天预算）
+        - alert: SLOBurnRateSlow
+          expr: |
+            (
+              sum(rate(http_requests_total{job="infer-gateway",status=~"5.."}[6h]))
+              / sum(rate(http_requests_total{job="infer-gateway"}[6h]))
+            ) &gt; (6 * 0.001)
+            and
+            (
+              sum(rate(http_requests_total{job="infer-gateway",status=~"5.."}[30m]))
+              / sum(rate(http_requests_total{job="infer-gateway"}[30m]))
+            ) &gt; (6 * 0.001)
+          for: 2m
+          labels:
+            severity: P1
+          annotations:
+            summary: "SLO 慢速燃烧（6h+30m 双窗 6x）——当天处理"
+            runbook: "runbook/slo-burn-slow.md"</code></pre>
+    </div>
+
+    <div class="code">
+      <div class="code-top"><span class="code-name">Alertmanager route：聚合、分级分路与重复节奏</span><button class="copy" type="button">复制</button></div>
+      <pre><code>route:
+  receiver: ticket                  # 兜底进工单池
+  group_by: [alertname, cluster, namespace]
+  group_wait: 30s                   # 首条告警等待聚合的窗口
+  group_interval: 5m                # 同组新增告警的最小间隔
+  repeat_interval: 4h               # 未恢复告警的重复提醒
+  routes:
+    - matchers: ['severity = "P0"']
+      receiver: oncall-phone        # 电话 / 强提醒通道
+      group_wait: 0s                # P0 不等聚合，立即出
+      repeat_interval: 30m
+    - matchers: ['severity = "P1"']
+      receiver: oncall-im           # IM 群 + 值班认领
+      repeat_interval: 2h
+    - matchers: ['severity =~ "P2|P3"']
+      receiver: ticket              # 工单池，周检清点动作率</code></pre>
+    </div>
+
+    <div class="callout key">
+      <span class="ic">◆</span>
+      <p><b>落地顺序：</b>先有 SLI/SLO 口径，再写燃烧率规则，最后才调 Alertmanager 分路。反过来先配一堆阈值告警再“慢慢治理”，是绝大多数告警噪音的来源。</p>
+    </div>
+  </section>
+
+  <section id="incident">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">04</span>Incident Response</p>
+      <h2>应急响应：发现、定级、止血、根因、复盘</h2>
+      <p>事件响应是一条五步闭环，每一步都有明确产出物。写死流程的价值在于：事故现场不需要临场设计流程，只需要执行它。</p>
+    </div>
+
+    <figure class="figure">
+      <div class="fig-scroll">
+        <svg viewBox="0 0 960 410" role="img" aria-label="事件响应五步闭环：发现、定级、止血、根因、复盘，每步标注产出物，复盘的演练回归虚线回到发现，底部注明止血与根因必须分离">
+          <defs>
+            <marker id="i-ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" style="fill:var(--blue)"/></marker>
+            <marker id="i-aa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" style="fill:var(--amber)"/></marker>
+          </defs>
+          <text x="20" y="22" class="mono">INCIDENT LOOP / 事件响应闭环与每步产出物</text>
+
+          <path d="M856 48 V14 H104 V42" class="back" marker-end="url(#i-aa)"/>
+          <text x="480" y="12" text-anchor="middle" class="mono">演练回归 · action item 关闭后回到“发现”</text>
+
+          <rect x="20" y="48" width="168" height="170" rx="10" class="bx"/>
+          <text x="36" y="74" class="t2">① 发现</text>
+          <text x="36" y="98" class="s">SLO 燃烧率告警</text>
+          <text x="36" y="118" class="s">用户报障 / 巡检发现</text>
+          <text x="36" y="146" class="mono">产出：带时间戳的事件单</text>
+          <text x="36" y="164" class="mono">入口唯一，不另开群</text>
+
+          <line x1="188" y1="133" x2="206" y2="133" class="flow" marker-end="url(#i-ar)"/>
+
+          <rect x="208" y="48" width="168" height="170" rx="10" class="bx-a"/>
+          <text x="224" y="74" class="t2">② 定级</text>
+          <text x="224" y="98" class="s">影响面 × 紧急度两问定性</text>
+          <text x="224" y="118" class="s">参照 P0–P3 分级表</text>
+          <text x="224" y="146" class="mono">产出：定级 + 首次通报</text>
+          <text x="224" y="164" class="mono">宁可高定，快速降级</text>
+
+          <line x1="376" y1="133" x2="394" y2="133" class="flow" marker-end="url(#i-ar)"/>
+
+          <rect x="396" y="48" width="168" height="170" rx="10" class="bx-b"/>
+          <text x="412" y="74" class="t2">③ 止血</text>
+          <text x="412" y="98" class="s">扩容 / 回滚 / 隔离 / 降级</text>
+          <text x="412" y="118" class="s">只求恢复，不求理解</text>
+          <text x="412" y="146" class="mono">产出：止血动作与时间记录</text>
+          <text x="412" y="164" class="mono">动作留痕，全部可回退</text>
+
+          <line x1="564" y1="133" x2="582" y2="133" class="flow" marker-end="url(#i-ar)"/>
+
+          <rect x="584" y="48" width="168" height="170" rx="10" class="bx-v"/>
+          <text x="600" y="74" class="t2">④ 根因</text>
+          <text x="600" y="98" class="s">指标 / 日志 / 变更时间线对齐</text>
+          <text x="600" y="118" class="s">连续追问直到流程层</text>
+          <text x="600" y="146" class="mono">产出：RCA 报告（证据链）</text>
+          <text x="600" y="164" class="mono">不改代码也能先出结论</text>
+
+          <line x1="752" y1="133" x2="770" y2="133" class="flow" marker-end="url(#i-ar)"/>
+
+          <rect x="772" y="48" width="168" height="170" rx="10" class="bx-t"/>
+          <text x="788" y="74" class="t2">⑤ 复盘</text>
+          <text x="788" y="98" class="s">无责：对事不对人</text>
+          <text x="788" y="118" class="s">action item 跟踪到关闭</text>
+          <text x="788" y="146" class="mono">产出：复盘文档 + 改进项</text>
+          <text x="788" y="164" class="mono">改完在演练环境回归</text>
+
+          <rect x="20" y="250" width="920" height="84" rx="10" class="bx-b"/>
+          <text x="36" y="276" class="t2">红线：止血与根因必须分离</text>
+          <text x="36" y="298" class="s">止血只求恢复：动作要快、要留痕、要可回退；根因求真：证据链完整之后才动手改。</text>
+          <text x="36" y="318" class="s">事故现场“顺手修好根因”，等于在压力下引入第二个变更、第二个事故。</text>
+
+          <text x="20" y="374" class="mono" style="fill:var(--amber)">一句话：应急能力等于平时的 runbook 数量加演练次数，与事故现场的临场发挥无关。</text>
+        </svg>
+      </div>
+      <figcaption><b>读图：</b>五步每步有产出物，闭环才闭得上——没有时间戳就拼不出时间线，没有 RCA 就写不出 action item，没有演练回归，同一个事故会在半年后原样再来一次。</figcaption>
+    </figure>
+
+    <h3>runbook 骨架：六个必备要素</h3>
+    <div class="grid3">
+      <div class="card"><h4>触发条件</h4><p>哪些告警与症状会走到这份 runbook，判定阈值写清楚，避免“感觉像就翻这份”。</p></div>
+      <div class="card"><h4>影响判定</h4><p>影响哪些租户、队列、服务；给出快速估影响面的第一条命令或面板。</p></div>
+      <div class="card"><h4>检查清单</h4><p>第一批命令与面板链接按顺序排好；每条附“正常应该看到什么”。</p></div>
+      <div class="card"><h4>止血动作</h4><p>每个动作的命令、前置条件、风险与回退方式；高风险动作标出双人确认。</p></div>
+      <div class="card"><h4>升级路径</h4><p>什么条件下找谁：值班 → 平台 Owner → 上游支持；写清联系方式与响应预期。</p></div>
+      <div class="card"><h4>复盘入口</h4><p>事件单与时间线模板链接、action item 归档位置，止血结束即建单。</p></div>
+    </div>
+
+    <h3>三类集群级突发事件：处置顺序写死，不临场发挥</h3>
+    <div class="tw">
+      <table>
+        <thead><tr><th>突发事件</th><th>第一现场</th><th>处置顺序</th></tr></thead>
+        <tbody>
+          <tr><td>① 网络拥塞 · PFC 风暴</td><td>交换机 tx/rx pause 计数陡增，busbw 同步塌方</td><td>先查 pause 帧计数与 ECN 标记增速 → 定位拥塞源口（慢消费者节点 / 链路 flap / 阈值漂移）→ 必要时隔离慢节点或对源口临时降速隔离，观察 pause 是否归零 → 复盘 ECN 阈值与各交换机 buffer 水线一致性</td></tr>
+          <tr><td>② 调度热点 · 大作业排队</td><td>pending 数陡增、准入延迟拉长，利用率反而下降</td><td>查 ClusterQueue 配额与 pending workload 形状 → 判断是配额用尽、抢占链还是资源碎片 → 碎片整理（descheduler 类工具）或跨队列借额 → 必要时与作业方协商降卡数重排，避免整队等待</td></tr>
+          <tr><td>③ 训练失败风暴 · gang 连环重排</td><td>gang 失败率陡增，同一批节点反复出现在失败拓扑里</td><td>先停自动重排（挂起队列），止损排队风暴 → 查节点健康：XID / ECC / 温度与 dmesg → 坏节点 cordon，健康节点用最近 ckpt 恢复续训 → 恢复排队并观察一个完整窗口</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout ok">
+      <span class="ic">✓</span>
+      <p><b>无责复盘四件套：</b>完整时间线（谁在何时做了什么，含每步命令）→ 根因（技术根因 + 流程根因各一条）→ action item（有 owner、有截止日期、可验证）→ 演练回归（改完在演练环境重放一次）。对事不对人不是态度问题，是信息问题：一旦追责，下一次事故的第一现场就会开始隐藏信息。</p>
+    </div>
+  </section>
+
+  <section id="tooling">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">05</span>Patrol &amp; Self-healing</p>
+      <h2>巡检与自愈：从“建议人审”的工具做起</h2>
+      <p>巡检的产出不是报告，是“建议清单 + 证据”。先把诊断自动化、把动作留给人审，误报率稳定之后再逐步自动化动作本身。</p>
+    </div>
+
+    <div class="code">
+      <div class="code-top"><span class="code-name">gpu_patrol.py：批量巡检与 cordon 建议清单（骨架示例，需按环境补全）</span><button class="copy" type="button">复制</button></div>
+      <pre><code>#!/usr/bin/env python3
+"""GPU 节点自动巡检骨架：节点清单 → DCGM 快诊断 → 异常汇总 → cordon 建议。
+
+骨架示例：节点筛选、DCGM exporter 常驻指标、告警与工单出口需按环境补全。
+"""
+import json
+import subprocess
+import sys
+
+GPU_RESOURCE = "nvidia.com/gpu"   # 巡检范围：上报了 GPU 资源的节点
+
+def gpu_nodes():
+    """读节点清单：Ready 且容量里有 GPU 资源的节点。"""
+    out = subprocess.run(
+        ["kubectl", "get", "nodes", "-o", "json"],
+        capture_output=True, text=True, check=True)
+    for n in json.loads(out.stdout)["items"]:
+        caps = n["status"].get("capacity", {})
+        conds = n["status"].get("conditions", [])
+        ready = any(c.get("type") == "Ready" and c.get("status") == "True"
+                    for c in conds)
+        if ready and GPU_RESOURCE in caps:
+            yield n["metadata"]["name"]
+
+def quick_diag(node):
+    """dcgmi diag -r 1：硬件短诊断（ECC / XID / 温度 / 功耗 / NVLink）。
+    常驻化后改为读 DCGM exporter 指标，避免每节点起诊断进程。"""
+    return subprocess.run(
+        ["kubectl", "debug", "node/" + node, "--", "dcgmi", "diag", "-r", "1"],
+        capture_output=True, text=True, timeout=600)
+
+def main():
+    bad = []
+    for node in gpu_nodes():
+        r = quick_diag(node)
+        tail = (r.stdout or r.stderr).strip().splitlines()[-1:]
+        # 关注：ECC 不可纠正错误、XID（79/94/119/143 类）、NVLink 降宽、温度越限
+        if r.returncode != 0 or "Fail" in r.stdout:
+            bad.append((node, "; ".join(tail)))
+    if not bad:
+        print("all green: no unhealthy GPU node found")
+        return 0
+    print("# 异常节点与建议（先人审，确认后再 cordon / drain）：")
+    for node, why in bad:
+        print("kubectl cordon %s   # %s" % (node, why))
+    return len(bad)
+
+if __name__ == "__main__":
+    sys.exit(main())</code></pre>
+    </div>
+
+    <div class="tw">
+      <table>
+        <thead><tr><th>实现路线</th><th>定位</th><th>适用</th></tr></thead>
+        <tbody>
+          <tr><td>Go</td><td>同型常驻工具：巡检 agent、Operator、Exporter</td><td>K8s 生态一等公民，client-go 直连，单二进制分发，适合写控制器与 DaemonSet</td></tr>
+          <tr><td>Rust</td><td>高频采集与网络探测类工具</td><td>资源占用更低、并发安全，适合节点级采集器、拨测与流量注入组件</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>与前文的分工：上面这份 Python 巡检负责<b>批量诊断与建议输出</b>（一次性、低频）；平台篇的 Exporter 负责<b>常驻指标采集</b>（秒级、持续）；KubeBuilder 扩展篇的 Go Operator 负责<b>把巡检结论变成声明式控制循环</b>（事件驱动、可演化）。三层叠起来，才是完整的“采集 → 诊断 → 自愈”工具链；跳层直接写全自动 Operator，通常先收获一个误判就 cordon 节点的凶手。</p>
+
+    <div class="callout key">
+      <span class="ic">◆</span>
+      <p><b>自动化升级的门槛：</b>建议清单人审通过率连续数周高于阈值（如 95%）、且每类误判都有判别条件补上之后，才把该类动作升级为自动执行；每次升级都保留 dry-run 统计与一键回退开关。</p>
+    </div>
+  </section>
+
+  <section id="qa">
+    <div class="sec-head">
+      <p class="kicker"><span class="no">06</span>Must Know</p>
+      <h2>五个核心问题</h2>
+    </div>
+
+    <div class="steps">
+      <div class="step"><div><h3>为什么 1000+ 节点不能靠单集群硬扛？</h3><p>控制面是全局共享瓶颈：etcd 与 apiserver 的 watch、LIST、心跳压力随节点数放大，故障域也随规模放大——一次 apiserver 抖动影响所有租户。到量级后拆多集群联邦，把故障域和治理边界一起切小，比给单集群继续加机器更便宜也更稳。</p></div></div>
+      <div class="step"><div><h3>错误预算怎么指导暂停发版？</h3><p>预算是 SLO 允许的不可用额度；快速燃尽说明最近的变更多半在制造故障，继续发版是在预支未来的稳定性。把规矩写成制度：预算剩余低于阈值时只放行修复类变更，燃尽则冻结一切非紧急发布，直到预算回正——用算术替代争论。</p></div></div>
+      <div class="step"><div><h3>告警降噪为什么比加人有效？</h3><p>值班注意力近似常数，噪声翻倍等于灵敏度减半，P0 被淹没的代价是停机时间真实变长。加人只是摊薄了被打扰的人，没有提高任何一条告警的可信度；聚合去重、分级分路、静默窗口、噪声周检才能让每条告警重新值得立即行动。</p></div></div>
+      <div class="step"><div><h3>止血和根因为什么必须分离？</h3><p>两个目标不同：止血求恢复（扩容、回滚、隔离、降级），根因求理解（证据链、时间线对齐）。在止血的压力下顺手“修好根因”，大概率没有证据支撑，等于引入第二个变更、制造第二个事故；分开之后两者的节奏、参与人和动作留痕要求才能各自成立。</p></div></div>
+      <div class="step"><div><h3>巡检自愈为什么从“建议人审”起步？</h3><p>一次误判的自动 cordon/drain，代价可能是把健康节点上的大作业迁移一遍，损失远大于省下的人工确认。先输出“建议清单 + 证据”，人审通过率稳定后再逐类自动化，每一步都保留 dry-run 统计与回退开关——自动化的上限是诊断的可信度，不是代码量。</p></div></div>
+    </div>
+
+    <div class="anchor">
+      <span class="tag">记住这句</span>
+      <p>运维的成熟度不看工具多少，而看三件事：<b>SLO 有口径、事故有闭环、动作有回退</b>；规模只是把这三件事从选择题变成了必答题。</p>
+    </div>
+  </section>
+
+  <div class="next">
+    <a class="btn btn-g" href="governance.html">← 上一篇：多租户、安全与 FinOps</a>
+    <a class="btn btn-p" href="multimodal.html">多模态与视频生成 →</a>
+  </div>
+
+  <footer class="foot">
+    <span>AI Infra Atlas · 跨层 大规模集群稳定性与运维 · <a href="stability.html">延伸：GPU 巡检、自愈与 OnCall 事故指挥 →</a></span>
+    <span><a href="https://fadewalk.github.io/ai-infra-visual-course/" target="_blank" rel="noopener">配套课程：云原生 GPU 集群 ↗</a> · <a href="https://fadewalk.github.io/AI-fundamentals/" target="_blank" rel="noopener">配套手册：AI 基础知识库 ↗</a></span>
+  </footer>
+</main>
+
+<script src="assets/atlas.js"></script>
+<script src="assets/search.js" data-site="atlas"></script>
+<!-- Cloudflare Web Analytics -->
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "030d9a81ab874bf59a41b454ed78dd19"}'></script>
+<!-- End Cloudflare Web Analytics -->
+</body>
+</html>

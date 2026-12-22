@@ -139,6 +139,23 @@
         </tbody>
       </table>
     </div>
+
+    <h3>CSI 工作原理：一个卷是怎么落到节点上的</h3>
+    <p>K8s 本身不懂任何存储，它只定义 PV/PVC 这层抽象；真正干活的是 CSI driver，拆成两类插件加一排 sidecar，各管一步：</p>
+    <div class="tw">
+      <table>
+        <thead><tr><th>组件</th><th>部署形态</th><th>管哪一步</th></tr></thead>
+        <tbody>
+          <tr><td>Controller plugin</td><td>StatefulSet，集群一份</td><td><b>provision</b>（CreateVolume 建卷）、<b>attach</b>（把卷映射到节点）、<b>snapshot</b>（创建快照）</td></tr>
+          <tr><td>Node plugin</td><td>DaemonSet，每节点一份</td><td><b>stage</b>（NodeStageVolume：格式化 + 节点级全局挂载）、<b>publish</b>（NodePublishVolume：挂进 Pod 的容器路径）</td></tr>
+          <tr><td>external-provisioner</td><td>Controller Pod 的 sidecar</td><td>监听 PVC，代调 CreateVolume 并创建 PV 完成绑定</td></tr>
+          <tr><td>external-attacher</td><td>Controller Pod 的 sidecar</td><td>监听 VolumeAttachment 对象，驱动 attach / detach</td></tr>
+          <tr><td>external-resizer</td><td>Controller Pod 的 sidecar</td><td>监听 PVC 容量变更，触发卷的在线扩容</td></tr>
+          <tr><td>node-driver-registrar</td><td>Node Pod 的 sidecar</td><td>向 kubelet 注册本节点的 CSI 插件</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>整条链路串起来：用户创建 PVC → external-provisioner 监听到 → 调 Controller plugin 的 CreateVolume，在底层存储（Ceph / JuiceFS / 云盘）真正出卷 → PV 与 PVC 绑定 → Pod 调度到某节点后，external-attacher 触发 attach，节点上的 Node plugin 依次执行 stage、publish，容器里就能看到挂载路径。排障入口固定两处：<code>kubectl get csidrivers</code> 看驱动是否注册，节点侧看 kube-system 里 csi 相关 Pod（尤其 node-driver-registrar 容器）的日志。</p>
   </section>
 
   <section id="net">
@@ -194,6 +211,73 @@
       <div class="step"><div><h3>④ 重建</h3><p>JobSet 检测到 Pod 消失后重建同名 Pod，Kueue 的 Workload 重新入队、重调度到健康节点，启动脚本从最近 checkpoint 续训——闭环回到训练循环。</p></div></div>
     </div>
     <p>最小工具抓手就两组：<b>巡检用 <code>dcgmi</code></b>（诊断与指标采集），<b>定位用 <code>PyTorch Profiler</code> / <code>Nsight Systems</code></b>——在时间轴上区分“计算空泡”（GPU 空闲，等数据或等存盘）与“通信等待”（NCCL kernel 独占时间段），两者的优化方向完全相反。</p>
+
+    <h3>日志体系：Loki 与 ELK 的取舍</h3>
+    <p>指标告诉你“哪里不对”，日志回答“到底发生了什么”。集群级日志栈就两个主流选择，取舍点在“要不要为日志正文建索引”：</p>
+    <div class="tw">
+      <table>
+        <thead><tr><th>维度</th><th>Loki</th><th>ELK（Elasticsearch）</th></tr></thead>
+        <tbody>
+          <tr><td>索引方式</td><td>只索引标签（label），日志正文压缩存储、不建索引</td><td>全文倒排索引，正文中每个词都可检索</td></tr>
+          <tr><td>存储成本</td><td>低：正文可落对象存储，标签集可控</td><td>高：索引 + 副本的资源开销大，集群级扩容贵</td></tr>
+          <tr><td>查询语言</td><td>LogQL：先按标签选日志流、再过滤正文，风格贴近 PromQL</td><td>Lucene DSL：全文检索与聚合能力最强</td></tr>
+          <tr><td>集群级适用性</td><td>大规模 GPU 集群首选——日志量大、检索需求以“按节点 / 任务捞近期日志”为主</td><td>需要复杂全文检索、日志量可控的中型环境</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>采集链路一句话：<b>节点 stdout / 日志文件 → Fluent Bit / Promtail 采集与转发 → Loki / Elasticsearch 集中存储</b>。日志治理只做三件事：<b>采集端过滤</b>（去噪、截断超长行、对高频日志限速，别让垃圾进存储）；<b>分层保留</b>（热数据 SSD 存几天、温冷数据转对象存储并按期清理）；<b>训练作业 stdout 归集</b>（按 job / rank / namespace 打标签，任务崩了能按任务直接检索到每个 rank 的最后输出）。</p>
+
+    <h3>自定义 Exporter 开发：补上最后一块指标</h3>
+    <p>DCGM exporter 覆盖 GPU，kube-state-metrics 覆盖工作负载；平台自建巡检的结果（比如 <code>dcgmi diag</code> 失败、GPU 节点异常）没有现成指标，就得自己写 exporter。Go 最小骨架：</p>
+    <div class="code">
+      <div class="code-top"><span class="code-name">gpu-node-inspector.go · 最小自定义 Exporter</span><button class="copy" type="button">复制</button></div>
+      <pre><code>package main
+
+import (
+	"net/http"
+
+	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
+)
+
+var inspectFailed = prometheus.NewGaugeVec(
+	prometheus.GaugeOpts{
+		Name: "gpu_node_inspect_failed",
+		Help: "1 = 该节点 GPU 巡检失败, 0 = 正常",
+	},
+	[]string{"node", "reason"},
+)
+
+func init() {
+	prometheus.MustRegister(inspectFailed)
+}
+
+func main() {
+	// 实际项目: 巡检循环里按 dcgmi diag 退出码与 NPD 事件 Set 值
+	inspectFailed.WithLabelValues("node-a", "ok").Set(0)
+
+	http.Handle("/metrics", promhttp.Handler())
+	http.ListenAndServe(":9402", nil)
+}</code></pre>
+    </div>
+    <p>部署后配一条 ServiceMonitor（或 PodMonitor）让 Prometheus 抓取 <code>/metrics</code>，指标就进入既有监控体系。</p>
+    <div class="callout key">
+      <span class="ic">◆</span>
+      <p><b>立项底线：</b>自定义指标要能直接驱动一条告警或一个自愈动作（如 <code>gpu_node_inspect_failed==1</code> 触发自动 Cordon）——接不出任何动作的指标不要采，纯看板的 exporter 只会变成新的维护负担。</p>
+    </div>
+
+    <h3>eBPF 剖析入口：内核态这一侧的放大镜</h3>
+    <p>DCGM / Nsight 看的是 GPU 侧；eBPF 补的是内核态与主机侧——网络重传、系统调用、文件 IO，都能在不改应用代码的前提下按需观测，与 GPU 侧工具互补。bpftrace 两条经典 one-liner：</p>
+    <div class="code">
+      <div class="code-top"><span class="code-name">bpftrace-one-liners.sh · 重传计数与 read 延迟</span><button class="copy" type="button">复制</button></div>
+      <pre><code># 1. TCP 重传计数: 哪个进程在反复重传 (TCP/RoCE 抖动的第一现场)
+bpftrace -e 'kprobe:tcp_retransmit_skb { @[comm] = count(); }'
+
+# 2. read() 延迟直方图: 数据加载慢, 是卡在内核读还是别处
+bpftrace -e 'kprobe:vfs_read { @start[tid] = nsecs; }
+  kretprobe:vfs_read /@start[tid]/ { @read_ns = hist(nsecs - @start[tid]); delete(@start[tid]); }'</code></pre>
+    </div>
+    <p>口径注明：以上基于 Linux 5.x 内核；部分内核函数会因版本内联而不可探测，先用 <code>bpftrace -l</code> 核对探针是否存在（如 <code>bpftrace -l kprobe:*retransmit*</code>）。容器网络层面，Cilium 的 Hubble 可直接观测网络流与策略命中，是 eBPF 可观测性的现成产品化入口。</p>
   </section>
 
   <section id="cost">
