@@ -47,7 +47,7 @@ p code,li code,td code{background:var(--blue-soft);color:var(--blue);padding:1px
 .brand small{display:block;font-size:9.5px;font-weight:700;letter-spacing:.16em;color:var(--muted);margin-top:-3px}
 .nav{display:flex;gap:1px;margin-left:auto;overflow-x:auto;scrollbar-width:none}
 .nav::-webkit-scrollbar{display:none}
-.nav a{color:var(--muted);font-size:12.5px;font-weight:650;padding:7px 6px;border-radius:8px;white-space:nowrap}
+.nav a{color:var(--muted);font-size:12.5px;font-weight:650;padding:7px 4px;border-radius:8px;white-space:nowrap}
 .nav a:hover{color:var(--blue);background:var(--blue-soft);text-decoration:none}
 .nav a.on{color:var(--blue);background:var(--blue-soft)}
 .theme-btn{border:1px solid var(--line);background:var(--panel);color:var(--ink-2);width:32px;height:32px;border-radius:9px;cursor:pointer;font-size:14px;display:grid;place-items:center;flex:none}
@@ -239,6 +239,11 @@ td:first-child{white-space:nowrap;font-weight:650;color:var(--ink)}
 
 @media (min-width:1080px){
   .narrow .figure{width:calc(100% + 140px);margin-left:-70px}
+}
+@media (min-width:961px) and (max-width:1203px){
+  .nav{flex-wrap:wrap;justify-content:flex-end;overflow:visible}
+  .anchor-strip{top:96px}
+  section{scroll-margin-top:98px}
 }
 @media (max-width:960px){
   .hero-grid{grid-template-columns:1fr}

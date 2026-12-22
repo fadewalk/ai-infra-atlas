@@ -287,6 +287,11 @@ footer{border-top:1px solid var(--line);margin-top:34px;padding:22px 0 46px;colo
   .step{grid-template-columns:minmax(0,1fr)}
   table{min-width:440px}
 }
+@media (min-width:1024px){
+  .nav-links{flex-wrap:wrap;justify-content:flex-end;overflow:visible}
+  .toc{top:102px}
+  section{scroll-margin-top:104px}
+}
 @media (max-width:460px){.grid2,.grid3,.path,.state{grid-template-columns:1fr}.fctl{grid-template-columns:1fr}}
 @media print{
   .nav,.toc,footer,.cta,.fctl,.lab-head,.copy,.tbtn{display:none!important}
